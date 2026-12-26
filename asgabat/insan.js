@@ -76,6 +76,12 @@ window.INSAN = {
     const t = TIP[ad]; if (!t.var) { yukle(ad); return; } const dx = x - kon.x, dz = z - kon.z, m = Math.hypot(dx, dz); if (m > 170) return; const k = SIRA[klip] || SIRA.dur, f = s / k[2], r = k[0] + Math.floor((f - Math.floor(f)) * k[1]) % k[1], c = t.renk ? t.renk[renk % t.renk.length] : AK, a = h + Math.PI;
     if (m < 45) t.golge.ekle(x, y, z, a, r, boy, c); if (!INSAN.elemesiz && m > 4 && dx * don.x + dz * don.z < m * .25) return; (m < (C.kalite.adam || 26) ? t.yakin : t.uzak).ekle(x, y, z, a, r, boy, c);
   },
-  bitir() { for (const t of hepsi) { t.yakin.bitir(); t.uzak.bitir(); t.golge.bitir(); } }
+  bitir() { for (const t of hepsi) { t.yakin.bitir(); t.uzak.bitir(); t.golge.bitir(); } },
+  /* heýkel üçin: bir pozada doňdurylan ýönekeý ag {v, n, i} (n: -127..127) */
+  async heykel(ad, klip, f) {
+    const v = await INDIR(`veri/insan_${ad}.json`, 'json'), P = S.agCoz(v), A = P[2], K = P[3], d = pisir(v.ek, !!TIP[ad].k).image.data, sat = SIRA[klip][0] + Math.floor(f * SIRA[klip][1]), V = new Float32Array(A.v.length), N = new Int8Array(A.v.length);
+    for (let i = 0; i < V.length / 3; i++) for (let j = 0; j < 3; j++) { const w = K.c[4 * i + j] / 255; if (!w) continue; const o = sat * NB * 12 + Math.round(K.v[3 * i + j]) * 12; for (let r = 0; r < 3; r++) { const q = o + 4 * r; V[3 * i + r] += w * (d[q] * A.v[3 * i] + d[q + 1] * A.v[3 * i + 1] + d[q + 2] * A.v[3 * i + 2] + d[q + 3]); N[3 * i + r] += w * (d[q] * A.n[3 * i] + d[q + 1] * A.n[3 * i + 1] + d[q + 2] * A.n[3 * i + 2]); } }
+    return { v: V, n: N, i: A.i };
+  }
 };
 })();

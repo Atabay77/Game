@@ -322,7 +322,7 @@ function sektorKur(s, X0, Z0) {
   }
   o.agac = new Float32Array(A);
   o.lamba = new Float32Array(s.l.flatMap(([x, z, t, a, e]) => [ox + x, H(ox + x, oz + z) + .1 + e, oz + z, a, t]));
-  o.nokta = new Float32Array(s.n.filter(n => n[0] !== 10).flatMap(([t, x, z, v, e]) => [ox + x, H(ox + x, oz + z) + .1, oz + z, v, t, e]));
+  o.nokta = new Float32Array(s.n.filter(n => n[0] !== 10).concat(s.y.map(y => [20, y[0], y[1], y[2], Math.round(y[3])])).flatMap(([t, x, z, v, e]) => [ox + x, H(ox + x, oz + z) + .1, oz + z, v, t, e])); // 20: pyýada geçelgesi
   return o;
 }
 function aktar(o) { return [o.zemin.p, o.zemin.a, o.zemin.i, o.maske, o.cizgi.p, o.cizgi.b, o.cizgi.s, o.cizgi.i, o.bina.p, o.bina.f, o.bina.a, o.bina.c, o.bina.i, o.parmak.p, o.parmak.f, o.parmak.a, o.parmak.c, o.parmak.i, o.balkon, o.klima, o.tabela, o.katD, o.katT, o.duvar, o.agac, o.lamba, o.nokta].map(a => a.buffer); }
