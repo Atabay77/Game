@@ -1,4 +1,4 @@
-/* Aşgabat Sürüşü – çizim: ışık, gölge, zemin, cepheler, gökyüzü, dağlar, sektör akışı. */
+/* Aşgabat sürüjisi – çizim: ışık, gölge, zemin, cepheler, gökyüzü, dağlar, sektör akışı. */
 (function () {
 'use strict';
 const T = THREE, S = SEHIR, KOK = 'asgabat/';
@@ -138,13 +138,13 @@ C.duzDoku = (img, srgb, sar) => { const t = new T.Texture(img); t.colorSpace = s
 const M = C.M = {};
 C.zeminMalzeme = (renk, nor) => {
   // sınıf: asfalt, kaldırım, çim, kuru toprak, toprak, beton, su, saha, bordür   (katman, 1/ölçek, kabartma, parlaklık)
-  const SN = [[0, 1 / 3.1, 1, .5], [1, 1 / 2.6, 1, .22], [2, 1 / 2.7, 1.1, 0], [3, 1 / 3.6, 1, 0], [3, 1 / 4.2, .9, 0], [4, 1 / 3, .7, .15], [5, .2, 0, 1], [5, 1 / 2.2, .5, .1], [5, 1 / 1.3, .3, .2]].map(a => new T.Vector4(...a));
-  const TN = [[1, 1, 1.02], [1.04, 1.02, 1], [1, 1, 1], [.80, .77, .70], [1, 1, 1], [1.05, 1.04, 1.02], [.2, .9, 1], [.34, .60, .95], [2.05, 2.0, 1.9]].map(a => new T.Vector3(...a));
+  const SN = [[0, 1 / 3.1, 1, .5], [1, 1 / 2.6, 1, .22], [2, 1 / 2.7, 1.1, 0], [3, 1 / 3.6, 1, 0], [3, 1 / 4.2, .9, 0], [4, 1 / 3, .7, .15], [5, .2, 0, 1], [5, 1 / 2.2, .5, .1], [5, 1 / 1.3, .3, .2], [2, 1 / 1.9, 1.4, 0]].map(a => new T.Vector4(...a));
+  const TN = [[1, 1, 1.02], [1.04, 1.02, 1], [.92, 1.14, .86], [.80, .77, .70], [1, 1, 1], [1.05, 1.04, 1.02], [.2, .9, 1], [.34, .60, .95], [2.05, 2.0, 1.9], [.55, .72, .5]].map(a => new T.Vector3(...a));
   M.zemin = yama(new T.MeshLambertMaterial(), {
     ad: 'zemin', u: { tR: { value: renk }, tN: { value: nor }, SN: { value: SN }, TN: { value: TN } },
     vPar: 'attribute vec4 a; flat varying int vS; varying vec3 vN2;', vNor: 'vec3 objectNormal = a.xyz; vS = int(a.w*127.+.5); vN2 = a.xyz;',
     fTanim: 'precision highp sampler2DArray;',
-    fPar: 'uniform sampler2DArray tR; uniform sampler2DArray tN; uniform vec4 SN[9]; uniform vec3 TN[9]; flat varying int vS; varying vec3 vN2; float gUz;',
+    fPar: 'uniform sampler2DArray tR; uniform sampler2DArray tN; uniform vec4 SN[10]; uniform vec3 TN[10]; flat varying int vS; varying vec3 vN2; float gUz;',
     fRenk: `
       vec4 sn = SN[vS]; vec2 q = vec2(vDunya.x, -vDunya.z); gUz = distance(vDunya, cameraPosition);
       vec4 g1 = texture2D(gGur, q / 173.), g2 = texture2D(gGur, q / 29.);
@@ -153,6 +153,8 @@ C.zeminMalzeme = (renk, nor) => {
       if (vS == 0) r *= 1. + mk * .75 - .22 * smoothstep(.60, .72, g2.r);
       else if (vS == 2) r = mix(r, r * vec3(1.9, 1.35, 1.2), smoothstep(.50, .74, g1.g * .6 + g2.r * .4)) * (1. + mk * .5);
       else if (vS == 6) r = vec3(.02, .16, .19);
+      else if (vS == 9) { vec2 c = vDunya.xz / .17, ic = floor(c), fc = fract(c) - .5; float h = texture2D(gGur, (ic + .5) / 256.).b, h2 = texture2D(gGur, (ic + 37.5) / 256.).b, t = texture2D(gGur, (floor(vDunya.xz / 3.1) + .5) / 256.).b; vec3 fl = t < .34 ? vec3(.62, .02, .03) : t < .52 ? vec3(.78, .74, .68) : t < .72 ? vec3(.80, .46, .02) : t < .88 ? vec3(.72, .16, .30) : vec3(.30, .10, .46);
+        float f = (1. - smoothstep(.24, .42, length(fc - (vec2(h2, h) - .5) * .5))) * step(.18, h), uz2 = smoothstep(.05, .16, fwidth(vDunya.x) + fwidth(vDunya.z)); r = mix(r, fl * (.7 + .5 * h2), mix(f, .46, uz2)); }
       else r *= 1. + mk * .6;
       if (vS == 5) r = mix(r, vec3(.40, .37, .335), .6);
       diffuseColor.rgb = r;`,
@@ -187,43 +189,130 @@ C.cizgiMalzeme = () => {
   }); return M.cizgi;
 };
 
-/* ---- cephe malzemesi ---- */
+/* ---- cephe malzemesi: pencere, lojya, dükkân, kapı girintileri duvarın içinde ışın izlenerek gerçek derinlikle çizilir ---- */
 C.cepheMalzeme = (renk, nor) => {
-  const HV = [12.8, 12.8, 15.6, 11.6, 12.4, 14.4, 15.6, 14.4, 14.4]; // karo yükseklikleri (m)
-  const u = { tR: { value: renk }, tN: { value: nor }, HV: { value: HV } };
-  const vPar = 'attribute vec4 a; attribute vec4 c; attribute vec2 uv0; flat varying int vK; varying vec3 vN2; varying vec2 vU; varying vec4 vR;', vNor = 'vec3 objectNormal = a.xyz; vK = int(a.w*127.+.5); vN2 = a.xyz; vU = uv0; vR = c;';
-  const fPar = `uniform sampler2DArray tR; uniform sampler2DArray tN; uniform float HV[9]; flat varying int vK; varying vec3 vN2; varying vec2 vU; varying vec4 vR; vec4 cN; vec2 cU; float cUz; float cG;
-    float kabartma(vec3 n) { // cephe girinti-çıkıntılarının güneş gölgesi
-      if (vK > 8 || cUz > KABARTMA) return 1.; vec3 t = vec3(n.z, 0., -n.x); float lz = dot(gGunes, n); if (lz <= .02) return 1.;
-      vec2 k = vec2(dot(gGunes, t), gGunes.y) / lz; vec2 o = vec2(1. / 14.4, -1. / HV[vK]); float h0 = cN.g * 2. + .02, s = 0.;
-      float D = .07; for (int i = 0; i < 5; i++) { float h = texture(tN, vec3(cU + k * D * o, float(vK))).g * 2.; s = max(s, smoothstep(0., .08, h - h0 - D)); D *= 2.; }
-      return 1. - s * (1. - smoothstep(KABARTMA*.6, KABARTMA, cUz)); }`;
-  const fRenk = `
-    vec3 r; cUz = distance(vDunya, cameraPosition); cG = 0.; cN = vec4(.5,.35,0.,0.); vec3 tn = vR.rgb * vR.rgb;
-    if (vK <= 8) { cU = vec2(vU.x, 1. - vU.y); r = texture(tR, vec3(cU, float(vK))).rgb; cN = texture(tN, vec3(cU, float(vK))); cG = smoothstep(.35, .75, cN.b); r *= mix(tn, vec3(1.), cG); }
-    else if (vK == 9) { vec4 g = texture2D(gGur, vU * 1.7), h = texture2D(gGur, vU * .31); r = vec3(.045, .085, .025) * (.45 + 1.3 * g.b * g.r + .5 * h.r); }
-    else if (vK == 10) { float w = abs(fract(vU.x * 2.6) - .5) * 2.; float f = clamp(1. - fwidth(vU.x * 2.6) * 1.2, 0., 1.); r = tn * mix(.93, .72 + .34 * smoothstep(.0, .35, w), f) * (.86 + .28 * texture2D(gGur, vU * .05).r); }
-    else if (vK == 13) r = tn;
-    else r = tn * (.72 + .4 * texture2D(gGur, vDunya.xz * .04).r) * .82;
-    diffuseColor.rgb = r * (vR.a * vR.a);`;
-  const fNor = `{ vec3 n = normalize(vN2); if (vK <= 8) { float x = (cN.r * 2. - 1.) * .95; vec3 t = vec3(n.z, 0., -n.x); n = normalize(t * x + n * sqrt(max(0., 1. - x * x))); } normal = normalize((viewMatrix * vec4(n, 0.)).xyz); }`;
+  const L = BINA.TIP, K1 = L.map(t => new T.Vector4(t[0], t[1], t[2], t[3])), K2 = L.map(t => new T.Vector4(t[4], t[5], t[6], t[7])), K3 = L.map(t => new T.Vector4(t[8], t[9], t[10], t[11]));
+  const u = { tR: { value: renk }, tN: { value: nor }, K1: { value: K1 }, K2: { value: K2 }, K3: { value: K3 } };
+  const vPar = 'attribute vec4 a; attribute vec4 c; attribute vec4 f; flat varying int vK; flat varying vec3 vG; varying vec3 vN2; varying vec2 vF; varying vec4 vR;', vNor = 'vec3 objectNormal = a.xyz; vK = int(a.w*127.+.5); vN2 = a.xyz; vF = f.xy * .01; { float q = floor(f.w / 32.); vG = vec3(f.z * .01, f.w - q * 32., q); } vR = c;';
+  const fPar = `uniform sampler2DArray tR; uniform sampler2DArray tN; uniform vec4 K1[${L.length}]; uniform vec4 K2[${L.length}]; uniform vec4 K3[${L.length}]; flat varying int vK; flat varying vec3 vG; varying vec3 vN2; varying vec2 vF; varying vec4 vR;
+    float cUz, cG = 0., cSh = 1., cMt = 0.; vec3 cN;
+    float kh(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+    float ent(float x, float P, float a, float b) { float k = floor(x / P); return k * (b - a) + clamp(x - k * P - a, 0., b - a); }
+    float kapla(float x, float P, float a, float b, float f) { return (ent(x + f * .5, P, a, b) - ent(x - f * .5, P, a, b)) / f; }
+    float kemer(vec2 q, vec4 rc, float t) { float r = (rc.z - rc.x) * .5; vec2 c = vec2((rc.x + rc.z) * .5, t > 1.5 ? (rc.y + rc.w) * .5 : rc.w - r); return q.y > c.y || t > 1.5 ? length(q - c) - r : max(abs(q.x - c.x) - r, rc.y - q.y); }
+    vec3 yansi(vec3 d) { // camda gök ve karşı binalar
+      vec3 c = gokAl(d); float az = floor((atan(d.z, d.x) * .15915494 + .5) * 64.) / 64.; float b = .06 + .20 * texture2D(gGur, vec2(az, .37)).g * step(.46, texture2D(gGur, vec2(az, .71)).r);
+      vec3 s = d.y < .045 ? vec3(.10, .12, .07) : vec3(.92, .89, .83) * .80; return mix(s, c, smoothstep(b - .008, b + .008, d.y)); }
+    vec3 cercR(float i) { return i < .5 ? vec3(.74, .75, .74) : i < 1.5 ? vec3(.13, .085, .055) : i < 2.5 ? vec3(.30, .31, .32) : i < 3.5 ? vec3(.62, .44, .16) : vec3(.05, .052, .055); }
+    vec3 camR(float i) { return i < .5 ? vec3(.030, .034, .038) : i < 1.5 ? vec3(.022, .055, .12) : i < 2.5 ? vec3(.06, .042, .026) : vec3(.10, .075, .055); }
+    vec3 cephe() {
+      vec3 N = normalize(vN2), nt = vec3(0., 0., 1.), tn = vR.rgb * vR.rgb, r; cN = N; cUz = distance(vDunya, cameraPosition); float ao = vR.a * vR.a;
+      vec4 g1 = texture2D(gGur, vec2(vF.x + vDunya.x * .3 + vDunya.z * .3, vF.y) / 23.);
+      if (vK < 8) {
+        vec2 p = vF / (vK == 2 || vK == 3 || vK == 6 ? 4.2 : 3.6); r = texture(tR, vec3(p.x, -p.y, float(vK))).rgb; if (cUz < 90.) { nt = texture(tN, vec3(p.x, -p.y, float(vK))).xyz * 2. - 1.; nt.xy *= 1. - smoothstep(50., 90., cUz); }
+        r *= tn * (1. + (g1.r - .5) * (vK < 2 ? .16 : .24)); cMt = vK < 2 ? .5 : vK == 4 ? 1. : 0.;
+      }
+      else if (vK == 8) { float w = abs(fract(vF.x * 2.2) - .5) * 2., q = clamp(1. - fwidth(vF.x * 2.2) * 1.2, 0., 1.); r = tn * mix(.93, .70 + .36 * smoothstep(.0, .3, w), q) * (.84 + .3 * g1.r); }
+      else if (vK == 9) { vec4 g = texture2D(gGur, vF * .8), h = texture2D(gGur, vF * .13); r = vec3(.045, .085, .025) * (.45 + 1.3 * g.b * g.r + .5 * h.r); }
+      else if (vK == 10) r = tn;
+      else r = tn * (.72 + .4 * texture2D(gGur, vDunya.xz * .04).r) * .82;
+      vec3 Tg = normalize(vec3(N.z, 0., -N.x) + vec3(1e-5, 0., 0.)); int tp = int(vG.y + .5);
+      if (vK < 8 && abs(N.y) < .5) cN = normalize(Tg * nt.x + vec3(0., 1., 0.) * nt.y + N * max(nt.z, .2));
+      if (tp > 0) {
+        vec4 a = K1[tp], b = K2[tp], c = K3[tp]; float w = vG.x, F = b.x, gi = floor(vF.x / w), ki = floor(vF.y / F); vec2 q = vec2(vF.x - gi * w, vF.y - ki * F), fw = max(fwidth(vF), vec2(1e-4)); float f1 = max(fw.x, fw.y);
+        float ow = b.y > 7.5 ? w : min(a.x, w - .30), d = a.w, ce = b.y; vec4 rc = vec4((w - ow) * .5, a.y, (w + ow) * .5, a.z); vec3 hs = vec3(kh(vec3(gi + 1., ki + 3., vG.z)), kh(vec3(ki + 7., gi + 2., vG.z + 5.)), kh(vec3(gi * 3. + 1., vG.z, ki + 11.)));
+        bool aa = ce == 3. && a.y < .01, ua = ce == 3. && a.z > F - .01, camli = ce == 2. && F < 3. && b.z == 0. && hs.x < .64;
+        if (camli) { d = .06; float pn = kapla(vF.x, w, rc.x, rc.z, fw.x) * kapla(vF.y, F, .10, rc.y - .03, fw.y); vec3 pr = hs.y < .4 ? vec3(.68, .67, .64) : hs.y < .6 ? vec3(.34, .42, .47) : hs.y < .8 ? vec3(.50, .40, .29) : vec3(.62, .60, .50); r = mix(r, pr * (.88 + .16 * step(.5, fract(vF.x * 5.))), pn * .85); }
+        float ka = kapla(vF.x, w, rc.x, rc.z, fw.x) * kapla(vF.y, F, rc.y, rc.w, fw.y); bool yak = f1 < .22;
+        if (b.z > 0. && f1 < .6) ka *= clamp(.5 - kemer(q, rc, b.z) / f1, 0., 1.);
+        if (c.z > 0. && f1 < .4 && ka < .99) { // pervaz ve denizlik
+          float dr = b.z > 0. ? kemer(q, rc, b.z) : max(max(rc.x - q.x, q.x - rc.z), max(rc.y - q.y, q.y - rc.w)), m = clamp((c.z - dr) / f1 + .5, 0., 1.), k2 = clamp(1. - abs(dr - c.z) / (.02 + f1), 0., 1.); r = mix(r, vec3(.80, .79, .765), m * .5); r *= 1. - .30 * k2 * (1. - smoothstep(.1, .4, f1));
+          if (ce == 1.) { float dz = clamp((.10 - abs(q.y - rc.y + .06)) / f1 + .5, 0., 1.) * step(rc.x - .12, q.x) * step(q.x, rc.z + .12); r = mix(r, vec3(.82, .81, .78), dz * .8); float al = clamp((.05 - abs(q.y - rc.y + .21)) / f1 + .5, 0., 1.) * step(rc.x - .12, q.x) * step(q.x, rc.z + .12); r *= 1. - .42 * al; }
+        }
+        if (ka > .004) {
+          vec3 V = normalize(vDunya - cameraPosition); vec3 vt = vec3(dot(V, Tg), V.y, max(-dot(V, N), .07)); vec2 e = vt.xy / vt.z, qc = clamp(q, rc.xy + .012, rc.zw - .012); e += vec2(1e-5);
+          vec2 tt = (mix(rc.xy, rc.zw, step(0., e)) - qc) / e; if ((e.y < 0. && aa) || (e.y > 0. && ua)) tt.y = 1e3;
+          float t = min(d, min(tt.x, tt.y)); int yz = t >= d - 1e-4 ? 0 : tt.x < tt.y ? 1 : 2; vec2 h = qc + e * t; vec3 ni = N;
+          if (yz == 1) ni = Tg * -sign(e.x); else if (yz == 2) ni = vec3(0., -sign(e.y), 0.);
+          if (b.z > 0. && yak && kemer(h, rc, b.z) > .004) { float lo = 0., hi = t; for (int i = 0; i < 6; i++) { float m = (lo + hi) * .5; if (kemer(qc + e * m, rc, b.z) > 0.) hi = m; else lo = m; } t = lo; h = qc + e * t; float R = (rc.z - rc.x) * .5; vec2 cm = vec2((rc.x + rc.z) * .5, b.z > 1.5 ? (rc.y + rc.w) * .5 : rc.w - R), nn = normalize(cm - h); if (b.z < 1.5 && h.y < cm.y) nn = vec2(-sign(e.x), 0.); ni = Tg * nn.x + vec3(0., nn.y, 0.); yz = 3; }
+          vec3 lt = vec3(dot(gGunes, Tg), gGunes.y, dot(gGunes, N)); float sh = 0.;
+          if (lt.z > .015) { vec2 s = h + lt.xy / lt.z * t; float ic = min(s.x - rc.x, rc.z - s.x); if (!aa) ic = min(ic, s.y - rc.y); if (!ua) ic = min(ic, rc.w - s.y); if (b.z > 0.) ic = min(ic, -kemer(s, rc, b.z)); float yu = .015 + t * .025 + f1 * .5; sh = smoothstep(-yu, yu, ic); }
+          vec2 uu = h - rc.xy, sz = rc.zw - rc.xy; float ke = min(uu.x, sz.x - uu.x); if (!ua) ke = min(ke, sz.y - uu.y); float gol = yz == 0 ? .50 + .50 * smoothstep(0., d * .9 + .05, ke) : 1. - .48 * clamp(t / max(d, .35), 0., 1.);
+          vec3 al = r * .96, cr = cercR(c.w), cm = camR(c.y); float cam = 0.;
+          if (yz == 0) {
+            float kw = sz.x / b.w, mx = abs(uu.x - kw * floor(uu.x / kw + .5)), my = c.x > 0. ? abs(uu.y - sz.y * (1. - c.x)) : 9., mk = min(uu.y, sz.y - uu.y), ci = .05; vec2 hi = h + e * .20;
+            float kv = .5 + .5 * sin(hi.x * 44. + 2.5 * sin(hi.y * .9 + hs.z * 6.)); kv = mix(kv, .5, smoothstep(.02, .10, f1));
+            vec3 ic = cm; { float ac = abs(uu.x / sz.x - .5) * 2.; // perdeler
+              if (hs.y < .46) ic = mix(cm, vec3(.60, .585, .55) * (.62 + .38 * kv), smoothstep(hs.z * .7 - .02, hs.z * .7 + .02, ac) * .55); else if (hs.y < .66) ic = mix(cm, (hs.z < .3 ? vec3(.34, .07, .06) : hs.z < .6 ? vec3(.46, .34, .16) : vec3(.40, .37, .31)) * (.5 + .5 * kv), smoothstep(.48, .52, ac) * .6); }
+            float cer = 1. - smoothstep(ci - .5 * f1, ci + .5 * f1, min(mk, min(mx, my))); cer *= min(1., 2. * ci / f1 + .15);
+            if (ce == 1.) { al = mix(ic, cr, cer); cam = 1. - cer; }
+            else if (ce == 2.) { // lojya arka duvarı: balkon kapısı + pencere
+              if (camli) { al = mix(ic, cr, cer); cam = (1. - cer) * .9; }
+              else { float by = h.y; vec2 k1 = vec2(rc.x + .28, rc.x + 1.12), k2 = vec2(rc.x + 1.3, rc.z - .3); float ik = step(k1.x, h.x) * step(h.x, k1.y) * step(by, 2.45), ip = step(k2.x, h.x) * step(h.x, k2.y) * step(by, 2.45); float ku = ik > .5 ? min(h.x - k1.x, k1.y - h.x) : min(h.x - k2.x, k2.y - h.x); ku = min(ku, 2.45 - by); if (ip > .5) ku = min(ku, abs(h.x - (k2.x + k2.y) * .5) + .01); float c2 = 1. - smoothstep(.045 - f1 * .5, .045 + f1 * .5, ku); al = r * .92; if (ik + ip > .5) { al = mix(ic, cr, c2); cam = (1. - c2) * .8; } } }
+            else if (ce == 3.) { float y = aa ? q.y + e.y * t : uu.y; y = aa ? mod(y, F) : y; float sp = aa ? smoothstep(.86 + f1, .86 - f1, y) : 0.; float yf = aa ? min(y, min(F - y, abs(y - .86))) : min(mk, my); float cf = 1. - smoothstep(.035 - .5 * f1, .035 + .5 * f1, min(mx, yf)); cf *= min(1., .07 / f1 + .12); al = mix(mix(cm, cm * 1.7 + .01, sp), cr, cf); cam = 1. - cf; }
+            else if (ce == 4.) { // vitrin: içeride raflar ve ışık
+              vec2 s = h + e * 1.5; vec2 hc = floor(vec2(s.x / .17, s.y / .40)); float rn = kh(vec3(hc, vG.z)), rf = step(.12, fract(s.y / .40)); vec3 ml = mix(vec3(.5, .46, .40), vec3(kh(vec3(hc.yx, 3.)), kh(vec3(hc, 9.)), kh(vec3(hc.x, 5., hc.y))) * .8, .6) * step(.18, rn); float yy = s.y; ml = yy < 1.9 ? ml * rf * .45 : vec3(.42, .40, .36); ml += vec3(.9, .85, .75) * smoothstep(.06, .0, abs(yy - 2.75)) * .8; ml = mix(ml, vec3(.18, .17, .16), smoothstep(.03, .14, f1));
+              float kp = step(kw, uu.x) * step(uu.x, 2. * kw) , ck = 1. - smoothstep(.04 - f1 * .5, .04 + f1 * .5, min(min(mx, my), kp > .5 ? min(mk, abs(uu.x - 1.5 * kw)) : mk)); if (kp > .5 && abs(abs(uu.x - 1.5 * kw) - .13) < .018 && abs(uu.y - .95) < .22) ck = 1.; al = mix(ml * .55, cr, ck); cam = (1. - ck) * .85; }
+            else if (ce == 5.) { float cu = uu.y > sz.y * (1. - c.x) && c.x > 0. ? 1. : 0.; vec3 kr = c.y < 1.5 ? cm : vec3(.16, .085, .045) * (.75 + .5 * texture2D(gGur, vec2(h.x * .9, h.y * .06)).r); float pn = 0.; if (c.y > 1.5) { vec2 pk = vec2(fract(uu.x / kw), fract(uu.y / max(.9, sz.y * .33))); pn = smoothstep(.10, .13, min(min(pk.x, 1. - pk.x), min(pk.y, 1. - pk.y) * .9)); kr *= .8 + .3 * pn; } float c5 = 1. - smoothstep(.05 - .5 * f1, .05 + .5 * f1, min(min(mx, my), min(uu.y, sz.y - uu.y))); al = mix(cu > .5 ? cm : kr, cr, c5); cam = (cu > .5 || c.y < 1.5 ? 1. : .06) * (1. - c5); if (abs(abs(uu.x - sz.x * .5) - .12) < .02 && abs(uu.y - 1.05) < .16) { al = vec3(.7, .55, .25); cam = .2; } }
+            else if (ce == 6.) { float y = fract(uu.y / sz.y * 4.); float ya = smoothstep(.30, .36, y) * smoothstep(1., .94, y); al = mix(r * .9, vec3(.03), ya); cam = 0.; }
+            else if (ce == 7.) { al = vec3(.48, .50, .51) * (.80 + .22 * sin(h.y * 55.) * (1. - smoothstep(.02, .08, f1))); }
+            else if (ce == 8.) { float cf = 1. - smoothstep(.03 - .5 * f1, .03 + .5 * f1, min(min(uu.x, sz.x - uu.x), min(min(uu.y, sz.y - uu.y), abs(uu.y - .95)))); cf *= min(1., .06 / f1 + .1); al = mix(uu.y < .95 ? cm * 1.8 + .012 : cm, cr, cf); cam = 1. - cf; }
+          }
+          r = mix(r, al, ka); cN = normalize(mix(cN, ni, ka) + N * .001); cSh = mix(1., sh, ka); cG = cam * ka; ao *= mix(1., gol, ka); cMt *= 1. - ka;
+          if (d < .01) { cSh = 1.; }
+        }
+      }
+      return r * ao;
+    }`;
+  const fRenk = 'diffuseColor.rgb = cephe();', fNor = 'normal = normalize((viewMatrix * vec4(cN, 0.)).xyz);';
   const fSon = `
-    { vec3 wn = normalize(vN2), vd = normalize(cameraPosition - vDunya); 
-      if (cG > .01) { vec2 pn = floor(vec2(vU.x * 16., vU.y * 8.)); float h1 = fract(sin(dot(pn, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(h1 * 57.31); vec3 t = vec3(wn.z, 0., -wn.x); vec3 gn = normalize(wn + t * (h1 - .5) * .05 + vec3(0., (h2 - .5) * .05, 0.));
-        float F = .07 + .93 * pow(1. - max(dot(gn, vd), 0.), 5.); vec3 rf = reflect(-vd, gn); float ao = vR.a * vR.a; vec3 sk = gokAl(rf); outgoingLight = mix(outgoingLight, outgoingLight * .75 + sk * F * 1.5 * ao, cG); outgoingLight += gE * pow(max(dot(rf, gGunes), 0.), 900.) * cG * F * 6. * golgeAl(); }
-      else if (vK == 13) { vec3 rf = reflect(-vd, wn); outgoingLight = outgoingLight * .55 + gokAl(rf) * tnG() * 1.1; } }`;
-  const d = { ad: 'cephe' + (C.kalite.kabartma ? 1 : 0), u, vPar, vNor, fPar: fPar + '\nvec3 tnG() { return vR.rgb * vR.rgb; }', fRenk, fNor, fSon, gunes: 'kabartma(normalize(vN2))', fTanim: 'precision highp sampler2DArray;\n#define KABARTMA ' + (C.kalite.kabartma ? '170.' : '0.') };
+    { vec3 vd = normalize(cameraPosition - vDunya), N = normalize(vN2);
+      if (cG > .01) { vec2 pn = vec2(floor(vF.x / max(vG.x, .5) * 2.), floor(vF.y / 1.6)); float h1 = kh(vec3(pn, vG.z)), h2 = fract(h1 * 57.31); vec3 t = vec3(N.z, 0., -N.x), gn = normalize(N + t * (h1 - .5) * .035 + vec3(0., (h2 - .5) * .035, 0.));
+        float F = .055 + .945 * pow(1. - max(dot(gn, vd), 0.), 5.); vec3 rf = reflect(-vd, gn); outgoingLight = mix(outgoingLight, outgoingLight * .85 + yansi(rf) * F * 1.7 * vR.a, cG); outgoingLight += gE * pow(max(dot(rf, gGunes), 0.), 900.) * cG * F * 6. * gGolge; }
+      else if (vK == 10) { vec3 rf = reflect(-vd, N); outgoingLight = outgoingLight * .55 + gokAl(rf) * vR.rgb * vR.rgb * 1.1; }
+      else if (cMt > 0.) { float F = pow(1. - max(dot(cN, vd), 0.), 5.); outgoingLight += gokAl(reflect(-vd, cN)) * (.018 + .22 * F) * cMt * vR.a; } }`;
+  const d = { ad: 'cephe', u, vPar, vNor, fPar, fRenk, fNor, fSon, gunes: 'cSh', fTanim: 'precision highp sampler2DArray;' };
   M.cephe = yama(new T.MeshLambertMaterial(), d);
-  M.parmak = yama(new T.MeshLambertMaterial({ side: T.DoubleSide, alphaToCoverage: true }), { ...d, ad: 'parmak', gunes: '1.', fTanim: d.fTanim, fRenk: `
-    { // çubuk, yatay lama, dikme: piksel kapsaması çözümlemeli
-      vec2 fw = max(fwidth(vU), vec2(1e-4)); float per = 1. / 6., w = fw.x / per, x = abs(fract(vU.x / per) - .5); float cb = clamp((.10 - x) / max(w, .001) + .5, 0., 1.); cb = mix(cb, .20, smoothstep(.5, 1.1, w));
-      float yl = max(clamp((.12 - vU.y) / fw.y + .5, 0., 1.), max(clamp((.03 - abs(vU.y - 1.55)) / fw.y + .5, 0., 1.) * min(1., .06 / fw.y), clamp((.025 - abs(vU.y - .32)) / fw.y + .5, 0., 1.) * min(1., .05 / fw.y)));
-      float dk = clamp((.05 - abs(fract(vU.x / 3.) - .5) * 3.) / fw.x + .5, 0., 1.) * min(1., .1 / fw.x); float ka = 1. - (1. - cb) * (1. - yl) * (1. - dk); if (ka < .06) discard; diffuseColor.a = ka; }
-    diffuseColor.rgb = vec3(.60, .60, .585); cN = vec4(.5,.5,0.,0.); cG = 0.;`, fSon: '' });
+  // parmaklık: 0 bahçe demiri, 1 köprü korkuluğu (ak, çapraz süslü)
+  M.parmak = yama(new T.MeshLambertMaterial({ side: T.DoubleSide, alphaToCoverage: true }), { ad: 'parmak', u: {}, vPar, vNor, fPar: 'flat varying int vK; varying vec2 vF; varying vec4 vR; varying vec3 vN2;', fRenk: `
+    { vec2 fw = max(fwidth(vF), vec2(1e-4)); float ka;
+      if (vK == 0) { float per = 1. / 6., w = fw.x / per, x = abs(fract(vF.x / per) - .5), cb = clamp((.10 - x) / max(w, .001) + .5, 0., 1.); cb = mix(cb, .20, smoothstep(.5, 1.1, w));
+        float yl = max(clamp((.12 - vF.y) / fw.y + .5, 0., 1.), max(clamp((.03 - abs(vF.y - 1.55)) / fw.y + .5, 0., 1.) * min(1., .06 / fw.y), clamp((.025 - abs(vF.y - .32)) / fw.y + .5, 0., 1.) * min(1., .05 / fw.y)));
+        float dk = clamp((.05 - abs(fract(vF.x / 3.) - .5) * 3.) / fw.x + .5, 0., 1.) * min(1., .1 / fw.x); ka = 1. - (1. - cb) * (1. - yl) * (1. - dk); diffuseColor.rgb = vec3(.60, .60, .585); }
+      else { float f = max(fw.x, fw.y), ux = fract(vF.x / 1.2) * 1.2, y = vF.y; float cp = min(abs(ux - .6 - (y - .36) * 1.1), abs(ux - .6 + (y - .36) * 1.1)); vec2 o = vec2(ux - .6, y - .36); float hl = abs(length(o) - .17); float s = max(clamp((.022 - min(cp, hl)) / f + .5, 0., 1.) * min(1., .05 / f), max(clamp((.03 - abs(y - .68)) / f + .5, 0., 1.), clamp((.02 - abs(y - .05)) / f + .5, 0., 1.)) * min(1., .06 / f)); float dk = clamp((.045 - abs(ux - .6 + .6 * sign(.6 - ux))) / f + .5, 0., 1.) * min(1., .09 / f); ka = max(max(s, dk), smoothstep(.12, .35, f) * .34); diffuseColor.rgb = vec3(.80, .81, .80); }
+      if (ka < .06) discard; diffuseColor.a = ka; diffuseColor.rgb *= vR.a * vR.a; }`, fNor: 'normal = normalize((viewMatrix * vec4(normalize(vN2) * (gl_FrontFacing ? 1. : -1.), 0.)).xyz);' });
   // ufuk: yüklü sektörlerde gizlenir
-  M.ufuk = yama(new T.MeshLambertMaterial(), { ...d, ad: 'ufuk', gunes: '1.', fTanim: 'precision highp sampler2DArray;\n#define KABARTMA 0.', vPar: vPar + ' attribute vec2 sek; uniform sampler2D gYuklu; uniform vec4 gAlan;',
+  M.ufuk = yama(new T.MeshLambertMaterial(), { ...d, ad: 'ufuk', vPar: vPar + ' attribute vec2 sek; uniform sampler2D gYuklu; uniform vec4 gAlan;',
     vPos: 'vec3 transformed = position; if (texture2D(gYuklu, (sek + .5) * gAlan.zw).r > .5) transformed = vec3(0., -900., 0.);' });
+  // çıkma balkon ve klima: örneklenmiş küçük geometri
+  const orn = 'float ca = cos(i1.w), sa = sin(i1.w); mat3 dn = mat3(ca, 0., -sa, 0., 1., 0., sa, 0., ca);';
+  M.balkon = yama(new T.MeshLambertMaterial(), { ad: 'balkon', u: { tR: u.tR }, vPar: 'attribute vec4 i1; attribute vec4 i2; attribute vec4 ao; varying vec4 vL; varying vec3 vB; varying vec3 vN2;', vNor: orn + ' vec3 objectNormal = normalize(dn * (normal / vec3(i2.x, 1., i2.y))); vN2 = objectNormal;', vPos: 'vec3 lp = position * vec3(i2.x, 1., i2.y); vec3 transformed = dn * lp + i1.xyz; vL = vec4(lp.x + lp.z, lp.y, i2.w, ao.x); vB = vec3(ao.y * i2.x, ao.z, ao.w);', fTanim: 'precision highp sampler2DArray;', fPar: 'uniform sampler2DArray tR; varying vec4 vL; varying vec3 vB; varying vec3 vN2; vec3 bN;', fRenk: `bN = normalize(vN2); float bo = 1.;
+    if (vB.y > .5) { float P = .165, x = (fract(vB.x / P) - .5) * P, y = (vL.y - .04) / .82, ry = y < .12 || y > .9 ? .052 : mix(.030, .058, smoothstep(.12, .34, y) * (1. - smoothstep(.40, .85, y))), f = fwidth(vB.x); if (f < .05) { if (abs(x) > ry) discard; float k = x / ry; bN = normalize(cross(vec3(0., 1., 0.), bN) * k + bN * sqrt(max(.02, 1. - k * k))); bo = .72 + .28 * sqrt(1. - k * k); } else bo = .70; }
+    diffuseColor.rgb = texture(tR, vec3(vL.x / 3.6, -vL.y / 3.6, 0.)).rgb * vL.z * vL.z * vL.w * bo;`, fNor: 'normal = normalize((viewMatrix * vec4(bN, 0.)).xyz);' });
+  M.klima = yama(new T.MeshLambertMaterial(), { ad: 'klima', vPar: 'attribute vec4 i1; varying vec3 vL; varying vec3 vN2;', vNor: orn + ' vec3 objectNormal = dn * normal; vN2 = normal;', vPos: 'vec3 transformed = dn * position + i1.xyz; vL = position;', fPar: 'varying vec3 vL; varying vec3 vN2;', fRenk: 'float iz = vN2.z > .5 ? smoothstep(.24, .22, length(vL.xy - vec2(-.10, .28))) : 0.; float hl = .5 + .5 * sin(length(vL.xy - vec2(-.10, .28)) * 150.); diffuseColor.rgb = mix(vec3(.66, .65, .61), vec3(.12) + .12 * hl, iz);' });
+  DM.balkon = new T.ShaderMaterial({ side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, vertexShader: 'attribute vec4 i1; attribute vec4 i2; void main(){ ' + orn + ' gl_Position = projectionMatrix * modelViewMatrix * vec4(dn * (position * vec3(i2.x, 1., i2.y)) + i1.xyz, 1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }' });
   return M.cephe;
+};
+/* çıkma balkon geometrisi: hafif kavisli önü, döşemesi ve korkuluğu olan birim parça. tur 0 dolu korkuluk, 1 babalı; uzak: iç yüzleri olmayan hafif hâli */
+C.balkonGeo = (tur, uzak) => {
+  const p = [], n = [], a = [], I = [], v = (x, y, z, nx, ny, nz, o, s = 0, b = 0) => { const l = Math.hypot(nx, ny, nz) || 1; p.push(x, y, z); n.push(nx / l, ny / l, nz / l); a.push(o, s, b, 0); return p.length / 3 - 1; }, q = (A, B, D, E) => I.push(A, B, D, A, D, E);
+  const N = uzak ? 3 : 6, K = d => [[-.5 + d, 0], ...Array.from({ length: N + 1 }, (_, k) => { const x = -1 + 2 * k / N; return [x * (.5 - d), .74 + .26 * (1 - x * x) - d * 1.4]; }), [.5 - d, 0]];
+  const serit = (d, y0, y1, ic, o0, o1, b) => { const Q = K(d); let s = 0; for (let i = 0; i + 1 < Q.length; i++) { const [x, z] = Q[i], [X, Z] = Q[i + 1], y = ic ? -1 : 1, nx = -(Z - z) * y, nz = (X - x) * y, l = Math.hypot(X - x, (Z - z) * .45), A = v(x, y0, z, nx, 0, nz, o0, s, b), B = v(X, y0, Z, nx, 0, nz, o0, s + l, b), D = v(X, y1, Z, nx, 0, nz, o1, s + l, b), E = v(x, y1, z, nx, 0, nz, o1, s, b); s += l; ic ? q(B, A, E, D) : q(A, B, D, E); } };
+  const kapak = (d0, d1, y, o) => { const A = K(d0), B = K(d1); for (let i = 0; i + 1 < A.length; i++) q(...[A[i], A[i + 1], B[i + 1], B[i]].map(([x, z]) => v(x, y, z, 0, 1, 0, o))); };
+  const taban = (d, y, ust, o) => { const A = K(d), m = v(0, y, .3, 0, ust ? 1 : -1, 0, o); let on = v(A[0][0], y, A[0][1], 0, ust ? 1 : -1, 0, o); for (let i = 1; i < A.length; i++) { const s = v(A[i][0], y, A[i][1], 0, ust ? 1 : -1, 0, o); ust ? I.push(m, on, s) : I.push(m, s, on); on = s; } };
+  serit(-.02, -.18, .04, false, .7, .9); taban(-.02, -.18, false, .55);
+  if (uzak) { serit(0, .04, .98, false, .9, 1, tur ? 1 : 0); kapak(-.012, .05, .99, 1); }
+  else { taban(0, .04, true, .6); if (tur) { serit(.02, .04, .87, false, .85, 1, 1); serit(.035, .04, .87, true, .5, .8, 1); serit(-.005, .86, .98, false, .9, 1); serit(.045, .86, .98, true, .8, .9); } else { serit(0, .04, .98, false, .9, 1); serit(.035, .04, .98, true, .5, .8); } kapak(-.012, .05, .99, 1); serit(-.012, .95, .99, false, 1, 1); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('ao', new T.Float32BufferAttribute(a, 4)); g.setIndex(I); return g;
+};
+/* yakındaki balkonların gölgesi: tek küçük örnek kümesi */
+let balG = null; const balM = [1e9, 0];
+C.balkonGolge = (x, z) => {
+  if (Math.hypot(x - balM[0], z - balM[1]) < 12 || !M.balkon) return; balM[0] = x; balM[1] = z;
+  if (!balG) { const g = new T.InstancedBufferGeometry(), b = C.balkonGeo(0, true); g.index = b.index; g.setAttribute('position', b.attributes.position); for (const k of ['i1', 'i2']) { const a = new T.InstancedBufferAttribute(new Float32Array(4 * 360), 4); a.setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); } balG = new T.Mesh(g, DM.balkon); balG.frustumCulled = false; C.golge.add(balG); }
+  const g = balG.geometry, A = g.attributes.i1, B = g.attributes.i2; let n = 0;
+  for (const s of C.sek.values()) { if (Math.abs(s.cx - x) > 330 || Math.abs(s.cz - z) > 330) continue; const d = s.balkon; for (let i = 0; i < d.length && n < 360; i += 8) if (Math.hypot(d[i] + s.ox - x, d[i + 2] + s.oz - z) < 74) { A.setXYZW(n, d[i] + s.ox, d[i + 1], d[i + 2] + s.oz, d[i + 3]); B.setXYZW(n++, d[i + 4], d[i + 5], 0, 1); } }
+  g.instanceCount = n; balG.visible = n > 0; A.needsUpdate = B.needsUpdate = true;
 };
 
 /* ---- gökyüzü ---- */
@@ -259,7 +348,7 @@ C.uzakZemin = img => {
   for (let j = 0, k = 0; j < A.nz; j++) for (let i = 0; i < A.nx; i++, k++) { const x = A.x0 + i * 64, z = A.z0 + j * 64; p[3 * k] = x; p[3 * k + 1] = A.h[k] - .4; p[3 * k + 2] = z; S.egim(x, z, e); const l = Math.hypot(e[0], 1, e[1]); n[3 * k] = -e[0] / l; n[3 * k + 1] = 1 / l; n[3 * k + 2] = -e[1] / l; u[2 * k] = (x - C.X0) / (C.NX * 512); u[2 * k + 1] = 1 - (z - C.Z0) / (C.NZ * 512); }
   let q = 0; for (let j = 0; j < A.nz - 1; j++) for (let i = 0; i < A.nx - 1; i++) { const k = j * A.nx + i; I[q++] = k; I[q++] = k + A.nx + 1; I[q++] = k + 1; I[q++] = k; I[q++] = k + A.nx; I[q++] = k + A.nx + 1; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('uv', new T.BufferAttribute(u, 2)); g.setIndex(new T.BufferAttribute(I, 1));
-  const t = C.duzDoku(img, true); t.anisotropy = 8; const m = yama(new T.MeshLambertMaterial({ map: t }), { ad: 'uzakz', fPar: 'float zz;', fRenk: `vec2 kn = min(vMapUv, 1. - vMapUv); vec3 dc = vec3(.39,.315,.225) * (.8 + .4 * texture2D(gGur, vDunya.xz / 900.).r); diffuseColor.rgb = mix(dc, texture2D(map, vMapUv).rgb, smoothstep(0., .004, min(kn.x, kn.y)));` });
+  const t = C.duzDoku(img, true); t.anisotropy = 8; const m = yama(new T.MeshLambertMaterial({ map: t }), { ad: 'uzakz', fPar: 'uniform sampler2D gYuklu; uniform vec4 gAlan;', fRenk: `if (texture2D(gYuklu, (vDunya.xz - gAlan.xy) * gAlan.zw / 512.).g > .5) discard; vec2 kn = min(vMapUv, 1. - vMapUv); vec3 dc = vec3(.39,.315,.225) * (.8 + .4 * texture2D(gGur, vDunya.xz / 900.).r); diffuseColor.rgb = mix(dc, texture2D(map, vMapUv).rgb, smoothstep(0., .004, min(kn.x, kn.y)));` });
   const o = C.uz = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 5; C.sahne.add(o); return o;
 };
 C.dagKur = (d, img) => {
@@ -272,30 +361,36 @@ C.dagKur = (d, img) => {
   const o = C.dag = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; C.sahne.add(o); return o;
 };
 C.ufukCiz = q => {
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(q.p, 3)); g.setAttribute('uv0', new T.BufferAttribute(q.u, 2)); g.setAttribute('a', new T.BufferAttribute(q.a, 4, true)); g.setAttribute('c', new T.BufferAttribute(q.c, 4, true)); g.setAttribute('sek', new T.BufferAttribute(q.s, 2)); g.setIndex(new T.BufferAttribute(q.i, 1));
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(q.p, 3)); g.setAttribute('f', new T.BufferAttribute(q.f, 4)); g.setAttribute('a', new T.BufferAttribute(q.a, 4, true)); g.setAttribute('c', new T.BufferAttribute(q.c, 4, true)); g.setAttribute('sek', new T.BufferAttribute(q.s, 2)); g.setIndex(new T.BufferAttribute(q.i, 1));
   const o = C.ufuk = new T.Mesh(g, M.ufuk); o.position.set(C.X0, 0, C.Z0); o.updateMatrix(); o.matrixAutoUpdate = false; o.frustumCulled = false; o.renderOrder = 4; C.sahne.add(o); return o;
 };
 
 /* ---- sektörler ---- */
-C.X0 = -4608; C.Z0 = -4352; C.NX = 19; C.NZ = 15;
+C.X0 = -4608; C.Z0 = -10496; C.NX = 22; C.NZ = 27;
 C.sek = new Map(); // 'ix,iz' -> {o, ag:[mesh], golge:[mesh], durum}
 const agYap = (P, ad, mat, ox, oz, kr) => { const g = new T.BufferGeometry(); for (const [k, a, n, nr] of ad) g.setAttribute(k, new T.BufferAttribute(a, n, nr)); g.setIndex(new T.BufferAttribute(P.i, 1)); g.boundingSphere = kr; const m = new T.Mesh(g, mat); m.position.set(ox, 0, oz); m.updateMatrix(); m.matrixAutoUpdate = false; return m; };
 C.sektorEkle = o => {
   let y0 = 1e9, y1 = -1e9; const zp = o.zemin.p; for (let i = 1; i < zp.length; i += 3) { if (zp[i] < y0) y0 = zp[i]; if (zp[i] > y1) y1 = zp[i]; } const bp = o.bina.p; for (let i = 1; i < bp.length; i += 3) if (bp[i] > y1) y1 = bp[i];
-  const kr = new T.Sphere(new T.Vector3(256, (y0 + y1 + 12) / 2, 256), Math.hypot(256, 256, (y1 + 12 - y0) / 2) + 20), k = o.ix + ',' + o.iz, s = { ix: o.ix, iz: o.iz, ox: o.ox, oz: o.oz, ag: [], golge: [], maske: o.maske, duvar: o.duvar, agac: o.agac, lamba: o.lamba, nokta: o.nokta, kr, cx: o.ox + 256, cz: o.oz + 256 };
+  const kr = new T.Sphere(new T.Vector3(256, (y0 + y1 + 12) / 2, 256), Math.hypot(256, 256, (y1 + 12 - y0) / 2) + 20), k = o.ix + ',' + o.iz, s = { ix: o.ix, iz: o.iz, ox: o.ox, oz: o.oz, ag: [], golge: [], maske: o.maske, duvar: o.duvar, agac: o.agac, lamba: o.lamba, nokta: o.nokta, tabela: o.tabela, balkon: o.balkon, katT: o.katT, katD: o.katD, kr, cx: o.ox + 256, cz: o.oz + 256 };
   const z = agYap(o.zemin, [['position', o.zemin.p, 3], ['a', o.zemin.a, 4, true]], M.zemin, o.ox, o.oz, kr); z.renderOrder = 2; s.zemin = z; s.yalin = o.zemin.yalin; s.tam = o.zemin.i.length; s.ag.push(z);
   if (o.cizgi.i.length) { const c = agYap(o.cizgi, [['position', o.cizgi.p, 3], ['b', o.cizgi.b, 4, true], ['s', o.cizgi.s, 1]], M.cizgi, o.ox, o.oz, kr); c.renderOrder = 1; s.cizgi = c; s.ag.push(c); }
-  if (o.bina.i.length) { const b = agYap(o.bina, [['position', o.bina.p, 3], ['uv0', o.bina.u, 2], ['a', o.bina.a, 4, true], ['c', o.bina.c, 4, true]], M.cephe, o.ox, o.oz, kr); s.ag.push(b); for (const g of [C.golge, C.golgeU]) { const d = new T.Mesh(b.geometry, DM.duz); d.position.copy(b.position); d.updateMatrix(); d.matrixAutoUpdate = false; s.golge.push([g, d]); } }
-  if (o.parmak.i.length) { const b = agYap(o.parmak, [['position', o.parmak.p, 3], ['uv0', o.parmak.u, 2], ['a', o.parmak.a, 4, true], ['c', o.parmak.c, 4, true]], M.parmak, o.ox, o.oz, kr); s.ag.push(b); s.parmak = b; }
+  if (o.bina.i.length) { const b = agYap(o.bina, [['position', o.bina.p, 3], ['f', o.bina.f, 4], ['a', o.bina.a, 4, true], ['c', o.bina.c, 4, true]], M.cephe, o.ox, o.oz, kr); s.ag.push(b); s.bina = b; s.byalin = o.bina.yalin; s.btam = o.bina.i.length; for (const g of [C.golge, C.golgeU]) { const d = new T.Mesh(b.geometry, DM.duz); d.position.copy(b.position); d.updateMatrix(); d.matrixAutoUpdate = false; s.golge.push([g, d]); } }
+  if (o.parmak.i.length) { const b = agYap(o.parmak, [['position', o.parmak.p, 3], ['f', o.parmak.f, 4], ['a', o.parmak.a, 4, true], ['c', o.parmak.c, 4, true]], M.parmak, o.ox, o.oz, kr); s.ag.push(b); s.parmak = b; }
+  // çıkma balkonlar ve klimalar
+  const orn = (geo, mat, dizi, k, sec) => { const v1 = [], v2 = []; for (let i = 0; i < dizi.length; i += k) { if (sec && !sec(dizi[i + 6])) continue; v1.push(dizi[i], dizi[i + 1], dizi[i + 2], dizi[i + 3]); if (k > 4) v2.push(dizi[i + 4], dizi[i + 5], dizi[i + 6], dizi[i + 7]); } if (!v1.length) return null; const g = new T.InstancedBufferGeometry(); g.index = geo.index; for (const q in geo.attributes) g.setAttribute(q, geo.attributes[q]); g.setAttribute('i1', new T.InstancedBufferAttribute(new Float32Array(v1), 4)); if (v2.length) g.setAttribute('i2', new T.InstancedBufferAttribute(new Float32Array(v2), 4)); g.instanceCount = v1.length / 4; g.boundingSphere = kr; const m = new T.Mesh(g, mat); m.position.set(o.ox, 0, o.oz); m.updateMatrix(); m.matrixAutoUpdate = false; return m; };
+  C.bg = C.bg || [[C.balkonGeo(0), C.balkonGeo(0, true)], [C.balkonGeo(1), C.balkonGeo(1, true)]]; if (!C.kg) { C.kg = new T.BoxGeometry(.82, .56, .30); C.kg.translate(0, .28, .17); }
+  s.balk = [0, 1].flatMap(tur => { const f = t => (t > 0 ? 1 : 0) === tur, m = orn(C.bg[tur][0], M.balkon, o.balkon, 8, f); if (!m) return []; const g = new T.InstancedBufferGeometry(), b = C.bg[tur][1]; g.index = b.index; for (const q in b.attributes) g.setAttribute(q, b.attributes[q]); g.setAttribute('i1', m.geometry.attributes.i1); g.setAttribute('i2', m.geometry.attributes.i2); g.instanceCount = m.geometry.instanceCount; g.boundingSphere = kr; const u = new T.Mesh(g, M.balkon); u.position.copy(m.position); u.updateMatrix(); u.matrixAutoUpdate = false; m.uz = 0; u.uz = 1; return [m, u]; }); s.ag.push(...s.balk); balM[0] = 1e9;
+  s.klim = orn(C.kg, M.klima, o.klima, 4); if (s.klim) s.ag.push(s.klim);
+  if (C.tabelaKur) C.tabelaKur(s);
   if (C.agacEkle) C.agacEkle(s);
   for (const m of s.ag) C.sahne.add(m); for (const [g, d] of s.golge) g.add(d);
-  C.sek.set(k, s); yukluYaz(o.ix, o.iz, 255); C.uzakGolgeBoz(); return s;
+  C.sek.set(k, s); yukluYaz(o.ix, o.iz, 255, o.katT.length ? 255 : 0); C.uzakGolgeBoz(); return s;
 };
-C.sektorSil = k => { const s = C.sek.get(k); if (!s) return; for (const m of s.ag) { C.sahne.remove(m); m.geometry.dispose(); } for (const [g, d] of s.golge) { g.remove(d); if (d.userData.sil) d.geometry.dispose(); } C.sek.delete(k); yukluYaz(s.ix, s.iz, 0); };
+C.sektorSil = k => { const s = C.sek.get(k); if (!s) return; for (const m of s.ag) { C.sahne.remove(m); m.geometry.dispose(); } for (const [g, d] of s.golge) { g.remove(d); if (d.userData.sil) d.geometry.dispose(); } if (C.tabelaSil) C.tabelaSil(s); C.sek.delete(k); yukluYaz(s.ix, s.iz, 0, 0); };
 { const t = G.gYuklu.value = new T.DataTexture(new Uint8Array(C.NX * C.NZ * 4), C.NX, C.NZ); t.magFilter = t.minFilter = T.NearestFilter; t.needsUpdate = true; G.gAlan.value.set(C.X0, C.Z0, 1 / C.NX, 1 / C.NZ); }
-function yukluYaz(i, j, v) { const t = G.gYuklu.value; t.image.data[4 * (j * C.NX + i)] = v; t.needsUpdate = true; }
+function yukluYaz(i, j, v, w) { const t = G.gYuklu.value, k = 4 * (j * C.NX + i); t.image.data[k] = v; t.image.data[k + 1] = w; t.needsUpdate = true; }
 /* sektör ayrıntısı: uzaktakiler bordürsüz, çizgiler ve parmaklıklar yakında */
-C.ayrinti = (x, z) => { for (const s of C.sek.values()) { const d = Math.max(0, Math.hypot(Math.max(0, Math.abs(x - s.cx) - 256), Math.max(0, Math.abs(z - s.cz) - 256))); s.uz = d; s.zemin.geometry.setDrawRange(0, d < 230 ? s.tam : s.yalin); if (s.parmak) s.parmak.visible = d < 380; if (s.kartY) s.kartY.visible = d < 150; } };
+C.ayrinti = (x, z) => { for (const s of C.sek.values()) { const d = Math.max(0, Math.hypot(Math.max(0, Math.abs(x - s.cx) - 256), Math.max(0, Math.abs(z - s.cz) - 256))); s.uz = d; s.zemin.geometry.setDrawRange(0, d < 230 ? s.tam : s.yalin); if (s.parmak) s.parmak.visible = d < 380; if (s.bina) s.bina.geometry.setDrawRange(0, d < 420 ? s.btam : s.byalin); for (const m of s.balk) m.visible = m.uz ? d >= 60 && d < C.kalite.yaricap * .5 : d < 60; if (s.klim) s.klim.visible = d < 170; if (s.tab) s.tab.visible = d < 260; if (s.kartY) s.kartY.visible = d < 150; } };
 
 /* ---- ağaçlar: yakında gerçek ağ, uzakta 8 yönlü resim ---- */
 C.model = p => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p.v, 3)); g.setAttribute('normal', new T.BufferAttribute(p.n, 3, true)); if (p.uv) g.setAttribute('uv', new T.BufferAttribute(p.uv, 2)); if (p.c) g.setAttribute('c', new T.BufferAttribute(p.c, 4, true)); g.setIndex(new T.BufferAttribute(p.i, 1)); return g; };

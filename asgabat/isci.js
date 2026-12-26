@@ -1,5 +1,5 @@
 /* Arka plan işçisi: karoları ana sayfayı dondurmadan üçgenlere çevirir. */
-importScripts('kutuphane.js', 'sehir.js');
+importScripts('kutuphane.js', 'sehir.js', 'bina.js');
 let A = null; const K = new Map();
 onmessage = e => {
   const m = e.data;
