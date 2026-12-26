@@ -249,7 +249,7 @@ function kare(simdi) {
 }
 function ilerlet(dt) {
   saat += dt; C.G.gZaman.value = saat % 3600; if (mod !== 'menu') { birik += dt; while (birik >= 1 / 90) { surus(1 / 90); birik -= 1 / 90; } YOL.trafik(dt, ben, C.kalite.trafik); for (const c of YOL.A) if (c.korna && c.d < 60) calSes('korna', .5 * (1 - c.d / 60), .95 + (c.no % 5) * .03); }
-  arabaPoz(dt); trafikCiz(); isiklar(); kamera(dt); if ((akT -= dt) <= 0) { akT = .25; akis(ben.x, ben.z, ben.vx, ben.vz); simgeAkis(ben.x, ben.z); } sektorAl(ben.x, ben.z);
+  arabaPoz(dt); trafikCiz(); if (window.INSAN) { INSAN.sifirla(); if (OYUN.kanca) OYUN.kanca(dt); INSAN.bitir(); } isiklar(); kamera(dt); if ((akT -= dt) <= 0) { akT = .25; akis(ben.x, ben.z, ben.vx, ben.vz); simgeAkis(ben.x, ben.z); } sektorAl(ben.x, ben.z);
   if (mod === 'oyun') { rotaIzle(dt); gosterge(dt); const d = DURAK[durak]; if (d && Math.hypot(d.x - ben.x, d.z - ben.z) < d.r) vardi(); } motorSes(dt); if (toastT > 0 && (toastT -= dt) <= 0) $('toast').hidden = true;
 }
 function ciz() {
