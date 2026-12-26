@@ -343,13 +343,24 @@ C.ortamKur = () => {
 };
 
 /* ---- uzak zemin, dağlar, ufuk ---- */
+/* büyük ağı hücrelere böl (köşeler ortak, dizin ayrı): yalnız görünen hücreler çizilir */
+function bolekle(g, mat, sira, anahtar) {
+  const P = g.attributes.position.array, I = g.index.array, B = new Map(), gr = new T.Group(); gr.matrixAutoUpdate = false;
+  for (let q = 0; q < I.length; q += 3) { const a = 3 * I[q], k = anahtar(P[a], P[a + 2]); let L = B.get(k); if (!L) B.set(k, L = []); L.push(I[q], I[q + 1], I[q + 2]); }
+  for (const L of B.values()) {
+    const h = new T.BufferGeometry(), k = new T.Box3().makeEmpty(), v = new T.Vector3(); for (const ad in g.attributes) h.setAttribute(ad, g.attributes[ad]); h.setIndex(new T.BufferAttribute(P.length / 3 > 65535 ? new Uint32Array(L) : new Uint16Array(L), 1));
+    for (const i of L) k.expandByPoint(v.set(P[3 * i], P[3 * i + 1], P[3 * i + 2])); h.boundingBox = k; h.boundingSphere = k.getBoundingSphere(new T.Sphere()); const m = new T.Mesh(h, mat); m.matrixAutoUpdate = false; m.renderOrder = sira; gr.add(m);
+  }
+  C.sahne.add(gr); return gr;
+}
+const hucre = n => (x, z) => Math.floor(x / n) * 4096 + Math.floor(z / n);
 C.uzakZemin = img => {
   const A = S.AR, p = new Float32Array(A.nx * A.nz * 3), n = new Float32Array(A.nx * A.nz * 3), u = new Float32Array(A.nx * A.nz * 2), I = new Uint32Array((A.nx - 1) * (A.nz - 1) * 6), e = [0, 0];
   for (let j = 0, k = 0; j < A.nz; j++) for (let i = 0; i < A.nx; i++, k++) { const x = A.x0 + i * 64, z = A.z0 + j * 64; p[3 * k] = x; p[3 * k + 1] = A.h[k] - .4; p[3 * k + 2] = z; S.egim(x, z, e); const l = Math.hypot(e[0], 1, e[1]); n[3 * k] = -e[0] / l; n[3 * k + 1] = 1 / l; n[3 * k + 2] = -e[1] / l; u[2 * k] = (x - C.X0) / (C.NX * 512); u[2 * k + 1] = 1 - (z - C.Z0) / (C.NZ * 512); }
   let q = 0; for (let j = 0; j < A.nz - 1; j++) for (let i = 0; i < A.nx - 1; i++) { const k = j * A.nx + i; I[q++] = k; I[q++] = k + A.nx + 1; I[q++] = k + 1; I[q++] = k; I[q++] = k + A.nx; I[q++] = k + A.nx + 1; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('uv', new T.BufferAttribute(u, 2)); g.setIndex(new T.BufferAttribute(I, 1));
   const t = C.duzDoku(img, true); t.anisotropy = 8; const m = yama(new T.MeshLambertMaterial({ map: t }), { ad: 'uzakz', fPar: 'uniform sampler2D gYuklu; uniform vec4 gAlan;', fRenk: `if (texture2D(gYuklu, (vDunya.xz - gAlan.xy) * gAlan.zw / 512.).g > .5) discard; vec2 kn = min(vMapUv, 1. - vMapUv); vec3 dc = vec3(.39,.315,.225) * (.8 + .4 * texture2D(gGur, vDunya.xz / 900.).r); diffuseColor.rgb = mix(dc, texture2D(map, vMapUv).rgb, smoothstep(0., .004, min(kn.x, kn.y)));` });
-  const o = C.uz = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 5; C.sahne.add(o); return o;
+  return C.uz = bolekle(g, m, 5, hucre(2048));
 };
 C.dagKur = (d, img) => {
   const r = S.Okur(S.coz(d)), W = d.NA + 1, N = d.NR + 1, p = new Float32Array(W * N * 3), u = new Float32Array(W * N * 2), I = [], [x0, x1, z0, z1] = d.kutu;
@@ -358,11 +369,11 @@ C.dagKur = (d, img) => {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('uv', new T.BufferAttribute(u, 2)); g.setIndex(I); g.computeVertexNormals();
   const t = C.duzDoku(img, true); t.wrapS = T.RepeatWrapping; t.anisotropy = 8;
   const m = yama(new T.MeshBasicMaterial({ map: t, side: T.DoubleSide }), { ad: 'dag', u: { mx: { value: d.mx } }, fPar: 'uniform float mx;', fRenk: 'diffuseColor.rgb = texture2D(map, vMapUv).rgb * mx;' });
-  const o = C.dag = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; C.sahne.add(o); return o;
+  return C.dag = bolekle(g, m, 6, (x, z) => Math.floor((Math.atan2(z, x) / Math.PI + 1) * 6 - 1e-6));
 };
 C.ufukCiz = q => {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(q.p, 3)); g.setAttribute('f', new T.BufferAttribute(q.f, 4)); g.setAttribute('a', new T.BufferAttribute(q.a, 4, true)); g.setAttribute('c', new T.BufferAttribute(q.c, 4, true)); g.setAttribute('sek', new T.BufferAttribute(q.s, 2)); g.setIndex(new T.BufferAttribute(q.i, 1));
-  const o = C.ufuk = new T.Mesh(g, M.ufuk); o.position.set(C.X0, 0, C.Z0); o.updateMatrix(); o.matrixAutoUpdate = false; o.frustumCulled = false; o.renderOrder = 4; C.sahne.add(o); return o;
+  const o = C.ufuk = bolekle(g, M.ufuk, 4, hucre(1536)); for (const m of o.children) { m.position.set(C.X0, 0, C.Z0); m.updateMatrix(); } return o;
 };
 
 /* ---- sektörler ---- */
@@ -374,7 +385,7 @@ C.sektorEkle = o => {
   const kr = new T.Sphere(new T.Vector3(256, (y0 + y1 + 12) / 2, 256), Math.hypot(256, 256, (y1 + 12 - y0) / 2) + 20), k = o.ix + ',' + o.iz, s = { ix: o.ix, iz: o.iz, ox: o.ox, oz: o.oz, ag: [], golge: [], maske: o.maske, duvar: o.duvar, agac: o.agac, lamba: o.lamba, nokta: o.nokta, tabela: o.tabela, balkon: o.balkon, katT: o.katT, katD: o.katD, kr, cx: o.ox + 256, cz: o.oz + 256 };
   const z = agYap(o.zemin, [['position', o.zemin.p, 3], ['a', o.zemin.a, 4, true]], M.zemin, o.ox, o.oz, kr); z.renderOrder = 2; s.zemin = z; s.yalin = o.zemin.yalin; s.tam = o.zemin.i.length; s.ag.push(z);
   if (o.cizgi.i.length) { const c = agYap(o.cizgi, [['position', o.cizgi.p, 3], ['b', o.cizgi.b, 4, true], ['s', o.cizgi.s, 1]], M.cizgi, o.ox, o.oz, kr); c.renderOrder = 1; s.cizgi = c; s.ag.push(c); }
-  if (o.bina.i.length) { const b = agYap(o.bina, [['position', o.bina.p, 3], ['f', o.bina.f, 4], ['a', o.bina.a, 4, true], ['c', o.bina.c, 4, true]], M.cephe, o.ox, o.oz, kr); s.ag.push(b); s.bina = b; s.byalin = o.bina.yalin; s.btam = o.bina.i.length; for (const g of [C.golge, C.golgeU]) { const d = new T.Mesh(b.geometry, DM.duz); d.position.copy(b.position); d.updateMatrix(); d.matrixAutoUpdate = false; s.golge.push([g, d]); } }
+  if (o.bina.i.length) { const b = agYap(o.bina, [['position', o.bina.p, 3], ['f', o.bina.f, 4], ['a', o.bina.a, 4, true], ['c', o.bina.c, 4, true]], M.cephe, o.ox, o.oz, kr); s.ag.push(b); s.bina = b; s.byalin = o.bina.yalin; s.btam = o.bina.i.length; const sg = new T.BufferGeometry(); sg.setAttribute('position', b.geometry.attributes.position); sg.setIndex(b.geometry.index); sg.setDrawRange(0, s.byalin); sg.boundingSphere = kr; s.gg = sg; /* gölge: pencere ayrıntısı olmadan */ for (const g of [C.golge, C.golgeU]) { const d = new T.Mesh(sg, DM.duz); d.position.copy(b.position); d.updateMatrix(); d.matrixAutoUpdate = false; s.golge.push([g, d]); } }
   if (o.parmak.i.length) { const b = agYap(o.parmak, [['position', o.parmak.p, 3], ['f', o.parmak.f, 4], ['a', o.parmak.a, 4, true], ['c', o.parmak.c, 4, true]], M.parmak, o.ox, o.oz, kr); s.ag.push(b); s.parmak = b; }
   // çıkma balkonlar ve klimalar
   const orn = (geo, mat, dizi, k, sec) => { const v1 = [], v2 = []; for (let i = 0; i < dizi.length; i += k) { if (sec && !sec(dizi[i + 6])) continue; v1.push(dizi[i], dizi[i + 1], dizi[i + 2], dizi[i + 3]); if (k > 4) v2.push(dizi[i + 4], dizi[i + 5], dizi[i + 6], dizi[i + 7]); } if (!v1.length) return null; const g = new T.InstancedBufferGeometry(); g.index = geo.index; for (const q in geo.attributes) g.setAttribute(q, geo.attributes[q]); g.setAttribute('i1', new T.InstancedBufferAttribute(new Float32Array(v1), 4)); if (v2.length) g.setAttribute('i2', new T.InstancedBufferAttribute(new Float32Array(v2), 4)); g.instanceCount = v1.length / 4; g.boundingSphere = kr; const m = new T.Mesh(g, mat); m.position.set(o.ox, 0, o.oz); m.updateMatrix(); m.matrixAutoUpdate = false; return m; };
@@ -386,11 +397,11 @@ C.sektorEkle = o => {
   for (const m of s.ag) C.sahne.add(m); for (const [g, d] of s.golge) g.add(d);
   C.sek.set(k, s); yukluYaz(o.ix, o.iz, 255, o.katT.length ? 255 : 0); C.uzakGolgeBoz(); return s;
 };
-C.sektorSil = k => { const s = C.sek.get(k); if (!s) return; for (const m of s.ag) { C.sahne.remove(m); m.geometry.dispose(); } for (const [g, d] of s.golge) { g.remove(d); if (d.userData.sil) d.geometry.dispose(); } if (C.tabelaSil) C.tabelaSil(s); C.sek.delete(k); yukluYaz(s.ix, s.iz, 0, 0); };
+C.sektorSil = k => { const s = C.sek.get(k); if (!s) return; for (const m of s.ag) { C.sahne.remove(m); m.geometry.dispose(); } if (s.gg) s.gg.dispose(); for (const [g, d] of s.golge) { g.remove(d); if (d.userData.sil) d.geometry.dispose(); } if (C.tabelaSil) C.tabelaSil(s); C.sek.delete(k); yukluYaz(s.ix, s.iz, 0, 0); };
 { const t = G.gYuklu.value = new T.DataTexture(new Uint8Array(C.NX * C.NZ * 4), C.NX, C.NZ); t.magFilter = t.minFilter = T.NearestFilter; t.needsUpdate = true; G.gAlan.value.set(C.X0, C.Z0, 1 / C.NX, 1 / C.NZ); }
 function yukluYaz(i, j, v, w) { const t = G.gYuklu.value, k = 4 * (j * C.NX + i); t.image.data[k] = v; t.image.data[k + 1] = w; t.needsUpdate = true; }
 /* sektör ayrıntısı: uzaktakiler bordürsüz, çizgiler ve parmaklıklar yakında */
-C.ayrinti = (x, z) => { for (const s of C.sek.values()) { const d = Math.max(0, Math.hypot(Math.max(0, Math.abs(x - s.cx) - 256), Math.max(0, Math.abs(z - s.cz) - 256))); s.uz = d; s.zemin.geometry.setDrawRange(0, d < 230 ? s.tam : s.yalin); if (s.parmak) s.parmak.visible = d < 380; if (s.bina) s.bina.geometry.setDrawRange(0, d < 420 ? s.btam : s.byalin); for (const m of s.balk) m.visible = m.uz ? d >= 60 && d < C.kalite.yaricap * .5 : d < 60; if (s.klim) s.klim.visible = d < 170; if (s.tab) s.tab.visible = d < 260; if (s.kartY) s.kartY.visible = d < 150; } };
+C.ayrinti = (x, z) => { const kq = C.kalite.yaricap / 1050; for (const s of C.sek.values()) { const d = Math.max(0, Math.hypot(Math.max(0, Math.abs(x - s.cx) - 256), Math.max(0, Math.abs(z - s.cz) - 256))); s.uz = d; s.zemin.geometry.setDrawRange(0, d < 230 * kq ? s.tam : s.yalin); if (s.parmak) s.parmak.visible = d < 380 * kq; if (s.bina) s.bina.geometry.setDrawRange(0, d < 420 * kq ? s.btam : s.byalin); for (const m of s.balk) m.visible = m.uz ? d >= 60 && d < C.kalite.yaricap * .5 : d < 60; if (s.klim) s.klim.visible = d < 170; if (s.tab) s.tab.visible = d < 260; if (s.kartY) s.kartY.visible = d < 150; } };
 
 /* ---- ağaçlar: yakında gerçek ağ, uzakta 8 yönlü resim ---- */
 C.model = p => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p.v, 3)); g.setAttribute('normal', new T.BufferAttribute(p.n, 3, true)); if (p.uv) g.setAttribute('uv', new T.BufferAttribute(p.uv, 2)); if (p.c) g.setAttribute('c', new T.BufferAttribute(p.c, 4, true)); g.setIndex(new T.BufferAttribute(p.i, 1)); return g; };

@@ -90,18 +90,29 @@ function yamaPbr(m, d) {
 const golgeMal = (filo, tk) => new T.ShaderMaterial({ uniforms: { TK: { value: tk || new T.Vector4() }, uQ: { value: new T.Vector4() }, uR: { value: new T.Vector4() } }, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, side: T.DoubleSide, vertexShader: vParcalar(filo) + `\nvoid main(){ ${vHesap(filo)} gl_Position = projectionMatrix * modelViewMatrix * vec4(pp, 1.); }`, fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }' });
 
 /* ---- çoklu çizim kümesi ---- */
+C.odak = [0, 0]; // gölge odağı (oyuncu)
 C.Kume = (parca, en, o = {}) => {
   const g0 = C.model(parca), q = new T.InstancedBufferGeometry(); q.index = g0.index; for (const k in g0.attributes) q.setAttribute(k, g0.attributes[k]);
   const at = ['iP', 'iQ', 'iR'].map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(4 * en), 4); a.setUsage(T.DynamicDrawUsage); q.setAttribute(k, a); return a; }); q.instanceCount = 0;
-  const m = new T.Mesh(q, o.mal), ag = [m]; m.frustumCulled = false; m.matrixAutoUpdate = false; C.sahne.add(m); if (o.golge !== false) { const d = new T.Mesh(q, golgeMal(true, o.tk)); d.frustumCulled = false; d.matrixAutoUpdate = false; C.golge.add(d); ag.push(d); }
-  let n = 0; return { mesh: m, en, sifirla() { n = 0; }, ekle(x, y, z, a, p = 0, r = 0, t = 0, d = 0, R = 1, Gg = 1, B = 1, f = 0) { if (n >= en) return -1; at[0].setXYZW(n, x, y, z, a); at[1].setXYZW(n, p, r, t, d); at[2].setXYZW(n, R, Gg, B, f); return n++; }, bitir() { q.instanceCount = n; m.visible = n > 0; ag.forEach(k => { k.visible = n > 0; }); if (n) at.forEach(a => { a.clearUpdateRanges(); a.addUpdateRange(0, 4 * n); a.needsUpdate = true; }); }, get n() { return n; } };
+  const m = new T.Mesh(q, o.mal), gq = o.golge !== false ? new T.InstancedBufferGeometry() : null; let dg = null; m.frustumCulled = false; m.matrixAutoUpdate = false; C.sahne.add(m); if (gq) { gq.index = q.index; for (const k in q.attributes) gq.setAttribute(k, q.attributes[k]); gq.instanceCount = 0; const d = dg = new T.Mesh(gq, golgeMal(true, o.tk)); d.frustumCulled = false; d.matrixAutoUpdate = false; C.golge.add(d); }
+  let n = 0, ny = 0; // ilk ny örnek yakında: yalnız onlar gölgeye girer
+  return { mesh: m, en, sifirla() { n = ny = 0; }, ekle(x, y, z, a, p = 0, r = 0, t = 0, d = 0, R = 1, Gg = 1, B = 1, f = 0) {
+    if (n >= en) return; let i = n; const dx = x - C.odak[0], dz = z - C.odak[1]; if (gq && dx * dx + dz * dz < 12100) { i = ny++; if (i < n) for (const k of at) k.array.copyWithin(4 * n, 4 * i, 4 * i + 4); }
+    at[0].setXYZW(i, x, y, z, a); at[1].setXYZW(i, p, r, t, d); at[2].setXYZW(i, R, Gg, B, f); n++;
+  }, bitir() { q.instanceCount = n; m.visible = n > 0; if (gq) { gq.instanceCount = ny; dg.visible = ny > 0; } if (n) at.forEach(a => { a.clearUpdateRanges(); a.addUpdateRange(0, 4 * n); a.needsUpdate = true; }); }, get n() { return n; } };
 };
 
 /* ---- arabalar ---- */
+/* gölge için: yalnız en büyük n üçgen (küçükler gölge dokusunda zaten görünmüyor) */
+function iriler(g, n) {
+  const I = g.index.array, P = g.attributes.position.array, m = I.length / 3; if (m <= n) return g; const A = new Float32Array(m);
+  for (let k = 0; k < m; k++) { const a = 3 * I[3 * k], b = 3 * I[3 * k + 1], c = 3 * I[3 * k + 2], x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], u = P[c] - P[a], v = P[c + 1] - P[a + 1], w = P[c + 2] - P[a + 2]; A[k] = Math.hypot(y * w - z * v, z * u - x * w, x * v - y * u); }
+  const e = A.slice().sort()[m - n], J = []; for (let k = 0; k < m; k++) if (A[k] > e) J.push(I[3 * k], I[3 * k + 1], I[3 * k + 2]); const h = new T.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(J); return h;
+}
 C.arabaKur = (veri, tur) => { // tur: 'ana' tek araç, yoksa filo
   const P = SEHIR.agCoz(veri), t = veri.teker, tk = new T.Vector4(Math.abs(t[0][0]), veri.r, t[0][2], t[1][2]);
   if (tur === 'ana') {
-    const m = C.pbr({ cila: true, tk, cift: true, kes: true }), o = new T.Mesh(C.model(P[0]), m), gm = golgeMal(false, tk), d = new T.Mesh(o.geometry, gm); gm.uniforms.uQ = m.userData.u.uQ; C.sahne.add(o); C.golge.add(d); const L = [o, d]; let cam = null;
+    const m = C.pbr({ cila: true, tk, cift: true, kes: true }), o = new T.Mesh(C.model(P[0]), m), gm = golgeMal(false, tk), d = new T.Mesh(iriler(o.geometry, 9000), gm); gm.uniforms.uQ = m.userData.u.uQ; C.sahne.add(o); C.golge.add(d); const L = [o, d]; let cam = null;
     if (P[1]) { const c = C.pbr({ cam: true, cift: true, tk }); c.userData.u.uQ = m.userData.u.uQ; c.userData.u.uR.value = m.userData.u.uR.value; cam = new T.Mesh(C.model(P[1]), c); cam.renderOrder = 25; C.sahne.add(cam); L.push(cam); }
     for (const k of L) { k.matrixAutoUpdate = false; k.frustumCulled = false; } return { o, d, cam, u: m.userData.u, cu: cam && cam.material.userData.u, r: veri.r };
   }
@@ -188,9 +199,9 @@ C.esyaKur = () => {
 };
 let eM = [1e9, 0]; C.esyaBoz = () => { eM = [1e9, 0]; };
 C.esyaGuncelle = (x, z) => {
-  if (Math.hypot(x - eM[0], z - eM[1]) < 14 || !C.E) return; eM = [x, z]; const E = C.E, L = ['u1', 'u2', 'f', 'k', 'u1u', 'u2u', 'fu', 'ku', 'durak', 'direk']; L.forEach(k => E[k].sifirla()); C.engelLamba = window.SUS && SUS.engel ? SUS.engel.slice() : []; let nb = 0, ns = 0;
+  if (Math.hypot(x - eM[0], z - eM[1]) < 14 || !C.E) return; eM = [x, z]; const E = C.E, kq = C.kalite.yaricap / 1050, L = ['u1', 'u2', 'f', 'k', 'u1u', 'u2u', 'fu', 'ku', 'durak', 'direk']; L.forEach(k => E[k].sifirla()); C.engelLamba = window.SUS && SUS.engel ? SUS.engel.slice() : []; let nb = 0, ns = 0;
   for (const s of C.sek.values()) {
-    const l = s.lamba; for (let i = 0; i < l.length; i += 5) { const dx = l[i] - x, dz = l[i + 2] - z, d = Math.hypot(dx, dz), t = l[i + 4], a = -l[i + 3]; if (d > (t === 0 ? 330 : 900)) continue; const y = l[i + 1]; if (d < 40) C.engelLamba.push(l[i], l[i + 2], t === 0 ? .24 : .16, y); const k = d < 42 ? ['f', 'u1', 'u2', 'k'][t] : ['fu', 'u1u', 'u2u', 'ku'][t]; E[k].ekle(l[i], y, l[i + 2], a); }
+    const l = s.lamba; for (let i = 0; i < l.length; i += 5) { const dx = l[i] - x, dz = l[i + 2] - z, d = Math.hypot(dx, dz), t = l[i + 4], a = -l[i + 3]; if (d > (t === 0 ? 330 : 900) * kq) continue; const y = l[i + 1]; if (d < 40) C.engelLamba.push(l[i], l[i + 2], t === 0 ? .24 : .16, y); const k = d < 42 ? ['f', 'u1', 'u2', 'k'][t] : ['fu', 'u1u', 'u2u', 'ku'][t]; E[k].ekle(l[i], y, l[i + 2], a); }
     const p = s.nokta; for (let i = 0; i < p.length; i += 6) { const d = Math.hypot(p[i] - x, p[i + 2] - z), t = p[i + 4]; if (d < 40 && t === 0) C.engelLamba.push(p[i], p[i + 2], .16, p[i + 1]); if (d < 40 && t === 2) for (const k of [-2.1, 0, 2.1]) C.engelLamba.push(p[i] - Math.sin(p[i + 3]) * k, p[i + 2] + Math.cos(p[i + 3]) * k, 1.05, p[i + 1]); if (t === 0 && d < 420 && nb < 120 && p[i + 3] < 60) { E.direk.ekle(p[i], p[i + 1], p[i + 2], 0); E.bez.a.setXYZW(nb++, p[i], p[i + 1], p[i + 2], 0); } else if (t === 1 && d < 420 && ns < 300) E.su.a.setXYZW(ns++, p[i], p[i + 1] - .15, p[i + 2], 2.2 + 2.6 * SEHIR.karma(p[i], p[i + 2], 3)); else if (t === 2 && d < 420) E.durak.ekle(p[i], p[i + 1], p[i + 2], -p[i + 3] - Math.PI / 2); }
   }
   L.forEach(k => E[k].bitir()); E.bez.q.instanceCount = nb; E.bez.a.needsUpdate = true; E.su.q.instanceCount = ns; E.su.a.needsUpdate = true;
