@@ -1,0 +1,2 @@
+/* süs */
+window.SUS = null;

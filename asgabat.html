@@ -1,148 +1,176 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tk">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aşgabat Sürüşü</title>
-<meta name="claude:search" content="Aşgabat'ın gerçek sokak haritasında geçen, tarayıcıda oynanan 3D araba sürme oyunu. Oyuncu beyaz bir sedanla trafikte sürer ve sırayla sekiz simge yapıya ulaşıp turu en kısa sürede bitirmeye çalışır. Gerçek Köpetdağ arazisi, trafik ışıkları, Türkçe sesli yol tarifi, mini harita, klavye ve dokunmatik kontrol. Driving game, city driving simulator, Ashgabat, Turkmenistan.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aşgabat sürüjisi</title>
+<meta name="claude:search" content="Aşgabat sürüjisi: Türkmen dilinde, brauzerde oýnalýan 3D açyk dünýä maşyn oýny. Hakyky Aşgabat kartasy, taksi müşderileri, tabşyryklar, awtosalon, ýol polisiýasy, awtobuslar, köpriler we ýerasty geçelgeler. Aşgabat'ın gerçek sokak haritasında geçen açık dünya araba oyunu: taksicilik, görevler, araba satın alma, polis radarı. Open world driving game set in the real streets of Ashgabat, Turkmenistan.">
 <style>
-:root{color-scheme:light;--green:#00713a;--deep:#004d29;--red:#9c1c26;--gold:#f3c64b;--ink:#17231c;--marble:#fbfaf5;--dar:"Sofia Sans Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif}
+:root{color-scheme:light;--dar:"Sofia Sans Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;--ak:#fff;--gara:#14181b;--gok:#1553a0;--sary:#ffc62e;--gyzyl:#d3222c;--yasyl:#1d8a4a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;overflow:hidden;background:#a9c6dc;color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{margin:0;overflow:hidden;background:#0d1114;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 [hidden]{display:none!important}
-h1,h2,.num{font-family:var(--dar);font-weight:800;line-height:1.02;margin:0}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block}
-button{font:700 17px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border:0;cursor:pointer;min-height:48px;touch-action:none}
-button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#kok{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);position:fixed;left:0;top:0;overflow:hidden;background:#a9c6dc;color:var(--gara);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transform-origin:0 0}
+#kok.don{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+h1,h2,.san{font-family:var(--dar);font-weight:800;line-height:1.02;margin:0}
+button{font:700 1em/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border:0;cursor:pointer;touch-action:none;color:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
+.btn{min-height:2.9em;padding:0 1.5em;border-radius:.55em;background:#ffffffeb;color:var(--gara)}
+.btn.bas{background:var(--sary)}
+.btn.gara{background:#14181bb8;color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
 
-/* Panel: Türkmen bayrağı gibi yeşil alan, solda halı şeridi */
-.panel{position:fixed;inset:0 auto 0 0;width:min(460px,100%);background:var(--green);color:#fff;display:flex}
-.carpet{flex:none;width:84px;background:var(--red);overflow:hidden}
-.carpet svg{width:100%;height:100%;display:block}
-.panel>div:last-child{flex:1;padding:28px clamp(18px,5vw,34px);display:flex;flex-direction:column;gap:18px;overflow-y:auto;touch-action:pan-y}
-.panel>div:last-child::before,.panel>div:last-child::after{content:"";margin:auto}
-.panel h1,.panel h2{font-size:clamp(38px,10vw,58px)}
-.panel p{margin:0;max-width:34ch}
-.go{background:var(--gold);color:#2b2000;padding:0 28px;font-size:20px;min-height:56px;align-self:flex-start;border-radius:6px}
-.ghost{background:var(--deep);color:#fff;padding:6px 22px;align-self:flex-start;border-radius:6px;text-align:left}
-dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:16px}
-dt{font-weight:700}dd{margin:0}
-.times{display:flex;gap:28px}.times .num{font-size:46px;display:block}
-small{font-size:14px;opacity:.9}
-details{font-size:13px;line-height:1.45}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline}
-details p{max-width:44ch}
-#yuk b{display:block;font-size:17px}#yuk span{font-size:15px}
-#cubuk{height:12px;border-radius:6px;background:var(--deep);overflow:hidden;margin:6px 0 4px;max-width:320px}
-#cubuk i{display:block;height:100%;width:0;background:var(--gold)}
+/* Başlangyç: dury, diňe yazgy we düwmeler */
+#start{position:absolute;left:calc(2.6em + var(--sl));bottom:calc(2em + var(--sb));top:calc(1.4em + var(--st));width:24em;max-width:62%;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:1em;text-shadow:0 .06em .5em #000b,0 0 .15em #0009}
+#start h1{font-size:3.5em}
+#start .sap{display:flex;gap:.7em;flex-wrap:wrap}
+#start .btn{text-shadow:none}
+#play{font-size:1.25em;padding:0 1.9em}
+#yuk b{display:block;font-size:1.05em}
+#cubuk{height:.45em;border-radius:.3em;background:#0007;overflow:hidden;margin:.45em 0 .35em}
+#cubuk i{display:block;height:100%;width:0;background:#fff}
+#yalt{font-size:.9em}
 
-#target{position:fixed;width:max-content;left:50%;top:14px;transform:translateX(-50%);background:var(--green);color:#fff;border:2px solid #fff;outline:3px solid var(--green);border-radius:7px;padding:8px 16px 8px 10px;display:flex;align-items:center;gap:12px;max-width:min(400px,calc(100% - 28px))}
-#target svg{width:42px;height:42px;flex:none}
-#target b{display:block;font:800 22px/1.08 var(--dar)}
-#target span{font-size:14px;line-height:1.3;display:block}
-#toast{position:fixed;left:50%;top:112px;transform:translateX(-50%);width:min(430px,calc(100% - 28px));background:var(--marble);border-radius:7px;padding:12px 18px;text-align:center}
-#toast b{color:var(--red);display:block;font-size:18px}
-#dash{position:fixed;right:18px;bottom:16px;text-align:right;color:#fff;text-shadow:0 1px 5px #0009,0 0 2px #0008}
-#speed{font-size:78px;font-variant-numeric:tabular-nums}
-#dash small{opacity:1;font-weight:600;font-size:15px}
-#street{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1a4f9c;color:#fff;border-radius:5px;padding:7px 14px;font:700 19px/1.1 var(--dar);max-width:calc(100% - 28px)}
-#mapbox{position:fixed;left:16px;bottom:16px;width:200px;background:var(--marble);border-radius:7px;padding:5px}
-#map{display:block;width:100%;aspect-ratio:5/4}
-#top{position:fixed;right:14px;top:14px;display:flex;gap:8px}
-#top button{background:var(--marble);color:var(--ink);padding:0 13px;border-radius:7px;font-size:15px}
-#top button.vur{background:var(--gold)}
-#clock{position:fixed;left:16px;top:14px;color:#fff;font-size:34px;font-variant-numeric:tabular-nums;text-shadow:0 1px 5px #0009}
-#pads{display:none}
-#pads button{position:fixed;width:76px;height:76px;border-radius:50%;background:#ffffffc9;color:var(--ink);display:grid;place-items:center;padding:0}
-#pads button.on{background:var(--gold)}
-#pads svg{width:34px;height:34px;pointer-events:none}
-@media(pointer:coarse){
- #pads{display:block}.keys{display:none}
- #L{left:14px;bottom:22px}#R{left:102px;bottom:22px}#B{right:104px;bottom:22px}#G{right:14px;bottom:22px;width:84px!important;height:84px!important}
- #mapbox{width:150px;bottom:auto;top:66px;left:14px}
- #dash{bottom:118px}#speed{font-size:56px}#street{bottom:112px;left:14px;transform:none;font-size:16px;max-width:calc(100% - 150px)}
-}
-@media(max-width:1140px){#target{left:128px;transform:none;max-width:min(400px,calc(100% - 450px))}}
-@media(max-width:860px){#target{left:50%;transform:translateX(-50%);max-width:min(400px,calc(100% - 28px));top:72px}#toast{top:170px}}
-@media(max-width:860px) and (pointer:coarse){#mapbox{top:192px;width:132px}#toast{top:192px;left:156px;right:14px;width:auto;transform:none;padding:9px 12px;font-size:15px;line-height:1.35}#toast b{font-size:16px}}
-@media(max-width:860px) and (pointer:fine){#street{bottom:196px;left:16px;transform:none}}
-@media(max-width:400px){#clock{font-size:28px;top:20px}#top{gap:6px}#top button{padding:0 9px;font-size:14px}}
-@media(max-height:480px) and (min-width:600px){#target{top:12px;left:164px;transform:none;max-width:calc(100% - 484px)}#mapbox{top:62px;width:138px}#toast{top:72px;left:auto;right:14px;transform:none;width:290px;padding:7px 12px;font-size:15px;line-height:1.35}}
-@media(max-width:600px) and (orientation:portrait){.panel{inset:auto 0 0;max-height:62%;width:100%;border-radius:14px 14px 0 0;overflow:hidden}.carpet{width:54px}.carpet svg{width:84px;height:160%;transform:scale(.643);transform-origin:0 0}.panel>div:last-child{padding-block:18px;gap:13px}}
-@media(max-height:480px){.panel>div:last-child{gap:12px;padding-block:16px}.panel h1,.panel h2{font-size:38px}}
+/* Sürüş ekrany */
+#hud{position:absolute;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+#hud .yazgy{color:#fff;text-shadow:0 .06em .35em #000c,0 0 .12em #0009;pointer-events:none}
+#sol{position:absolute;left:calc(.8em + var(--sl));top:calc(.7em + var(--st));width:9.4em}
+#map{display:block;width:100%;aspect-ratio:7/5;border-radius:.6em;box-shadow:0 .1em .5em #0006;cursor:pointer}
+#street{margin-top:.35em;font:700 1em/1.15 var(--dar)}
+#target{position:absolute;left:50%;top:calc(.7em + var(--st));transform:translateX(-50%);width:max-content;max-width:24em;background:var(--gok);color:#fff;border-radius:.5em;box-shadow:0 0 0 .12em #fff inset,0 .1em .5em #0005;padding:.42em 1em .45em .5em;display:flex;align-items:center;gap:.6em;pointer-events:none}
+#target svg{width:2.3em;height:2.3em;flex:none}
+#target b{display:block;font:800 1.25em/1.08 var(--dar)}
+#target span{font-size:.86em;line-height:1.25;display:block}
+#wagt{position:absolute;left:50%;top:calc(4.6em + var(--st));transform:translateX(-50%);font-size:1.5em}
+#pul{position:absolute;right:calc(2.75em + var(--sr));top:calc(.75em + var(--st));font:800 1.55em/1 var(--dar)}
+#toast{position:absolute;left:50%;top:calc(4.9em + var(--st));transform:translateX(-50%);width:max-content;max-width:25em;background:#ffffffee;border-radius:.55em;padding:.55em 1.1em;text-align:center;pointer-events:none}
+#toast b{display:block;font-size:1.05em}#toast span{font-size:.92em;line-height:1.3;display:block}
+#toast.duyd{background:var(--gyzyl);color:#fff}
+.teg{position:absolute;width:3em;height:3em;border-radius:50%;background:#14181b8c;color:#fff;display:grid;place-items:center;padding:0}
+.teg svg{width:1.65em;height:1.65em;pointer-events:none}
+.teg.on,.teg[aria-pressed=true]{background:var(--sary);color:var(--gara)}
+#men{right:calc(.7em + var(--sr));top:calc(.55em + var(--st))}
+#gapan{right:calc(.7em + var(--sr));top:calc(4.1em + var(--st))}
+#goz{right:calc(.7em + var(--sr));top:calc(7.65em + var(--st))}
+#dash{position:absolute;left:50%;bottom:calc(.55em + var(--sb));transform:translateX(-50%);display:flex;align-items:flex-end;gap:.7em;pointer-events:none}
+#speed{font-size:3.5em;font-variant-numeric:tabular-nums;min-width:1.5em;text-align:right}
+#dash small{font-size:.95em;font-weight:700;padding-bottom:.35em;line-height:1.2}
+#cak{width:2.5em;height:2.5em;border-radius:50%;background:#fff;box-shadow:0 0 0 .32em var(--gyzyl) inset,0 .05em .3em #0006;display:grid;place-items:center;font:800 1.05em/1 var(--dar);margin-bottom:.35em;text-shadow:none;color:var(--gara)}
+#cak.as{animation:as_ .5s infinite alternate}@keyframes as_{to{background:#ffd0d0;transform:scale(1.16)}}
+#pads{position:absolute;inset:0;pointer-events:none}
+#pads button{position:absolute;pointer-events:auto;background:#14181b7a;color:#fff;display:grid;place-items:center;padding:0;border-radius:50%;width:5em;height:5em;bottom:calc(1em + var(--sb))}
+#pads button.on{background:#ffffffd9;color:var(--gara)}
+#pads svg{width:2.4em;height:2.4em;pointer-events:none}
+#L{left:calc(1em + var(--sl))}#R{left:calc(7em + var(--sl))}
+#pads #G,#pads #B{border-radius:.7em;width:4.6em;font-size:1em}
+#pads #G{right:calc(1em + var(--sr));height:6.6em}#pads #B{right:calc(6.4em + var(--sr));height:5em}
+#pads #E{right:calc(11.9em + var(--sr));width:3em;height:3em}#pads #S{right:calc(11.9em + var(--sr));width:3em;height:3em;bottom:calc(4.7em + var(--sb))}
+#pads #E svg,#pads #S svg{width:1.6em;height:1.6em}
+#pads #G b,#pads #B b{font-size:.85em}
+#kok.sycan #pads{display:none}
+#kok.nol #hud>*{opacity:0}
+
+#sozb{position:absolute;left:50%;bottom:calc(5.7em + var(--sb));transform:translateX(-50%);width:max-content;max-width:min(30em,54%);background:#14181bb8;color:#fff;border-radius:.45em;padding:.35em .9em;text-align:center;font-weight:600;line-height:1.3;pointer-events:none}
+#tab .ak{background:#fff}
+
+/* Kart: müşderi, polisiýa, tabşyryk */
+#kart{position:absolute;left:50%;bottom:calc(5.6em + var(--sb));transform:translateX(-50%);width:23em;max-width:calc(100% - 2em);background:#fffffff2;border-radius:.7em;padding:.8em 1em 1em;box-shadow:0 .3em 1.4em #0006;z-index:5}
+#kart h2{font-size:1.25em}#kart p{margin:.25em 0 .1em;line-height:1.35}#kart .mag{font-weight:700;font-size:.95em;margin:.35em 0 .7em}
+#kart .sap{display:flex;gap:.6em}#kart .sap .btn{flex:1;padding:0 .6em;background:#e7eaec}#kart .sap .btn.bas{background:var(--sary)}
+#kart.pol{box-shadow:0 0 0 .2em var(--gyzyl) inset,0 .3em 1.4em #0006}
+
+/* Menýu, awtosalon, uly karta */
+.gat{position:absolute;inset:0;z-index:6;background:#0d1114a8;color:#fff;padding:calc(1em + var(--st)) calc(1.4em + var(--sr)) calc(1em + var(--sb)) calc(1.4em + var(--sl));display:flex;flex-direction:column;gap:.8em}
+.gat .ust{display:flex;align-items:center;justify-content:space-between;gap:1em}
+.gat h2{font-size:1.9em}
+#tab{display:flex;gap:.5em;flex-wrap:wrap}
+#ic{flex:1;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(17.5em,1fr));gap:.6em;align-content:start}
+.is{background:#ffffff14;border-radius:.55em;padding:.7em .9em;display:flex;flex-direction:column;gap:.3em;align-items:flex-start}
+.is b{font-size:1.05em}.is p{margin:0;font-size:.92em;line-height:1.35;flex:1}.is .btn{min-height:2.4em;margin-top:.25em}
+.is i{font-style:normal;font-weight:700;color:var(--sary)}
+.is.bol{opacity:.75}
+#cesmeler{grid-column:1/-1;font-size:.86em;line-height:1.5;max-width:60em}
+#salon{background:none;pointer-events:none}#salon>*{pointer-events:auto}
+#salon .alt{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:1em;text-shadow:0 .06em .5em #000b,0 0 .15em #0009}
+#sad{font-size:2.3em}#salon p{margin:.2em 0 0;font-weight:600}
+#salon .ok{position:absolute;top:50%;margin-top:-1.6em;width:3.4em;height:3.4em;font-size:1.05em}
+#snk{left:calc(.8em + var(--sl))}#ssg{right:calc(.8em + var(--sr))}
+#uly{padding:0;background:#dfe3da}#uly canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#uly .ust{position:absolute;right:calc(.8em + var(--sr));top:calc(.7em + var(--st));z-index:1}
+#uly #git{position:absolute;left:50%;bottom:calc(1em + var(--sb));transform:translateX(-50%);box-shadow:0 .2em .8em #0005;background:var(--sary);color:var(--gara)}
+#gara{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:4}
+@media(prefers-reduced-motion:reduce){#cak.as{animation:none;background:#ffd0d0}#gara{transition:none}}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="3D sürüş sahnesi"></canvas>
+<div id="kok">
+<canvas id="c" aria-label="Sürüş sahnasy"></canvas>
+<div id="gara"></div>
 
-<section class="panel" id="start">
-  <div class="carpet"></div>
-  <div>
-    <h1>Aşgabat Sürüşü</h1>
-    <p>Aşgabat’ın gerçek sokaklarında, trafiğin içinde sür. Sekiz simge yapıya sırayla ulaş; yeşil tabela ve ses yolu tarif eder.</p>
-    <dl class="keys">
-      <dt>W / ↑</dt><dd>Gaz</dd><dt>S / ↓</dt><dd>Fren, geri vites</dd>
-      <dt>A D / ← →</dt><dd>Direksiyon</dd><dt>Boşluk</dt><dd>El freni</dd><dt>R</dt><dd>Yola dön</dd>
-    </dl>
-    <div id="yuk" role="status"><b id="ybas">Şehir iniyor…</b><div id="cubuk"><i></i></div><span id="yalt"></span></div>
-    <button class="go" id="tekrar" hidden>Tekrar dene</button>
-    <button class="go" id="play" hidden>Direksiyona geç</button>
-    <button class="ghost" id="devam" hidden></button>
-    <details><summary>Harita, model ve ses kaynakları</summary>
-      <p>Harita verisi © OpenStreetMap katkıcıları (ODbL). Uydu görüntüsü: Sentinel-2 cloudless 2016, EOX IT Services (CC BY 4.0; değiştirilmiş Copernicus Sentinel verisi içerir). Yükselti: Mapzen Terrain Tiles. Arabalar: “Generic Electric sedan vector”, Antonis_zks; “Generic sedan 2010” ve “Generic SUV”, DanielZhabotinsky. Ağaçlar: “Trees Low Poly”, Igor_K. (modeller CC BY 4.0, uyarlandı). Dokular: Poly Haven ve ambientCG (CC0). Sesler: ElevenLabs. Çizim: three.js (MIT). Köprülü kavşaklar düzayak, bazı bina yükseklikleri tahminîdir.</p>
-    </details>
+<section id="start">
+  <h1>Aşgabat sürüjisi</h1>
+  <div id="yuk" role="status"><b id="ybas">Şäher ýüklenýär…</b><div id="cubuk"><i></i></div><span id="yalt"></span></div>
+  <div class="sap">
+    <button class="btn bas" id="tekrar" hidden>Gaýtadan synanyş</button>
+    <button class="btn bas" id="play" hidden>Başla</button>
+    <button class="btn" id="bsalon" hidden>Awtosalon</button>
+    <button class="btn" id="bmenu" hidden>Menýu</button>
   </div>
 </section>
 
 <div id="hud" hidden>
-  <div id="clock" class="num">0:00</div>
-  <div id="target">
-    <svg viewBox="0 0 40 40" aria-hidden="true"><path id="arrow" d="" fill="#fff"/></svg>
-    <div><b id="tname"></b><span id="tdist"></span></div>
-  </div>
+  <div id="sol"><canvas id="map" width="336" height="240" aria-label="Karta"></canvas><div id="street" class="yazgy" hidden></div></div>
+  <div id="target" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path id="arrow" d="" fill="#fff"/></svg><div><b id="tname"></b><span id="tdist"></span></div></div>
+  <div id="wagt" class="yazgy san" hidden></div>
   <div id="toast" hidden role="status"><b></b><span></span></div>
-  <div id="top"><button id="yol">Yola dön</button><button id="mute" aria-pressed="false">Sesi kapat</button><button id="again">Baştan</button></div>
-  <div id="mapbox"><canvas id="map" width="400" height="320" aria-label="Mini harita"></canvas></div>
-  <div id="street" hidden></div>
-  <div id="dash"><div id="speed" class="num">0</div><small>km/sa</small></div>
+  <div id="sozb" hidden role="status"></div>
+  <div id="pul" class="yazgy">0 manat</div>
+  <button id="men" class="teg" aria-label="Menýu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <button id="gapan" class="teg" aria-label="Kamera mody" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8.2 5.5 9.6 3.6h4.8l1.4 1.9H20a1.6 1.6 0 0 1 1.6 1.6v11A1.6 1.6 0 0 1 20 19.7H4a1.6 1.6 0 0 1-1.6-1.6v-11A1.6 1.6 0 0 1 4 5.5zM12 8.2a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8zm0 2.1a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6z" fill="currentColor" fill-rule="evenodd"/></svg></button>
+  <button id="goz" class="teg" aria-label="Göz: töwerege seret"><svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9.3 1.3 12c1.4 2.7 5.2 7 10.7 7s9.3-4.3 10.7-7C21.3 9.3 17.5 5 12 5zm0 2.8a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4zm0 2.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" fill="currentColor" fill-rule="evenodd"/></svg></button>
+  <div id="dash" class="yazgy"><div id="cak" class="san">60</div><div id="speed" class="san">0</div><small><span id="vites">1</span><br>km/sag</small></div>
   <div id="pads">
-    <button id="L" aria-label="Sola"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z" fill="currentColor"/></svg></button>
-    <button id="R" aria-label="Sağa"><svg viewBox="0 0 24 24"><path d="m8 4 10 8-10 8z" fill="currentColor"/></svg></button>
-    <button id="B">Fren</button><button id="G">Gaz</button>
+    <button id="L" aria-label="Çepe"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z" fill="currentColor"/></svg></button>
+    <button id="R" aria-label="Saga"><svg viewBox="0 0 24 24"><path d="m8 4 10 8-10 8z" fill="currentColor"/></svg></button>
+    <button id="S" aria-label="Signal"><svg viewBox="0 0 24 24"><path d="M3 9.5v5h3.5L13 19V5L6.5 9.5zM16 8.5c1.2 1 1.8 2.2 1.8 3.5s-.6 2.5-1.8 3.5M18.6 6c2 1.7 3 3.7 3 6s-1 4.3-3 6" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill-rule="nonzero"/></svg></button>
+    <button id="E" aria-label="El tormozy"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.2 6.5a10.3 10.3 0 0 0 0 11M20.8 6.5a10.3 10.3 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 16V8h2.6a2.3 2.3 0 0 1 0 4.7H10" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button id="B"><b>Tormoz</b></button><button id="G"><b>Gaz</b></button>
   </div>
 </div>
 
-<section class="panel" id="end" hidden>
-  <div class="carpet"></div>
-  <div>
-    <h2>Tur tamam!</h2>
-    <p>Sekiz yapının hepsine ulaştın.</p>
-    <div class="times"><div><span class="num" id="tnow"></span>süren</div><div><span class="num" id="tbest"></span>en iyi</div></div>
-    <button class="go" id="replay">Yeniden sür</button>
-    <button class="ghost" id="free">Serbest dolaş</button>
-  </div>
+<div id="kart" hidden role="dialog"><h2></h2><p></p><div class="mag"></div><div class="sap"></div></div>
+
+<section class="gat" id="menu" hidden>
+  <div class="ust"><h2 id="mpul"></h2><div id="tab" role="tablist"></div><button class="btn bas" id="dowam">Dowam et</button></div>
+  <div id="ic"></div>
 </section>
 
+<section class="gat" id="salon" hidden>
+  <div class="ust"><h2 id="spul"></h2><button class="btn" id="syap">Yza</button></div>
+  <button class="teg ok" id="snk" aria-label="Öňki"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z" fill="currentColor"/></svg></button>
+  <button class="teg ok" id="ssg" aria-label="Indiki"><svg viewBox="0 0 24 24"><path d="m8 4 10 8-10 8z" fill="currentColor"/></svg></button>
+  <div class="alt"><div><h2 id="sad"></h2><p id="smag"></p><p id="syt"></p></div><button class="btn bas" id="sal"></button></div>
+</section>
+
+<section class="gat" id="uly" hidden><canvas id="ukarta" aria-label="Aşgabadyň kartasy"></canvas><div class="ust"><button class="btn gara" id="uyap">Ýap</button></div><button class="btn" id="git" hidden></button></section>
+</div>
+
 <script>
-/* Yükleyici: her şey oyunun kendi klasöründen iner; kopan bağlantıda yeniden dener. */
+/* Ýükleýji: hemme zat oýnuň öz bukjasyndan gelýär; baglanyşyk kesilse gaýtadan synanyşýar. */
 (function () {
 'use strict';
 var $ = function (i) { return document.getElementById(i); }, KOK = 'asgabat/';
-/* Halı şeridi: göl motifi */
-document.querySelectorAll('.carpet').forEach(function (e, k) { e.innerHTML = '<svg aria-hidden="true"><defs><pattern id="gol' + k + '" width="84" height="104" patternUnits="userSpaceOnUse">' +
-  '<path d="M4 0V104M80 0V104" stroke="#f4e9d3" stroke-width="2"/><path d="M9 0V104M75 0V104" stroke="#17231c" stroke-width="4" stroke-dasharray="6 5"/>' +
-  '<path d="M30 14H54L70 34V70L54 90H30L14 70V34Z" fill="#17231c" stroke="#f4e9d3" stroke-width="2.5"/><path d="M34 24H50L60 38V66L50 80H34L24 66V38Z" fill="#c8562f"/>' +
-  '<path d="M42 28 56 52 42 76 28 52Z" fill="#f4e9d3"/><path d="M42 38 50 52 42 66 34 52Z" fill="#9c1c26"/><path d="M14 52H28M56 52H70M42 14V28M42 76V90" stroke="#f3c64b" stroke-width="3"/>' +
-  '<path d="M42 97 47 102 42 107 37 102ZM42 -7 47 -2 42 3 37 -2Z" fill="#f3c64b"/></pattern></defs><rect width="100%" height="100%" fill="url(#gol' + k + ')"/></svg>'; });
-
-/* Açılışta inen dosyalar (KB); çubuk buna göre dolar */
-var BOY = { 'three.js': 529, 'kutuphane.js': 11, 'sehir.js': 33, 'cizim.js': 42, 'esya.js': 31, 'yol.js': 19, 'oyun.js': 37, 'veri/arazi.json': 41, 'veri/gok.json': 2, 'veri/yol.json': 179, 'veri/agac.json': 131, 'veri/araba_ana.json': 365, 'veri/araba_sedan.json': 138, 'veri/araba_suv.json': 147, 'veri/s_garassyzlyk.json': 106, 'doku/zemin_r.webp': 367, 'doku/zemin_n.webp': 184, 'doku/gok.webp': 30, 'doku/agac.webp': 271, 'doku/cephe_r0.webp': 111, 'doku/cephe_r1.webp': 69, 'doku/cephe_r2.webp': 69, 'doku/cephe_n0.webp': 106, 'doku/cephe_n1.webp': 46, 'doku/cephe_n2.webp': 33, 'veri/b_7_6.json': 63, 'veri/b_7_7.json': 37 };
+/* Açylyşda gelýän faýllar (KB); çyzyk şuňa görä dolýar */
+var BOY = {};
 var inen = {}, bitti = false, hata = false;
-function cizgi() { var t = 0, n = 0, k; for (k in BOY) { t += BOY[k]; n += Math.min(BOY[k], (inen[k] || 0) / 1024); } if (bitti || hata) return; $('cubuk').firstChild.style.width = Math.round(100 * n / t) + '%'; $('yalt').textContent = n > t - 2 ? 'Son hazırlıklar…' : (n / 1024).toFixed(1).replace('.', ',') + ' / ' + (t / 1024).toFixed(1).replace('.', ',') + ' MB'; if (n > t - 2) $('ybas').textContent = 'Şehir kuruluyor…'; }
-window.HATA_GOSTER = function (b, a) { hata = true; $('hud').hidden = $('end').hidden = $('play').hidden = $('devam').hidden = $('cubuk').hidden = true; $('start').hidden = $('yuk').hidden = $('tekrar').hidden = false; $('ybas').textContent = b; $('yalt').textContent = a; };
+function cizgi() { var t = 0, n = 0, k; for (k in BOY) { t += BOY[k]; n += Math.min(BOY[k], (inen[k] || 0) / 1024); } if (bitti || hata || !t) return; $('cubuk').firstChild.style.width = Math.round(100 * n / t) + '%'; $('yalt').textContent = n > t - 2 ? 'Soňky taýýarlyk…' : (n / 1024).toFixed(1).replace('.', ',') + ' / ' + (t / 1024).toFixed(1).replace('.', ',') + ' MB'; if (n > t - 2) $('ybas').textContent = 'Şäher gurulýar…'; }
+window.HATA_GOSTER = function (b, a) { hata = true; ['hud', 'play', 'bsalon', 'bmenu', 'cubuk', 'menu', 'salon', 'uly', 'kart'].forEach(function (i) { $(i).hidden = true; }); $('start').hidden = $('yuk').hidden = $('tekrar').hidden = false; $('gara').style.opacity = 0; $('ybas').textContent = b; $('yalt').textContent = a; };
 $('tekrar').onclick = function () { location.reload(); };
 var bekle = function (t) { return new Promise(function (o) { setTimeout(o, t); }); };
-/* Dosyayı indir: 5 deneme, her seferinde biraz daha bekleyerek; 25 sn veri gelmezse kes */
+/* Faýly ýükle: 5 synanyşyk, her gezek az-kem köp garaşyp; 25 sek maglumat gelmese kes */
 window.INDIR = async function (yol, tur) {
   for (var d = 0; ; d++) {
     var kes = new AbortController(), say, kur = function () { clearTimeout(say); say = setTimeout(function () { kes.abort(); }, 25000); };
@@ -150,27 +178,28 @@ window.INDIR = async function (yol, tur) {
       kur(); var y = await fetch(KOK + yol + (d ? '?d=' + d : ''), { signal: kes.signal }); if (!y.ok) throw Error(y.status + ' ' + yol);
       var ham; if (y.body && y.body.getReader) { var o = y.body.getReader(), P = [], n = 0, p; while (!(p = await o.read()).done) { kur(); P.push(p.value); n += p.value.length; if (yol in BOY) { inen[yol] = n; cizgi(); } } ham = new Uint8Array(n); n = 0; P.forEach(function (q) { ham.set(q, n); n += q.length; }); } else ham = new Uint8Array(await y.arrayBuffer());
       clearTimeout(say); inen[yol] = 1e12; cizgi(); if (tur === 'json') return JSON.parse(new TextDecoder().decode(ham)); if (tur === 'blob') return new Blob([ham], { type: 'image/webp' }); return ham.buffer;
-    } catch (h) { clearTimeout(say); if (d >= 4) throw h; if (yol in BOY && d) $('yalt').textContent = 'Bağlantı yavaş, yeniden deneniyor…'; await bekle(700 * (1 << d)); }
+    } catch (h) { clearTimeout(say); if (d >= 4) throw h; if (yol in BOY && d) $('yalt').textContent = 'Baglanyşyk haýal, gaýtadan synanyşylýar…'; await bekle(700 * (1 << d)); }
   }
 };
 function betik(ad, d) {
   return new Promise(function (o, h) { var s = document.createElement('script'); s.src = KOK + ad + (d ? '?d=' + d : ''); s.onload = function () { inen[ad] = 1e12; cizgi(); o(); }; s.onerror = function () { s.remove(); h(Error(ad)); }; document.head.appendChild(s); })
     .catch(function (h) { d = d || 0; if (d >= 4) throw h; return bekle(700 * (1 << d)).then(function () { return betik(ad, d + 1); }); });
 }
-/* Cihaza göre ayar; önceki açılış yarıda kaldıysa daha hafif başla */
+var sirala = function (L) { return L.reduce(function (p, a) { return p.then(function () { return betik(a); }); }, Promise.resolve()); };
+/* Enjama görä sazlama; öňki açylyş ýarym galan bolsa ýeňilräk başla */
 function ayar() {
   var dok = matchMedia('(pointer:coarse)').matches, bel = navigator.deviceMemory || (dok ? 4 : 8), sey = 0; try { sey = +sessionStorage.getItem('asgabatYarim') || 0; sessionStorage.setItem('asgabatYarim', sey + 1); } catch (e) { }
-  var s = (dok ? bel <= 3 ? 2 : 1 : 0) + sey; return s >= 2 ? { golge: 1024, doku: 512, yaricap: 560, dpr: s > 2 ? .8 : 1, kabartma: false, agac: 20, simge: 1500, trafik: 16, araba: 28 } : s ? { golge: 1536, doku: 1024, yaricap: 780, dpr: 1.4, kabartma: false, agac: 26, simge: 2200, trafik: 26, araba: 38 } : { golge: 2048, doku: 1024, yaricap: 1050, dpr: 1.5, kabartma: true, agac: 34, simge: 2800, trafik: 38, araba: 48 };
+  var s = (dok ? bel <= 3 ? 2 : 1 : 0) + sey; return s >= 2 ? { golge: 1024, doku: 512, yaricap: 560, dpr: s > 2 ? .8 : 1, kabartma: false, agac: 20, simge: 1500, trafik: 16, araba: 28, adam: 18 } : s ? { golge: 1536, doku: 1024, yaricap: 780, dpr: 1.4, kabartma: false, agac: 26, simge: 2200, trafik: 26, araba: 38, adam: 22 } : { golge: 2048, doku: 1024, yaricap: 1050, dpr: 1.5, kabartma: true, agac: 34, simge: 2800, trafik: 38, araba: 48, adam: 28 };
 }
 async function basla() {
   try {
     cizgi(); var t = document.createElement('canvas'), g = t.getContext('webgl2'); if (!g) throw Error('WEBGL'); var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
-    await betik('three.js'); await betik('kutuphane.js'); await betik('sehir.js'); await betik('bina.js'); await Promise.all([betik('cizim.js').then(function () { return betik('esya.js'); }).then(function () { return betik('filo.js'); }).then(function () { return betik('insan.js'); }), betik('yol.js')]); await betik('oyun.js');
+    await sirala(['three.js', 'kutuphane.js', 'sehir.js', 'bina.js']); await Promise.all([sirala(['cizim.js', 'esya.js', 'filo.js', 'insan.js']), betik('yol.js')]); await sirala(['oyun.js', 'ses.js', 'aray.js', 'sus.js', 'hayat.js']);
     await OYUN.kur(ayar()); bitti = true; $('yuk').hidden = true; $('play').hidden = false; if (!matchMedia('(pointer:coarse)').matches) $('play').focus({ preventScroll: true }); setTimeout(function () { try { sessionStorage.removeItem('asgabatYarim'); } catch (e) { } }, 15000);
   } catch (h) {
     console.error(h); if (hata) return; var m = String(h && h.message || h);
-    if (m === 'WEBGL') HATA_GOSTER('Bu tarayıcı 3D çizemiyor', 'Oyun WebGL 2 ister. Sayfayı güncel Chrome ya da Safari’de aç.');
-    else HATA_GOSTER('Oyun açılamadı', navigator.onLine === false ? 'İnternet bağlantısı yok. Bağlanınca tekrar dene.' : 'Bir dosya inmedi (' + m.slice(0, 60) + '). Bağlantını kontrol edip tekrar dene.');
+    if (m === 'WEBGL') HATA_GOSTER('Bu brauzer 3D çyzyp bilmeýär', 'Oýun üçin WebGL 2 gerek. Sahypany täze Chrome ýa-da Safari brauzerinde açyň.');
+    else HATA_GOSTER('Oýun açylmady', navigator.onLine === false ? 'Internet baglanyşygy ýok. Baglanansoň gaýtadan synanyşyň.' : 'Bir faýl ýüklenmedi (' + m.slice(0, 60) + '). Baglanyşygy barlap, gaýtadan synanyşyň.');
   }
 }
 basla();
