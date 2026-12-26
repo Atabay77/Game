@@ -279,7 +279,7 @@ function karoCoz(o, bx, bz, NX, NZ) {
     s.y = Array.from({ length: r.u() }, () => [r.s() / 10, r.s() / 10, r.u() / 1000 * TAU, r.u() / 10]);
     s.d = Array.from({ length: r.u() }, () => [r.s() / 10, r.s() / 10, r.u() / 1000 * TAU, r.u() / 10, r.u() - 1]);
     for (let n = r.u(); n > 0; n--) { const h = r.u(); if (!h) continue; const b = { s: r.u(), k: r.u(), h0: r.u() / 10, h1: r.u() / 10, c: r.u(), taban: r.s() / 10, t: r.u(), r: [] }; for (let q = 0; q < h; q++) b.r.push(halka(r, .1)); s.b.push(b); }
-    s.a = []; for (let t = 0; t < 5; t++) { const n = r.u(), v = new Float32Array(2 * n); let x = 0, z = 0; for (let k = 0; k < n; k++) { x += r.s(); z += r.s(); v[2 * k] = x / 8; v[2 * k + 1] = z / 8; } s.a.push(v); }
+    s.a = []; for (let t = 0; t < 7; t++) { const n = r.u(), v = new Float32Array(2 * n); let x = 0, z = 0; for (let k = 0; k < n; k++) { x += r.s(); z += r.s(); v[2 * k] = x / 8; v[2 * k + 1] = z / 8; } s.a.push(v); }
     s.o = new Uint8Array(4096); for (let k = 0; k < 1024; k++) { const b = r.bayt(); for (let q = 0; q < 4; q++) s.o[4 * k + q] = b >> 2 * q & 3; }
     s.l = Array.from({ length: r.u() }, () => [r.s() / 10, r.s() / 10, r.u(), r.u() / 64 * TAU, r.s() / 10]);
     s.c = Array.from({ length: r.u() }, () => [r.u(), halka(r, .1)]);
@@ -314,7 +314,7 @@ function sektorKur(s, X0, Z0) {
   o.duvar = new Float32Array(cp);      // çarpışma parçaları: x0,z0,x1,z1,yüksek mi
   // ağaçlar: x,y,z,ölçek+tür*10
   const A = [];
-  s.a.forEach((v, t) => { for (let k = 0; k < v.length; k += 2) { const x = v[k], z = v[k + 1], q = karma(x * 8, z * 8, 7); A.push(x, H(ox + x, oz + z) + .08, z, t * 10 + .75 + q * .55); } });
+  s.a.forEach((v, t) => { for (let k = 0; k < v.length; k += 2) { const x = v[k], z = v[k + 1], q = karma(x * 8, z * 8, 7); A.push(x, H(ox + x, oz + z) + .08, z, (t > 4 ? (t - 5) * 10 + 5 : t * 10) + .75 + q * .55); } }); // 5, 6: sütüni hekli köçe agajy (ölçegine 5 goşulýar)
   for (let k = 0; k < 4096; k++) for (let q = 0; q < s.o[k]; q++) { // orman ızgarası
     const cx = s.ix * 64 + (k & 63), cz = s.iz * 64 + (k >> 6), r1 = karma(cx, cz, 11 + q), r2 = karma(cx, cz, 23 + q), r3 = karma(cx, cz, 37 + q);
     const x = (k & 63) * 8 + (s.o[k] > 1 ? q * 4 + r1 * 3.6 : .6 + r1 * 6.8), z = (k >> 6) * 8 + .6 + r2 * 6.8;

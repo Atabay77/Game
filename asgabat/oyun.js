@@ -163,7 +163,7 @@ let renk = [.80, .80, .79]; OYUN.renk = r => { renk = r; };
 async function ulagSec(ad) { const a = await FILO.ana(FILO.bul(ad)); if (arac && arac !== a) arac.gor(false); arac = a; arac.gor(true); oz = ozellik(arac.t); ben.yb = arac.t.yb; ben.vites = 1; if (arac.cu) arac.cu.uIc.value = 0; return a; }
 function trafikCiz() {
   FILO.sifirla(); alti.sifirla(); { const p = Math.tan(ben.ey), q = Math.tan(ben.ez), fx = -Math.sin(ben.h), fz = -Math.cos(ben.h); alti.ekle(ben.x, ben.y - .01, ben.z, ben.h, fx * p - fz * q, fz * p + fx * q); FILO.benEkle(arac.t, ben.x, ben.y, ben.z, ben.h, ben.ey + ben.dal, ben.ez - ben.yat); }
-  for (const c of YOL.A) { const fx = -Math.sin(c.h), fz = -Math.cos(c.h); S.egim(c.x, c.z, egO); const p = c.ph, r = Math.atan(egO[0] * -fz + egO[1] * fx), te = Math.tan(p); FILO.ekle(c.T, c.d, c.x, c.y, c.z, c.h, p, r, c.spin, c.dir, c.renk, c.fren, c.pno); if (c.d < 130) alti.ekle(c.x, c.y, c.z, c.h, fx * te - fz * Math.tan(r), fz * te + fx * Math.tan(r)); }
+  const kp = C.kam.position; for (const c of YOL.A) { const fx = -Math.sin(c.h), fz = -Math.cos(c.h), kx = kp.x - c.x, kz = kp.z - c.z; if (Math.abs(kx * fx + kz * fz) < c.T.yb + .8 && Math.abs(kx * -fz + kz * fx) < c.T.en / 2 + .6 && Math.abs(kp.y - c.y - 1) < c.T.yuk) continue; /* kameranyň içinde galan ulag çyzylmaýar */ S.egim(c.x, c.z, egO); const p = c.ph, r = Math.atan(egO[0] * -fz + egO[1] * fx), te = Math.tan(p); FILO.ekle(c.T, c.d, c.x, c.y, c.z, c.h, p, r, c.spin, c.dir, c.renk, c.fren, c.pno); if (c.d < 130) alti.ekle(c.x, c.y, c.z, c.h, fx * te - fz * Math.tan(r), fz * te + fx * Math.tan(r)); }
   FILO.bitir(); alti.bitir();
 }
 
@@ -178,7 +178,7 @@ function isiklar() {
 }
 
 /* ---------- Kamera: daşyndan, içinden, töwerege seretmek ---------- */
-let kamH = 0, kamD = 6, oran = 1, icT = 0; const yonV = new T.Vector3(), bak = OYUN.bak = { y: 0, p: 0, tut: false, ic: false, orbit: 0 };
+let kamH = 0, kamD = 6, oran = 1, icT = 0, yan = 0; const yonV = new T.Vector3(), bak = OYUN.bak = { y: 0, p: 0, tut: false, ic: false, orbit: 0 };
 const GOZ = {}; // maşyn boýunça sürüjiniň gözi [x, y, z]; ýazylmadyk ýerde ölçegden hasaplanýar
 OYUN.GOZ = GOZ;
 function engelli(ax, az, bx, bz) {       // görüş çyzygyny kesýän beýik diwar: 0..1
@@ -197,9 +197,9 @@ function kamera(dt) {
     const g = GOZ[t.ad] || (arac.ic ? [-.36, t.yuk * .795, .12] : [0, t.yuk * .80, t.on * .40]), o = arac.o; _o.set(g[0] - ben.yat * .5, g[1] + s * .02 * Math.sin(saat * 60), g[2] + ben.dal * .8).applyMatrix4(o.matrix); uzak(k, .08); k.position.copy(_o);
     k.rotation.set(o.rotation.x * .7 + bak.p - .05, ben.h + bak.y + ben.don * .10, o.rotation.z * .6, 'YXZ'); const f = 62 + (sakin ? 0 : v * .12); if (Math.abs(k.fov - f) > .04) { k.fov = f; k.updateProjectionMatrix(); } kamH = ben.h; k.updateMatrixWorld(); return;
   }
-  let hedef = ben.h; if (ben.v > 4) hedef += sinir(sar(Math.atan2(-ben.vx, -ben.vz) - ben.h), -.6, .6) * .35; kamH += sar(hedef - kamH) * Math.min(1, dt * 4.6); const a = kamH + bak.y, d0 = 5.7 + buy + v * .03 - sinir(ben.ax, -6, 6) * .05, yk = 1.0 + t.yuk * .62 + v * .010 + Math.max(0, -bak.p) * 0, sx = Math.sin(a), sz = Math.cos(a); let d = d0 * Math.cos(sinir(bak.p, -.2, 1.1));
+  let hedef = ben.h; if (ben.v > 4) hedef += sinir(sar(Math.atan2(-ben.vx, -ben.vz) - ben.h), -.6, .6) * .35; kamH += sar(hedef - kamH) * Math.min(1, dt * 4.6); yan += ((OYUN.yana || 0) - yan) * Math.min(1, dt * 3); const a = kamH + bak.y + yan, d0 = 5.7 + buy + v * .03 - sinir(ben.ax, -6, 6) * .05, yk = 1.0 + t.yuk * .62 + v * .010 + Math.max(0, -bak.p) * 0, sx = Math.sin(a), sz = Math.cos(a); let d = d0 * Math.cos(sinir(bak.p, -.2, 1.1));
   const e = engelli(ben.x, ben.z, ben.x + sx * (d + .7), ben.z + sz * (d + .7)); if (e < 1) d = Math.max(2.2, e * (d + .7) - .7); kamD = d < kamD || bak.tut ? d : kamD + (d - kamD) * Math.min(1, dt * 3);
-  const x = ben.x + sx * kamD, z = ben.z + sz * kamD, y = ben.y + yk + Math.sin(sinir(bak.p, -.2, 1.1)) * d0; uzak(k, .35); k.position.set(x + (Math.random() - .5) * s * .16, Math.max(y, zeminY(x, z, ben.y + 1.5) + .7) + (Math.random() - .5) * s * .16, z); const ile = 8 * Math.max(0, Math.cos(bak.y)); k.lookAt(ben.x - Math.sin(kamH) * ile, ben.y + 1.05, ben.z - Math.cos(kamH) * ile);
+  const x = ben.x + sx * kamD, z = ben.z + sz * kamD, y = ben.y + yk + Math.sin(sinir(bak.p, -.2, 1.1)) * d0; uzak(k, .35); k.position.set(x + (Math.random() - .5) * s * .16, Math.max(y, zeminY(x, z, ben.y + 1.5) + .7) + (Math.random() - .5) * s * .16, z); const ile = 8 * Math.max(0, Math.cos(bak.y)); k.lookAt(ben.x - Math.sin(kamH + yan) * ile, ben.y + 1.05, ben.z - Math.cos(kamH + yan) * ile);
   const fov = 54 + (sakin ? 0 : v * .20); if (Math.abs(k.fov - fov) > .04) { k.fov = fov; k.updateProjectionMatrix(); } k.updateMatrixWorld();
 }
 
@@ -236,7 +236,7 @@ function kare(simdi) { requestAnimationFrame(kare); if (kaybol) return; const ha
 function ilerlet(dt) {
   saat += dt; C.G.gZaman.value = saat % 3600; const yor = mod === 'oyun' ? dt : 0;
   if (yor) { birik += dt; while (birik >= DT) { adim(DT, cift = !cift); birik -= DT; } YOL.trafik(dt, ben, C.kalite.trafik); for (const c of YOL.A) { if (c.ivx || c.ivz) { const q = Math.exp(-dt * 4.5); c.ox = sinir(c.ox + c.ivx * dt, -2.2, 2.2); c.oz = sinir(c.oz + c.ivz * dt, -2.2, 2.2); c.ivx *= q; c.ivz *= q; if (Math.abs(c.ivx) + Math.abs(c.ivz) < .02) c.ivx = c.ivz = 0; } if (c.korna && c.d < 60 && window.SES) SES.cal('korna', .5 * (1 - c.d / 60), .95 + (c.no % 5) * .03); } }
-  arabaPoz(yor || (mod === 'oyun' ? 0 : dt)); kamera(dt); if (OYUN.oncesi) OYUN.oncesi(yor); trafikCiz(); if (window.INSAN) { INSAN.sifirla(); if (window.HAYAT) HAYAT.adim(yor); if (OYUN.kanca) OYUN.kanca(dt); INSAN.bitir(); } isiklar(); if (window.SUS) SUS.adim(dt, ben.x, ben.z);
+  arabaPoz(yor || (mod === 'oyun' ? 0 : dt)); kamera(dt); if (OYUN.oncesi) OYUN.oncesi(yor); trafikCiz(); if (window.INSAN) { INSAN.sifirla(); if (window.HAYAT) HAYAT.adim(yor, dt); if (OYUN.kanca) OYUN.kanca(dt); INSAN.bitir(); } isiklar(); if (window.SUS) SUS.adim(dt, ben.x, ben.z);
   if ((akT -= dt) <= 0) { akT = .25; akis(ben.x, ben.z, ben.vx, ben.vz); simgeAkis(ben.x, ben.z); yokYer = mod === 'oyun' && !(sektorBul(ben.x, ben.z) && sektorBul(ben.x + ben.vx * 1.8, ben.z + ben.vz * 1.8)); if (yokYer && Math.abs(ben.v) > 2 && window.ARAY) ARAY.mesaj('Karta ýüklenýär…', '', 1); } sektorAl(ben.x, ben.z); if (yor) rotaIzle(dt); if (window.ARAY) ARAY.adim(dt); if (window.SES) SES.adim(dt);
 }
 function ciz() {

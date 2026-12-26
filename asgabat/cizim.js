@@ -153,8 +153,8 @@ C.zeminMalzeme = (renk, nor) => {
       if (vS == 0) r *= 1. + mk * .75 - .22 * smoothstep(.60, .72, g2.r);
       else if (vS == 2) r = mix(r, r * vec3(1.9, 1.35, 1.2), smoothstep(.50, .74, g1.g * .6 + g2.r * .4)) * (1. + mk * .5);
       else if (vS == 6) r = vec3(.02, .16, .19);
-      else if (vS == 9) { vec2 c = vDunya.xz / .17, ic = floor(c), fc = fract(c) - .5; float h = texture2D(gGur, (ic + .5) / 256.).b, h2 = texture2D(gGur, (ic + 37.5) / 256.).b, t = texture2D(gGur, (floor(vDunya.xz / 3.1) + .5) / 256.).b; vec3 fl = t < .34 ? vec3(.62, .02, .03) : t < .52 ? vec3(.78, .74, .68) : t < .72 ? vec3(.80, .46, .02) : t < .88 ? vec3(.72, .16, .30) : vec3(.30, .10, .46);
-        float f = (1. - smoothstep(.24, .42, length(fc - (vec2(h2, h) - .5) * .5))) * step(.18, h), uz2 = smoothstep(.05, .16, fwidth(vDunya.x) + fwidth(vDunya.z)); r = mix(r, fl * (.7 + .5 * h2), mix(f, .46, uz2)); }
+      else if (vS == 9) { vec2 c = vDunya.xz / .17, ic = floor(c), fc = fract(c) - .5; float h = texture2D(gGur, (ic + .5) / 256.).b, h2 = texture2D(gGur, (ic + 37.5) / 256.).b, t = texture2D(gGur, vDunya.xz / 47.).r + .05 * (g2.r - .5) + .03 * (h2 - .5); vec3 fl = t < .40 ? vec3(.60, .03, .03) : t < .47 ? vec3(.74, .70, .62) : t < .535 ? vec3(.62, .05, .05) : t < .60 ? vec3(.78, .47, .04) : t < .67 ? vec3(.70, .20, .32) : vec3(.36, .16, .46);
+        float m = length(fc - (vec2(h2, h) - .5) * .5), f = (1. - smoothstep(.20, .36, m)) * step(.34, h), uz2 = smoothstep(.05, .16, fwidth(vDunya.x) + fwidth(vDunya.z)); r = mix(r * .62 * (1.15 - .5 * smoothstep(.2, .6, m)), fl * (.6 + .6 * h2), mix(f, .30 + .16 * g1.g, uz2)); }
       else r *= 1. + mk * .6;
       if (vS == 5) r = mix(r, vec3(.40, .37, .335), .6);
       diffuseColor.rgb = r;`,
@@ -411,17 +411,17 @@ C.agacKur = (parca, img) => {
   r.setRenderTarget(null); r.setClearColor(cc, ca); r.toneMapping = tm; r.autoClear = true;
   G.gMerkez = { value: new T.Vector3(1e9, 0, 0) };
   const u = { tI: { value: R1.texture }, tI2: { value: R2.texture }, OL: { value: olcu.map(o => new T.Vector3(...o)) }, gMerkez: G.gMerkez, AY: { value: C.AY } };
-  const donus = 'float aci = fract(sin(dot(inst.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853; int tr = int(floor(inst.w / 10.)); float ol = inst.w - 10. * float(tr);';
+  const donus = 'float aci = fract(sin(dot(inst.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853; int tr = int(floor(inst.w / 10.)); float ol = inst.w - 10. * float(tr), hek = step(4., ol); ol -= 5. * hek;';
   const kartV = `${donus} vec3 kok = (modelMatrix * vec4(inst.xyz, 1.)).xyz; vec3 L = OL[tr]; vec3 sg = normalize(vec3(viewMatrix[0][0], 0., viewMatrix[2][0])); vec3 on = vec3(-sg.z, 0., sg.x);
     vec3 bak = isOrtho ? on : normalize(vec3(cameraPosition.x - kok.x, 0., cameraPosition.z - kok.z)); if (!isOrtho) { sg = vec3(bak.z, 0., -bak.x); }
     float gz = atan(bak.x, bak.z) - aci; float kl = mod(floor(gz / 6.2831853 * 8. + .5), 8.); float gen = mix(.88, 1.16, fract(aci * 3.7));
     vec3 transformed = inst.xyz + (sg * position.x * L.x * gen + vec3(0., mix(L.z, L.y, position.y), 0.)) * ol; if (distance(kok.xz, gMerkez.xz) < AY) transformed.y -= 500.;
     vIU = vec2((kl + .01 + (position.x * .5 + .5) * .98) / 8., (float(tr) + .01 + position.y * .98) / ${n}.);`;
   M.kart = yama(new T.MeshLambertMaterial({ side: T.DoubleSide, alphaToCoverage: true }), {
-    ad: 'kart', u, fTanim: 'varying float vKr;\n#define GOLGE_KAY gGunes * vKr', vPar: `varying float vKr; attribute vec4 inst; uniform vec3 OL[${n}]; uniform vec3 gMerkez; uniform float AY; varying vec2 vIU; varying vec3 vSg; varying vec3 vOn; varying float vTon; const bool isOrtho = false;`, vNor: 'vec3 objectNormal = vec3(0.,1.,0.);', vPos: kartV + ' vKr = L.x * ol * 1.15; vSg = sg; vOn = bak; vTon = fract(aci * 9.1);',
-    fPar: 'uniform sampler2D tI; uniform sampler2D tI2; varying vec2 vIU; varying vec3 vSg; varying vec3 vOn; varying float vTon; vec3 kN;',
+    ad: 'kart', u, fTanim: 'varying float vKr;\n#define GOLGE_KAY gGunes * vKr', vPar: `varying float vKr; attribute vec4 inst; uniform vec3 OL[${n}]; uniform vec3 gMerkez; uniform float AY; varying vec2 vIU; varying vec3 vSg; varying vec3 vOn; varying float vTon; varying float vHek; const bool isOrtho = false;`, vNor: 'vec3 objectNormal = vec3(0.,1.,0.);', vPos: kartV + ' vHek = hek > .5 ? transformed.y - inst.y : 9.; vKr = L.x * ol * 1.15; vSg = sg; vOn = bak; vTon = fract(aci * 9.1);',
+    fPar: 'uniform sampler2D tI; uniform sampler2D tI2; varying vec2 vIU; varying vec3 vSg; varying vec3 vOn; varying float vTon; varying float vHek; vec3 kN;',
     fRenk: `vec4 k = texture2D(tI, vIU); vec2 pd = fwidth(vIU * vec2(${W}., ${HH}.)); float ek = 1. + .35 * max(0., log2(max(pd.x, pd.y))), ka = k.a * ek; ka = clamp((ka - .42) / max(fwidth(ka), .15) + .5, 0., 1.); if (ka < .1) discard; diffuseColor.a = ka;
-      vec4 k2 = texture2D(tI2, vIU); vec3 nn = k2.rgb / max(k2.a, .01) * 2. - 1.; kN = normalize(normalize(vSg * nn.x + vec3(0., 1., 0.) * nn.y + vOn * nn.z) + gGunes * .5); vec3 kr = k.rgb / max(k.a, .01); diffuseColor.rgb = kr * kr * mix(vec3(.86, .90, .80), vec3(1.25, 1.14, 1.0), vTon);`,
+      vec4 k2 = texture2D(tI2, vIU); vec3 nn = k2.rgb / max(k2.a, .01) * 2. - 1.; kN = normalize(normalize(vSg * nn.x + vec3(0., 1., 0.) * nn.y + vOn * nn.z) + gGunes * .5); vec3 kr = k.rgb / max(k.a, .01); diffuseColor.rgb = kr * kr * mix(vec3(.86, .90, .80), vec3(1.25, 1.14, 1.0), vTon); if (vHek < 1.2) diffuseColor.rgb = vec3(.62, .61, .57);`,
     fNor: 'normal = normalize((viewMatrix * vec4(kN, 0.)).xyz);',
     fSon: '{ vec3 vd = normalize(vDunya - cameraPosition); float g = max(dot(vd, gGunes), 0.); outgoingLight += diffuseColor.rgb * gE * .3183 * ((g * g * .55 + .06) * gGolge + .2 * (1. - gGolge)); }'
   });
@@ -431,10 +431,10 @@ C.agacKur = (parca, img) => {
   // yakın ağaç ağları
   const govV = `${donus} float ca = cos(aci), sa = sin(aci); mat3 dn = mat3(ca, 0., -sa, 0., 1., 0., sa, 0., ca); float gen = mix(.88, 1.16, fract(aci * 3.7));`;
   M.agac = yama(new T.MeshLambertMaterial({ side: T.DoubleSide, alphaToCoverage: true }), {
-    ad: 'agac', fTanim: '#define GOLGE_KAY gGunes * .3', u: { tA: { value: tex } }, vPar: 'attribute vec4 inst; attribute vec4 c; varying vec2 vAU; varying vec2 vAo; varying vec3 vWN; varying float vTon;', vNor: govV + ' vec3 objectNormal = dn * normal; vWN = objectNormal;',
-    vPos: 'vec3 pp = position; float sl = sin(gZaman * 1.3 + inst.x * .21 + position.y * .6) * .012 + sin(gZaman * 3.1 + position.x * 2.3 + inst.z) * .006; pp.xz += sl * position.y * c.a; vec3 transformed = dn * (pp * vec3(gen, 1., gen)) * ol + inst.xyz; vAU = uv; vAo = vec2(c.r, c.a); vTon = fract(aci * 9.1);',
-    fPar: 'uniform sampler2D tA; varying vec2 vAU; varying vec2 vAo; varying vec3 vWN; varying float vTon;',
-    fRenk: 'vec4 k = texture2D(tA, vAU); vec2 pd = fwidth(vAU * 1024.); float ka = k.a * (1. + .3 * max(0., log2(max(pd.x, pd.y)))); ka = clamp((ka - .45) / max(fwidth(ka), .1) + .5, 0., 1.); if (ka < .1) discard; diffuseColor.a = ka; diffuseColor.rgb = k.rgb * vAo.x * mix(vec3(.86, .90, .80), vec3(1.25, 1.14, 1.0), vTon);',
+    ad: 'agac', fTanim: '#define GOLGE_KAY gGunes * .3', u: { tA: { value: tex } }, vPar: 'attribute vec4 inst; attribute vec4 c; varying vec2 vAU; varying vec2 vAo; varying vec3 vWN; varying float vTon; varying float vHek;', vNor: govV + ' vec3 objectNormal = dn * normal; vWN = objectNormal;',
+    vPos: 'vec3 pp = position; float sl = sin(gZaman * 1.3 + inst.x * .21 + position.y * .6) * .012 + sin(gZaman * 3.1 + position.x * 2.3 + inst.z) * .006; pp.xz += sl * position.y * c.a; vec3 transformed = dn * (pp * vec3(gen, 1., gen)) * ol + inst.xyz; vAU = uv; vAo = vec2(c.r, c.a); vTon = fract(aci * 9.1); vHek = hek > .5 ? position.y * ol : 9.;',
+    fPar: 'uniform sampler2D tA; varying vec2 vAU; varying vec2 vAo; varying vec3 vWN; varying float vTon; varying float vHek;',
+    fRenk: 'vec4 k = texture2D(tA, vAU); vec2 pd = fwidth(vAU * 1024.); float ka = k.a * (1. + .3 * max(0., log2(max(pd.x, pd.y)))); ka = clamp((ka - .45) / max(fwidth(ka), .1) + .5, 0., 1.); if (ka < .1) discard; diffuseColor.a = ka; diffuseColor.rgb = k.rgb * vAo.x * mix(vec3(.86, .90, .80), vec3(1.25, 1.14, 1.0), vTon); if (vHek < 1.2 && vAo.y < .25) diffuseColor.rgb = vec3(.66, .65, .61) * vAo.x * (.72 + 1.1 * dot(k.rgb, vec3(.33)));',
     fNor: 'normal = normalize((viewMatrix * vec4(normalize(vWN) + gGunes * .5 * vAo.y, 0.)).xyz);',
     fSon: '{ vec3 vd = normalize(vDunya - cameraPosition); float g = max(dot(vd, gGunes), 0.); outgoingLight += diffuseColor.rgb * gE * .3183 * ((g * g * .55 + .06) * gGolge + .2 * (1. - gGolge)) * vAo.y; }'
   });

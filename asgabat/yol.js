@@ -118,10 +118,10 @@ function sonraki(c) {                    // sıradaki yolu seç
   for (const i of Y.K[v]) {
     const e = Y.E[i]; for (const yon of e.a === v && e.b === v ? [1] : [e.a === v ? 1 : -1]) { if (yon < 0 && e.tek) continue; if (e === c.e && e.a !== e.b) continue; if (!e.rk) continue;
       yolda(e, yon, 0, 0, O); const a = Math.atan2(dx * O[3] - dz * O[2], dx * O[2] + dz * O[3]), m = Math.abs(a); if (m > 2.6) continue; // a>0 sağ
-      let w = (e.rk >= 3 ? 1 : e.rk === 2 ? .3 : .12) * (m < .5 ? 5 : a > 0 ? (sagda ? 1.4 : .02) : solda ? 1.1 : .02); if (m >= .5 && e.L < 9) w *= .4; S1.push([w, e, yon, a]); }
+      let w = (e.rk >= 3 ? 1 : e.rk === 2 ? .3 : .12) * (c.oto && e.rk < 3 ? .02 : 1) * (m < .5 ? 5 : a > 0 ? (sagda ? 1.4 : .02) : solda ? 1.1 : .02); if (m >= .5 && e.L < 9) w *= .4; S1.push([w, e, yon, a]); }
   }
   if (!S1.length) return null; let t = S1.reduce((q, r) => q + r[0], 0) * Math.random(); let r = S1[0]; for (const q of S1) { t -= q[0]; if (t <= 0) { r = q; break; } }
-  const m = seritSay(r[1]), a = r[3]; return { e: r[1], yon: r[2], a, k: a > .5 ? m - 1 : a < -.5 ? 0 : n <= 1 ? (m > 1 ? m - 1 : 0) : Math.min(m - 1, Math.round(c.k / Math.max(1, n - 1) * (m - 1))) };
+  const m = seritSay(r[1]), a = r[3]; return { e: r[1], yon: r[2], a, k: c.oto || a > .5 ? m - 1 : a < -.5 ? 0 : n <= 1 ? (m > 1 ? m - 1 : 0) : Math.min(m - 1, Math.round(c.k / Math.max(1, n - 1) * (m - 1))) };
 }
 function baglantiKur(c) {
   const q = c.son, c1 = kesim(c.e, c.yon > 0 ? 1 : 0), c2 = Math.min(kesim(q.e, q.yon > 0 ? 0 : 1), q.e.L * .42), a = yolda(c.e, c.yon, c.e.L - c1, seritYan(c.e, c.k), []), b = yolda(q.e, q.yon, c2, seritYan(q.e, q.k), []);
@@ -159,6 +159,7 @@ function adim(c, dt, ben) {
       if (dur) { if (kal > -.5 && kal + .3 < bos) { bos = Math.max(.05, kal); on = 0; } } else if (kal < 6) kilit.set(v, { c, e: c.e, t: zaman });
     }
   }
+  if (c.durak && !c.ic) { const d = c.durak.u - c.u; if (d > -4 && d < bos) { bos = Math.max(.05, d); on = 0; } } // otobüs: durağa yanaş
   // öndeki araçlar ve oyuncu
   const fx = -Math.sin(c.h), fz = -Math.cos(c.h), bak = 9 + c.v * 2.4; let oy = false;
   const gor = (o, b) => { if (Math.abs(o.y - c.y) > 2.6) return; const dx = o.x - c.x, dz = o.z - c.z, f = dx * fx + dz * fz; if (f <= 1 || f > bak + 6) return; const y = Math.abs(dx * -fz + dz * fx), of = -Math.sin(o.h) * fx - Math.cos(o.h) * fz; if (y > (Math.abs(of) > .8 ? 1.75 : 2.6)) return; if (!b && (of < -.3 && !c.ic || c.durdu > 4 && o.v < .3 && of < .7)) return; const d = f - c.T.yb - (b ? ben.yb : o.T.yb) - .1, ov = (b ? o.vx * fx + o.vz * fz : o.v * of); if (d < bos) { bos = Math.max(.05, d); on = Math.max(0, ov); oy = b; } };
@@ -173,10 +174,13 @@ function adim(c, dt, ben) {
   onNokta(c); c.fx = O[0]; c.fz = O[1]; c.kt = O[4]; c.ke = O[5]; poz(c); c.dir += (Math.max(-.5, Math.min(.5, c.v > .3 ? c.don / Math.max(yol, .01) * 2.7 : c.dir)) - c.dir) * Math.min(1, dt * 7); return true;
 }
 function trafik(dt, ben, adet, ilk) {
-  zaman += dt; for (let i = A.length - 1; i >= 0; i--) { const c = A[i], d = Math.hypot(c.x - ben.x, c.z - ben.z); c.d = d; if (d > 470 || !adim(c, dt, ben) && d > 60) { for (const [k, v] of kilit) if (v.c === c) kilit.delete(k); A.splice(i, 1); } }
+  zaman += dt; for (let i = A.length - 1; i >= 0; i--) { const c = A[i], d = Math.hypot(c.x - ben.x, c.z - ben.z); c.d = d; if (c.kukla) continue; if (d > 470 || !adim(c, dt, ben) && d > 60) { for (const [k, v] of kilit) if (v.c === c) kilit.delete(k); A.splice(i, 1); } }
   for (let d = ilk ? adet * 3 : 1; d > 0 && A.length < adet; d--) { const c = dogur(ben, ilk); if (c) { c.d = Math.hypot(c.x - ben.x, c.z - ben.z); A.push(c); } }
 }
+/* belli bir aracı yola koy (otobüs) */
+function ekle(T, e, yon, u, k, o) { const c = Object.assign({ no: ++no, e, yon, u, k, v: HIZ[e.rk] * .6, h: 0, ox: 0, oz: 0, ic: false, spin: 0, dir: 0, don: 0, bekle: 0, fren: 0, sabir: 0, durdu: 0, hv: .8, T, renk: [1, 1, 1], pno: 1 + Math.random() * (kok.FILO.PN - 1) | 0 }, o); yerlestir(c); c.son = sonraki(c); if (c.son) baglantiKur(c); c.d = 1e3; A.push(c); return c; }
+function sil(c) { const i = A.indexOf(c); if (i >= 0) A.splice(i, 1); for (const [k, v] of kilit) if (v.c === c) kilit.delete(k); }
 /* (x,z) çevresinde r uzaklıkta geçerli varış noktaları */
 function varislar(x, z, r, rk) { const L = []; yakin(x, z, r, e => { if (e.rk < rk) return; let en = null; for (let k = 2; k < e.p.length; k += 2) { const ax = e.p[k - 2], az = e.p[k - 1], dx = e.p[k] - ax, dz = e.p[k + 1] - az, l = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l)), d = Math.hypot(ax + dx * t - x, az + dz * t - z); if (d < r && (!en || d < en.d)) en = { e, d, s: e.s[k / 2 - 1] + Math.sqrt(l) * t }; } if (en) L.push(en); }); return L.sort((a, b) => a.d - b.d); }
-kok.YOL = { kur, varislar, enYakin, yakin, rota, nok, izle, yer, yolda, seritYan, seritSay, isikDurum, trafik, bosalt() { A.length = 0; kilit.clear(); }, A, HIZ, get zaman() { return zaman; }, get Y() { return Y; } };
+kok.YOL = { kur, varislar, enYakin, yakin, rota, nok, izle, yer, yolda, seritYan, seritSay, isikDurum, trafik, ekle, sil, bosalt() { A.length = 0; kilit.clear(); }, A, HIZ, get zaman() { return zaman; }, get Y() { return Y; } };
 })(typeof self !== 'undefined' ? self : globalThis);

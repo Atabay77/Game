@@ -10,8 +10,8 @@ let toastT = 0, sozT = 0;
 ARAY.mesaj = (b, s, t = 4, d) => { const e = $('toast'); e.children[0].textContent = b; e.children[1].textContent = s || ''; e.classList.toggle('duyd', !!d); e.hidden = false; toastT = t; };
 ARAY.yazgy = (m, t) => { yaz('sozb', m); $('sozb').hidden = !m; sozT = t; };
 /* {bas, soz, mag, sec: [[ýazgy, işle, esasy], …], pol} */
-ARAY.sor = o => { const k = $('kart'); k.children[0].textContent = o.bas; k.children[1].textContent = o.soz || ''; k.children[1].hidden = !o.soz; k.children[2].textContent = o.mag || ''; k.children[2].hidden = !o.mag; const s = k.children[3]; s.textContent = ''; for (const [m, f, b] of o.sec) { const d = el('button', 'btn' + (b ? ' bas' : ''), m); d.onclick = () => { d.blur(); f(); }; s.append(d); } k.classList.toggle('pol', !!o.pol); k.hidden = false; };
-ARAY.sorYap = () => { $('kart').hidden = true; };
+ARAY.sor = o => { const k = $('kart'); k.children[0].textContent = o.bas; k.children[1].textContent = o.soz || ''; k.children[1].hidden = !o.soz; k.children[2].textContent = o.mag || ''; k.children[2].hidden = !o.mag; const s = k.children[3]; s.textContent = ''; for (const [m, f, b] of o.sec) { const d = el('button', 'btn' + (b ? ' bas' : ''), m); d.onclick = () => { d.blur(); f(); }; s.append(d); } k.classList.toggle('pol', !!o.pol); k.hidden = false; $('hud').classList.add('kartly'); }; // kart açykka gürrüň ýazgysy kartyň içinde
+ARAY.sorYap = () => { $('kart').hidden = true; $('hud').classList.remove('kartly'); };
 ARAY.pul = n => { K.pul = Math.max(0, K.pul + n); OYUN.sakla(); const e = $('pul'); if (n && e.animate && !OYUN.sakin) e.animate([{ transform: 'scale(1.25)', color: n > 0 ? '#9df2b4' : '#ff9a9a' }, { transform: 'none' }], 700); if (n > 0) SES.cal('pul', .6); };
 ARAY.gara = v => { $('gara').style.opacity = v ? 1 : 0; };
 
@@ -36,8 +36,8 @@ function gosterge() {
 /* kiçi karta: gidilýän ugur ýokarda */
 const mc = $('map'), mg = mc.getContext('2d'), goz = new Map(); let mS = .5;
 function gozYol(i, j) { const k = i + ',' + j; if (goz.has(k)) return goz.get(k); const P = [new Path2D(), new Path2D(), new Path2D()]; YOL.yakin(i * 256 + 128, j * 256 + 128, 127, e => { const p = P[e.rk >= 4 ? 2 : e.rk >= 2 ? 1 : 0]; p.moveTo(e.p[0], e.p[1]); for (let q = 2; q < e.p.length; q += 2) p.lineTo(e.p[q], e.p[q + 1]); }); goz.set(k, P); return P; }
-const BELGI = { musderi: ['#ffc62e', '₼'], hedef: ['#d3222c', ''], is: ['#1553a0', '!'] };
-function belgi(g, x, y, t, r) { const b = BELGI[t] || BELGI.hedef; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = b[0]; g.fill(); g.lineWidth = r * .28; g.strokeStyle = '#fff'; g.stroke(); if (t === 'musderi') { g.fillStyle = '#14181b'; g.font = `800 ${r * 1.5}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('T', x, y + r * .08); } else if (t === 'is') { g.fillStyle = '#fff'; g.font = `800 ${r * 1.6}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', x, y + r * .08); } }
+const BELGI = { musderi: ['#ffc62e', '₼'], hedef: ['#d3222c', ''], is: ['#1553a0', '!'], polis: ['#1553a0', 'P'] };
+function belgi(g, x, y, t, r) { const b = BELGI[t] || BELGI.hedef; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = b[0]; g.fill(); g.lineWidth = r * .28; g.strokeStyle = '#fff'; g.stroke(); if (t === 'musderi') { g.fillStyle = '#14181b'; g.font = `800 ${r * 1.5}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('T', x, y + r * .08); } else if (t === 'is' || t === 'polis') { g.fillStyle = '#fff'; g.font = `800 ${r * 1.6}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b[1], x, y + r * .08); } }
 const belgiler = () => { const L = window.HAYAT ? HAYAT.belgiler() : []; if (OYUN.hedef) L.push({ x: OYUN.hedef.x, z: OYUN.hedef.z, t: 'hedef' }); return L; };
 function harita() {
   const W = mc.width, H = mc.height, kh = OYUN.kamH, cy = H * .66, hed = .52 - sinir(Math.abs(ben.v) / 45, 0, 1) * .2; mS += (hed - mS) * .06; const g = mg, c = Math.cos(kh), s = Math.sin(kh), don = () => g.setTransform(c * mS, s * mS, -s * mS, c * mS, W / 2 - (ben.x * c - ben.z * s) * mS, cy - (ben.x * s + ben.z * c) * mS);
