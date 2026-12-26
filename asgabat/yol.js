@@ -79,13 +79,21 @@ function kurRota(L) {                    // çizgi + dönüş listesi
   const p = [], s = []; let t = 0; const ek = (x, z) => { const n = p.length; if (n) { const d = Math.hypot(x - p[n - 2], z - p[n - 1]); if (d < .05) return; t += d; } p.push(x, z); s.push(t); };
   const bas = []; for (const q of L) { yolda(q.e, q.yon, q.u0, 0, O); ek(O[0], O[1]); bas.push(t); const m = q.e.s.length; for (let k = 0; k < m; k++) { const i = q.yon > 0 ? k : m - 1 - k, u = q.yon > 0 ? q.e.s[i] : q.e.L - q.e.s[i]; if (u > q.u0 && u < q.u1) ek(q.e.p[2 * i], q.e.p[2 * i + 1]); } yolda(q.e, q.yon, q.u1, 0, O); ek(O[0], O[1]); }
   const R = { p, s, L: t, donus: [] }, yonu = (a, b) => { const A = nok(R, a).slice(), B = nok(R, b); return Math.atan2(B[1] - A[1], B[0] - A[0]); };
+  const adi = (k, u) => { for (; k < L.length && bas[k] < u + 60; k++) if (L[k].e.ad) return L[k].e.ad; return ''; };
   for (let i = 1; i < L.length; i++) {
-    const v = L[i].yon > 0 ? L[i].e.a : L[i].e.b, u = bas[i]; if (Y.K[v].length < 3 || u < 4 || u > t - 4) continue;
-    const a = sar(yonu(u, Math.min(t, u + 13)) - yonu(Math.max(0, u - 13), u)); if (Math.abs(a) < .55) continue; // + sağ
+    if (L[i].e.gobek && !L[i - 1].e.gobek) { // dönel kavşak: giriş ve çıkış yönü arasındaki fark tek dönüş sayılır
+      let k = i; while (k < L.length && L[k].e.gobek) k++; if (k === L.length) break; const u = bas[i], q = bas[k], a = sar(yonu(q + 12, Math.min(t, q + 40)) - yonu(Math.max(0, u - 40), Math.max(1, u - 12)));
+      if (Math.abs(a) > .8) R.donus.push({ s: u, s1: q, a, ad: adi(k, q) }); i = k; continue;
+    }
+    const v = L[i].yon > 0 ? L[i].e.a : L[i].e.b, u = bas[i]; if (u < 4 || u > t - 4) continue;
+    const a = sar(yonu(u, Math.min(t, u + 13)) - yonu(Math.max(0, u - 13), u)); if (Math.abs(a) < (Y.K[v].length < 3 ? 1 : .55)) continue; // + sağ
     // sapmadan devam eden yolda "dön" deme
-    const D = R.donus, o = D[D.length - 1]; let ad = ''; for (let k = i; k < L.length && bas[k] < u + 60 && !ad; k++) ad = L[k].e.ad;
-    if (o && u - o.s < 34 && Math.sign(o.a) === Math.sign(a)) { o.a = Math.sign(a) * Math.min(3.14, Math.abs(o.a) + Math.abs(a)); o.ad = ad; o.s1 = u; } else if (o && u - o.s1 < 16) { o.a += a; o.s1 = u; o.ad = ad; if (Math.abs(o.a) < .55) D.pop(); } else D.push({ s: u, s1: u, a, ad });
-  } return R;
+    const D = R.donus, o = D[D.length - 1], ad = adi(i, u);
+    if (o && Math.sign(o.a) === Math.sign(a) && (u - o.s < 34 || u - o.s < 70 && Math.abs(o.a + a) > 2.5)) // geniş refüjde iki yarım dönüş = U dönüşü
+      { o.a = Math.sign(a) * Math.min(3.14, Math.abs(o.a) + Math.abs(a)); o.ad = ad; o.s1 = u; } else if (o && u - o.s1 < (Math.max(Math.abs(o.a), Math.abs(a)) < 1 ? 45 : 16)) { o.a += a; o.s1 = u; o.ad = ad; if (Math.abs(o.a) < .55) D.pop(); } else D.push({ s: u, s1: u, a, ad });
+  }
+  // yol hafif kıvrılıp aynı yöne sürüyorsa tarif verme
+  R.donus = R.donus.filter(d => Math.abs(d.a) > 1 || Math.abs(sar(yonu(d.s1 + 12, Math.min(t, d.s1 + 42)) - yonu(Math.max(0, d.s - 42), Math.max(1, d.s - 12)))) > .4); return R;
 }
 function nok(R, s) { const q = R.s; let a = 0, b = q.length - 1; while (b - a > 1) { const m = a + b >> 1; if (q[m] <= s) a = m; else b = m; } const t = Math.max(0, Math.min(1, (s - q[a]) / (q[b] - q[a] || 1))); O[0] = R.p[2 * a] + (R.p[2 * b] - R.p[2 * a]) * t; O[1] = R.p[2 * a + 1] + (R.p[2 * b + 1] - R.p[2 * a + 1]) * t; return O; }
 /* rota üzerinde ilerleme: önceki yere yakın ara */

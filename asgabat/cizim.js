@@ -27,16 +27,17 @@ const ORTAK = `
 varying vec3 vDunya;
 uniform highp sampler2DShadow gYakin; uniform highp sampler2DShadow gUzak; uniform mat4 gYM; uniform mat4 gUM;
 uniform sampler2D gGok; uniform float gGokMx; uniform sampler2D gUfuk; uniform vec3 gYer; uniform vec3 gGunes; uniform vec3 gE; uniform float gPus; uniform float gZaman; uniform sampler2D gGur;
-float golgeOrnek(highp sampler2DShadow s, vec3 c, float t) {
-  float r = texture(s, vec3(c.xy + vec2(-.94, -.40) * t, c.z)) + texture(s, vec3(c.xy + vec2(.40, -.94) * t, c.z))
-          + texture(s, vec3(c.xy + vec2(.94, .40) * t, c.z)) + texture(s, vec3(c.xy + vec2(-.40, .94) * t, c.z));
+float golgeOrnek(highp sampler2DShadow s, vec3 c, vec3 x, vec3 y, float t) { // x, y: ekran pikselinin haritadaki izi; pikselden ince gölgeler kesik görünmesin
+  float r = texture(s, c - x * .38 - y * .13 + vec3(-.94, -.40, 0.) * t) + texture(s, c + x * .13 - y * .38 + vec3(.40, -.94, 0.) * t)
+          + texture(s, c + x * .38 + y * .13 + vec3(.94, .40, 0.) * t) + texture(s, c - x * .13 + y * .38 + vec3(-.40, .94, 0.) * t);
   return r * .25;
 }
+float gGolge = 1.; // son hesaplanan gölge payı (ikinci kez hesaplamamak için)
 float golgeAl() {
-  vec3 gn = normalize(cross(dFdx(vDunya), dFdy(vDunya))), w = vDunya + GOLGE_KAY; vec3 a = (gYM * vec4(w + gn * .07, 1.)).xyz; vec2 e = abs(a.xy - .5) * 2.; float k = 1. - smoothstep(.80, .97, max(e.x, e.y)); float s = 1.;
-  if (k < 1.) { vec3 b = (gUM * vec4(w + gn * .5, 1.)).xyz; vec2 f = abs(b.xy - .5) * 2.; float m = 1. - smoothstep(.86, .98, max(f.x, f.y)); s = mix(1., golgeOrnek(gUzak, b, 1.1 / 2048.), m); }
-  if (k > 0.) s = mix(s, golgeOrnek(gYakin, a, 1.3 / 2048.), k);
-  return s;
+  vec3 jx = dFdx(vDunya), jy = dFdy(vDunya), gn = normalize(cross(jx, jy)), w = vDunya + GOLGE_KAY; float jl = max(length(jx), length(jy)); vec3 a = (gYM * vec4(w + gn * .07, 1.)).xyz; vec2 e = abs(a.xy - .5) * 2.; float k = 1. - smoothstep(.80, .97, max(e.x, e.y)); float s = 1.;
+  if (k < 1.) { mat3 U = mat3(gUM) * min(1., 6. / jl); vec3 b = (gUM * vec4(w + gn * .5, 1.)).xyz; vec2 f = abs(b.xy - .5) * 2.; float m = 1. - smoothstep(.86, .98, max(f.x, f.y)); s = mix(1., golgeOrnek(gUzak, b, U * jx, U * jy, 1.1 / 2048.), m); }
+  if (k > 0.) { mat3 N = mat3(gYM) * min(1., 1.5 / jl); s = mix(s, golgeOrnek(gYakin, a, N * jx, N * jy, 1.3 / 2048.), k); }
+  return gGolge = s;
 }
 vec3 gokAl(vec3 d) { // gökyüzü ışıması; ufuk altı zemin rengi
   vec2 u = vec2(atan(d.z, d.x) * .15915494 + .5, 1. - acos(clamp(d.y, 0.004, 1.)) * .63661977);
@@ -294,7 +295,7 @@ C.sektorSil = k => { const s = C.sek.get(k); if (!s) return; for (const m of s.a
 { const t = G.gYuklu.value = new T.DataTexture(new Uint8Array(C.NX * C.NZ * 4), C.NX, C.NZ); t.magFilter = t.minFilter = T.NearestFilter; t.needsUpdate = true; G.gAlan.value.set(C.X0, C.Z0, 1 / C.NX, 1 / C.NZ); }
 function yukluYaz(i, j, v) { const t = G.gYuklu.value; t.image.data[4 * (j * C.NX + i)] = v; t.needsUpdate = true; }
 /* sektör ayrıntısı: uzaktakiler bordürsüz, çizgiler ve parmaklıklar yakında */
-C.ayrinti = (x, z) => { for (const s of C.sek.values()) { const d = Math.max(0, Math.hypot(Math.max(0, Math.abs(x - s.cx) - 256), Math.max(0, Math.abs(z - s.cz) - 256))); s.uz = d; s.zemin.geometry.setDrawRange(0, d < 230 ? s.tam : s.yalin); if (s.parmak) s.parmak.visible = d < 380; } };
+C.ayrinti = (x, z) => { for (const s of C.sek.values()) { const d = Math.max(0, Math.hypot(Math.max(0, Math.abs(x - s.cx) - 256), Math.max(0, Math.abs(z - s.cz) - 256))); s.uz = d; s.zemin.geometry.setDrawRange(0, d < 230 ? s.tam : s.yalin); if (s.parmak) s.parmak.visible = d < 380; if (s.kartY) s.kartY.visible = d < 150; } };
 
 /* ---- ağaçlar: yakında gerçek ağ, uzakta 8 yönlü resim ---- */
 C.model = p => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p.v, 3)); g.setAttribute('normal', new T.BufferAttribute(p.n, 3, true)); if (p.uv) g.setAttribute('uv', new T.BufferAttribute(p.uv, 2)); if (p.c) g.setAttribute('c', new T.BufferAttribute(p.c, 4, true)); g.setIndex(new T.BufferAttribute(p.i, 1)); return g; };
@@ -327,9 +328,10 @@ C.agacKur = (parca, img) => {
     fRenk: `vec4 k = texture2D(tI, vIU); vec2 pd = fwidth(vIU * vec2(${W}., ${HH}.)); float ek = 1. + .35 * max(0., log2(max(pd.x, pd.y))), ka = k.a * ek; ka = clamp((ka - .42) / max(fwidth(ka), .15) + .5, 0., 1.); if (ka < .1) discard; diffuseColor.a = ka;
       vec4 k2 = texture2D(tI2, vIU); vec3 nn = k2.rgb / max(k2.a, .01) * 2. - 1.; kN = normalize(normalize(vSg * nn.x + vec3(0., 1., 0.) * nn.y + vOn * nn.z) + gGunes * .5); vec3 kr = k.rgb / max(k.a, .01); diffuseColor.rgb = kr * kr * mix(vec3(.86, .90, .80), vec3(1.25, 1.14, 1.0), vTon);`,
     fNor: 'normal = normalize((viewMatrix * vec4(kN, 0.)).xyz);',
-    fSon: '{ vec3 vd = normalize(vDunya - cameraPosition); float g = max(dot(vd, gGunes), 0.); outgoingLight += diffuseColor.rgb * gE * .3183 * (g * g * .55 + .06) * golgeAl(); }'
+    fSon: '{ vec3 vd = normalize(vDunya - cameraPosition); float g = max(dot(vd, gGunes), 0.); outgoingLight += diffuseColor.rgb * gE * .3183 * ((g * g * .55 + .06) * gGolge + .2 * (1. - gGolge)); }'
   });
-  DM.kart = new T.ShaderMaterial({ uniforms: { ...u, gMerkez: { value: new T.Vector3(1e9, 0, 0) } }, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, vertexShader: `attribute vec4 inst; uniform vec3 OL[${n}]; uniform vec3 gMerkez; uniform float AY; varying vec2 vIU; const bool isOrtho = true; void main(){ ${kartV} gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.); }`, fragmentShader: 'uniform sampler2D tI; varying vec2 vIU; void main(){ if (textureLod(tI, vIU, 0.).a < .4) discard; gl_FragColor = vec4(1.); }' });
+  const kartGolge = mk => new T.ShaderMaterial({ uniforms: { ...u, gMerkez: mk }, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, vertexShader: `attribute vec4 inst; uniform vec3 OL[${n}]; uniform vec3 gMerkez; uniform float AY; varying vec2 vIU; const bool isOrtho = true; void main(){ ${kartV} gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.); }`, fragmentShader: 'uniform sampler2D tI; varying vec2 vIU; void main(){ if (textureLod(tI, vIU, 0.).a < .4) discard; gl_FragColor = vec4(1.); }' });
+  DM.kart = kartGolge({ value: new T.Vector3(1e9, 0, 0) }); DM.kartY = kartGolge(G.gMerkez); // yakın haritada, gerçek ağ olan ağaçlar atlanır
   C.kartGeo = new T.BufferGeometry(); C.kartGeo.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); C.kartGeo.setIndex([0, 1, 2, 0, 2, 3]);
   // yakın ağaç ağları
   const govV = `${donus} float ca = cos(aci), sa = sin(aci); mat3 dn = mat3(ca, 0., -sa, 0., 1., 0., sa, 0., ca); float gen = mix(.88, 1.16, fract(aci * 3.7));`;
@@ -339,7 +341,7 @@ C.agacKur = (parca, img) => {
     fPar: 'uniform sampler2D tA; varying vec2 vAU; varying vec2 vAo; varying vec3 vWN; varying float vTon;',
     fRenk: 'vec4 k = texture2D(tA, vAU); vec2 pd = fwidth(vAU * 1024.); float ka = k.a * (1. + .3 * max(0., log2(max(pd.x, pd.y)))); ka = clamp((ka - .45) / max(fwidth(ka), .1) + .5, 0., 1.); if (ka < .1) discard; diffuseColor.a = ka; diffuseColor.rgb = k.rgb * vAo.x * mix(vec3(.86, .90, .80), vec3(1.25, 1.14, 1.0), vTon);',
     fNor: 'normal = normalize((viewMatrix * vec4(normalize(vWN) + gGunes * .5 * vAo.y, 0.)).xyz);',
-    fSon: '{ vec3 vd = normalize(vDunya - cameraPosition); float g = max(dot(vd, gGunes), 0.); outgoingLight += diffuseColor.rgb * gE * .3183 * (g * g * .55 + .06) * golgeAl() * vAo.y; }'
+    fSon: '{ vec3 vd = normalize(vDunya - cameraPosition); float g = max(dot(vd, gGunes), 0.); outgoingLight += diffuseColor.rgb * gE * .3183 * ((g * g * .55 + .06) * gGolge + .2 * (1. - gGolge)) * vAo.y; }'
   });
   M.agac.uniforms = {}; const oc = M.agac.onBeforeCompile; M.agac.onBeforeCompile = s => { oc(s); s.vertexShader = 'uniform float gZaman;\n' + s.vertexShader; };
   DM.agac = new T.ShaderMaterial({ uniforms: { tA: { value: tex }, gZaman: G.gZaman }, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3, vertexShader: `attribute vec4 inst; varying vec2 vAU; void main(){ ${govV} vec3 p = dn * (position * vec3(gen, 1., gen)) * ol + inst.xyz; vAU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`, fragmentShader: 'uniform sampler2D tA; varying vec2 vAU; void main(){ if (texture2D(tA, vAU).a < .45) discard; gl_FragColor = vec4(1.); }' });
@@ -349,7 +351,7 @@ C.agacKur = (parca, img) => {
 function agacEkle(s, sonra) {
   if (!s.agac.length || s.kart) return; const q = new T.InstancedBufferGeometry(); q.index = C.kartGeo.index; q.setAttribute('position', C.kartGeo.attributes.position); q.setAttribute('inst', new T.InstancedBufferAttribute(s.agac, 4)); q.instanceCount = s.agac.length / 4; q.boundingSphere = s.kr;
   const yap = mt => { const m = new T.Mesh(q, mt); m.position.set(s.ox, 0, s.oz); m.updateMatrix(); m.matrixAutoUpdate = false; return m; };
-  s.kart = yap(M.kart); s.kart.renderOrder = 3; s.ag.push(s.kart); const d = yap(DM.kart); s.golge.push([C.golgeU, d]); if (sonra) { C.sahne.add(s.kart); C.golgeU.add(d); }
+  s.kart = yap(M.kart); s.kart.renderOrder = 3; s.ag.push(s.kart); const d = yap(DM.kart), dy = s.kartY = yap(DM.kartY); s.golge.push([C.golgeU, d], [C.golge, dy]); if (sonra) { C.sahne.add(s.kart); C.golgeU.add(d); C.golge.add(dy); }
 }
 C.agacYakin = (x, z) => {                // yakındaki ağaçları gerçek ağ listesine topla
   if (!C.yakinAgac) return; const n = C.yakinAgac.map(() => 0), R = C.AY; C.engelAgac = [];

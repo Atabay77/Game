@@ -425,7 +425,7 @@ function agKur(o) {
     a += r.s(); const b = a + r.s(), rk = r.u(), serit = r.u(), w = r.u() / 10, f = r.u(), ad = r.u(), p = [D[2 * a], D[2 * a + 1]]; let q = r.u(), X = Math.round(D[2 * a] * 10), Z = Math.round(D[2 * a + 1] * 10);
     while (q-- > 0) { X += r.s(); Z += r.s(); p.push(X / 10, Z / 10); } p.push(D[2 * b], D[2 * b + 1]);
     let L = 0; const s = [0]; for (let k = 2; k < p.length; k += 2) s.push(L += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]));
-    E.push({ i, a, b, rk, serit, w, tek: !!(f & 1), bag: !!(f & 2), ad: o.ad[ad], p, s, L }); K[a].push(i); K[b].push(i);
+    E.push({ i, a, b, rk, serit, w, tek: !!(f & 1), bag: !!(f & 2), gobek: !!(f & 4), ad: o.ad[ad], p, s, L }); K[a].push(i); K[b].push(i);
   }
   const isik = new Map(); let ke = 0; // kenar*2+uç -> {of: dur çizgisinin uca uzaklığı, faz, k: kavşak}
   for (let q = r.u(); q > 0; q--) { ke += r.u(); const uc = r.u(), of = r.u() / 10, faz = r.u(), k = r.u(); isik.set(ke * 2 + uc, { e: ke, uc, of, faz, k }); }

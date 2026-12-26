@@ -156,7 +156,7 @@ function rotaIzle(dt) {
   if ((sokT -= dt) <= 0) { sokT = .5; const b = YOL.enYakin(ben.x, ben.z, { h: ben.h, r: 40, rk: 1 }); if (b && b.e.ad) { sokak = b.e.ad; adsiz = 0; } else if (++adsiz > 8) sokak = ''; }
   if (!DURAK[durak]) return; if ((rBek -= dt) > 0) return; rBek = .2; if (!R) { rotaKur(); rBek = 2; return; }
   const q = YOL.izle(R, ben.x, ben.z, rs); if (q.d < 24) { rs = Math.max(q.s, rs - 30); rDis = 0; } else if ((rDis += .2) > 1.4) { rotaKur(); return; }
-  const i = R.donus.findIndex(d => d.s1 > rs - 3), d = R.donus[i]; if (d && i !== soylenen && d.s - rs < Math.max(55, Math.abs(ben.v) * 5)) { soylenen = i; soyle(Math.abs(d.a) > 2.5 ? 'don' : d.a > 0 ? 'sag' : 'sol'); }
+  const i = R.donus.findIndex(d => d.s1 > rs - 3), d = R.donus[i]; if (d && i !== soylenen && d.s - rs < Math.max(55, Math.abs(ben.v) * 5) && soyle(Math.abs(d.a) > 2.5 ? 'don' : d.a > 0 ? 'sag' : 'sol')) soylenen = i;
 }
 
 /* ---------- Gösterge ---------- */
@@ -213,7 +213,8 @@ function sesAc() {
   for (const k in SES) INDIR('ses/' + k + '.mp3', 'ham').then(b => new Promise((o, h) => ac.decodeAudioData(b, o, h))).then(b => { ses[k] = b; if (SES[k]) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = .05; s.loopEnd = .05 + SES[k]; g.gain.value = 0; s.connect(g); g.connect(cikis); s.start(0, .05); dongu[k] = { s, g }; } }).catch(() => { });
 }
 function calSes(k, v, hiz) { if (!ac || !ses[k] || ac.state !== 'running') return null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = ses[k]; s.playbackRate.value = hiz || 1; g.gain.value = v; s.connect(g); g.connect(cikis); s.start(); return s; }
-let konusan = null; function soyle(k) { if (konusan && k.length === 3 && konusan.uzun) return; if (konusan) try { konusan.s.stop(); } catch { } const s = calSes(k, 1); konusan = s ? { s, uzun: k.startsWith('yer') } : null; if (s) s.onended = () => { if (konusan && konusan.s === s) konusan = null; }; }
+let konusan = null; function soyle(k) { if (konusan && k.length === 3 && konusan.uzun) return false; // varış konuşması bitince söylenecek
+  if (konusan) try { konusan.s.stop(); } catch { } const s = calSes(k, 1); konusan = s ? { s, uzun: k.startsWith('yer') } : null; if (s) s.onended = () => { if (konusan && konusan.s === s) konusan = null; }; return true; }
 let carpT = 0; function carpma(v) { if (saat - carpT < .25) return; carpT = saat; calSes('carpma', Math.min(1, .15 + v * .05), .9 + Math.random() * .2); }
 const VITES = [0, 9, 17, 26, 36, 47, 60];
 function motorSes(dt) {
@@ -245,11 +246,16 @@ function ciz() {
 OYUN.durum = () => ({ mod, durak, sure, R, rs, oran, sektor: C.sek.size, kuyruk: hazir.length + durum.size, cizim: C.r.info.render.calls, ucgen: C.r.info.render.triangles, isci: !!isci, trafik: YOL.A.length, sokak, fps: OYUN.olcum.fps }); OYUN.koy = koy; OYUN.ilerlet = ilerlet; OYUN.ciz = ciz; OYUN.basla = basla; OYUN.git = i => { durak = i; hedefAyarla(); }; OYUN.pad = pad; OYUN.dondur = v => { kaybol = v; son = performance.now(); };
 
 /* ---------- Girdi ---------- */
-const TUSLAR = /^(Arrow|Space$|Key[WASDR]$)/; function birak() { for (const k in tus) tus[k] = false; for (const k in pad) pad[k] = false; document.querySelectorAll('#pads .on').forEach(b => b.classList.remove('on')); }
+const TUSLAR = /^(Arrow|Space$|Key[WASDR]$)/; const parmak = new Map(); function birak() { for (const k in tus) tus[k] = false; for (const k in pad) pad[k] = false; parmak.clear(); document.querySelectorAll('#pads .on').forEach(b => b.classList.remove('on')); }
 function girdi() {
   addEventListener('keydown', e => { if (mod !== 'oyun' || !TUSLAR.test(e.code)) return; if (e.code === 'KeyR' && !e.repeat) yolaKoy(); tus[e.code] = true; e.preventDefault(); }); addEventListener('keyup', e => { tus[e.code] = false; });
   addEventListener('blur', birak); addEventListener('resize', boyut); addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('visibilitychange', () => { if (ac) { if (document.hidden) ac.suspend(); else if (mod !== 'menu') ac.resume(); } if (document.hidden) birak(); });
-  for (const id of 'LRBG') { const b = $(id), v = a => () => { pad[id] = a; b.classList.toggle('on', a); }; b.addEventListener('pointerdown', v(true)); for (const e of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(e, v(false)); }
+  // basılı parmak komşu düğmeye kayabilir: ◀ ▶ arasında ve fren–gaz arasında
+  for (const [a, b] of ['LR', 'BG']) {
+    const yaz = () => { for (const k of [a, b]) $(k).classList.toggle('on', pad[k] = [...parmak.values()].includes(k)); };
+    const sec = e => { if (e.type === 'pointermove' && !parmak.has(e.pointerId)) return; parmak.set(e.pointerId, e.clientX > ($(a).getBoundingClientRect().right + $(b).getBoundingClientRect().left) / 2 ? b : a); yaz(); };
+    for (const k of [a, b]) { $(k).addEventListener('pointerdown', sec); $(k).addEventListener('pointermove', sec); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $(k).addEventListener(t, e => { parmak.delete(e.pointerId); yaz(); }); }
+  }
   const k = al(HAT), dv = k && k.durak > 0 && k.durak < DURAK.length ? k : null; $('devam').hidden = !dv; if (dv) $('devam').textContent = `Devam et: ${DURAK[dv.durak].ad} (${dv.durak + 1}/${DURAK.length})`; $('devam').onclick = () => surdur(dv);
   $('play').onclick = $('replay').onclick = $('again').onclick = () => basla(true); $('free').onclick = () => { bitti = true; basla(false); }; $('yol').onclick = e => { yolaKoy(); e.currentTarget.blur(); };
   $('mute').onclick = e => { sessiz = !sessiz; if (cikis) cikis.gain.value = sessiz ? 0 : 1; const b = e.currentTarget; b.textContent = sessiz ? 'Sesi aç' : 'Sesi kapat'; b.setAttribute('aria-pressed', sessiz); b.blur(); };
