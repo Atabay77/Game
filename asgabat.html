@@ -4,47 +4,53 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aşgabat Sürüşü</title>
-<meta name="claude:search" content="Aşgabat'ta geçen, tarayıcıda oynanan 3D araba sürme oyunu. Oyuncu beyaz bir sedanla mermer binalar arasında, trafikte sürer ve sırayla sekiz simge yapıya ulaşıp turu en kısa sürede bitirmeye çalışır. Akşamüstü ışığı, Köpetdağ manzarası, mini harita, klavye ve dokunmatik kontrol. Driving game, city driving simulator, Ashgabat, Turkmenistan.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Sofia+Sans:wght@400;600;700&display=swap">
+<meta name="claude:search" content="Aşgabat'ın gerçek sokak haritasında geçen, tarayıcıda oynanan 3D araba sürme oyunu. Oyuncu beyaz bir sedanla trafikte sürer ve sırayla sekiz simge yapıya ulaşıp turu en kısa sürede bitirmeye çalışır. Gerçek Köpetdağ arazisi, trafik ışıkları, Türkçe sesli yol tarifi, mini harita, klavye ve dokunmatik kontrol. Driving game, city driving simulator, Ashgabat, Turkmenistan.">
 <style>
-:root{color-scheme:light;--green:#00713a;--deep:#004d29;--red:#9c1c26;--gold:#f3c64b;--ink:#17231c;--marble:#fbfaf5}
+:root{color-scheme:light;--green:#00713a;--deep:#004d29;--red:#9c1c26;--gold:#f3c64b;--ink:#17231c;--marble:#fbfaf5;--dar:"Sofia Sans Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;overflow:hidden;background:#a9c6dc;color:var(--ink);font:17px/1.5 "Sofia Sans",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{margin:0;overflow:hidden;background:#a9c6dc;color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 [hidden]{display:none!important}
-h1,h2,.num{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.02;margin:0}
+h1,h2,.num{font-family:var(--dar);font-weight:800;line-height:1.02;margin:0}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
-button{font:700 17px/1 "Sofia Sans",system-ui,sans-serif;border:0;cursor:pointer;min-height:48px;touch-action:none}
+button{font:700 17px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border:0;cursor:pointer;min-height:48px;touch-action:none}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
 /* Panel: Türkmen bayrağı gibi yeşil alan, solda halı şeridi */
 .panel{position:fixed;inset:0 auto 0 0;width:min(460px,100%);background:var(--green);color:#fff;display:flex}
 .carpet{flex:none;width:84px;background:var(--red);overflow:hidden}
 .carpet svg{width:100%;height:100%;display:block}
-.panel>div:last-child{flex:1;padding:28px clamp(18px,5vw,34px);display:flex;flex-direction:column;justify-content:center;gap:18px;overflow-y:auto;touch-action:pan-y}
-.panel h1,.panel h2{font-size:clamp(40px,11vw,60px)}
+.panel>div:last-child{flex:1;padding:28px clamp(18px,5vw,34px);display:flex;flex-direction:column;gap:18px;overflow-y:auto;touch-action:pan-y}
+.panel>div:last-child::before,.panel>div:last-child::after{content:"";margin:auto}
+.panel h1,.panel h2{font-size:clamp(38px,10vw,58px)}
 .panel p{margin:0;max-width:34ch}
 .go{background:var(--gold);color:#2b2000;padding:0 28px;font-size:20px;min-height:56px;align-self:flex-start;border-radius:6px}
-.ghost{background:var(--deep);color:#fff;padding:0 22px;align-self:flex-start;border-radius:6px}
+.ghost{background:var(--deep);color:#fff;padding:6px 22px;align-self:flex-start;border-radius:6px;text-align:left}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:16px}
 dt{font-weight:700}dd{margin:0}
 .times{display:flex;gap:28px}.times .num{font-size:46px;display:block}
-small{font-size:14px;opacity:.85}
+small{font-size:14px;opacity:.9}
+details{font-size:13px;line-height:1.45}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline}
+details p{max-width:44ch}
+#yuk b{display:block;font-size:17px}#yuk span{font-size:15px}
+#cubuk{height:12px;border-radius:6px;background:var(--deep);overflow:hidden;margin:6px 0 4px;max-width:320px}
+#cubuk i{display:block;height:100%;width:0;background:var(--gold)}
 
 #target{position:fixed;width:max-content;left:50%;top:14px;transform:translateX(-50%);background:var(--green);color:#fff;border:2px solid #fff;outline:3px solid var(--green);border-radius:7px;padding:8px 16px 8px 10px;display:flex;align-items:center;gap:12px;max-width:min(400px,calc(100% - 28px))}
-#target svg{width:38px;height:38px;flex:none}
-#target b{display:block;font:800 23px/1.05 "Sofia Sans Condensed","Arial Narrow",sans-serif}
-#target span{font-size:14px}
-#toast{position:fixed;left:50%;top:104px;transform:translateX(-50%);width:min(430px,calc(100% - 28px));background:var(--marble);border-radius:7px;padding:12px 18px;text-align:center}
+#target svg{width:42px;height:42px;flex:none}
+#target b{display:block;font:800 22px/1.08 var(--dar)}
+#target span{font-size:14px;line-height:1.3;display:block}
+#toast{position:fixed;left:50%;top:112px;transform:translateX(-50%);width:min(430px,calc(100% - 28px));background:var(--marble);border-radius:7px;padding:12px 18px;text-align:center}
 #toast b{color:var(--red);display:block;font-size:18px}
 #dash{position:fixed;right:18px;bottom:16px;text-align:right;color:#fff;text-shadow:0 1px 5px #0009,0 0 2px #0008}
 #speed{font-size:78px;font-variant-numeric:tabular-nums}
 #dash small{opacity:1;font-weight:600;font-size:15px}
-#street{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1a4f9c;color:#fff;border-radius:5px;padding:7px 14px;font:700 19px/1.1 "Sofia Sans Condensed","Arial Narrow",sans-serif;white-space:nowrap}
-#mapbox{position:fixed;left:16px;bottom:16px;width:190px;background:var(--marble);border-radius:7px;padding:5px}
+#street{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1a4f9c;color:#fff;border-radius:5px;padding:7px 14px;font:700 19px/1.1 var(--dar);max-width:calc(100% - 28px)}
+#mapbox{position:fixed;left:16px;bottom:16px;width:200px;background:var(--marble);border-radius:7px;padding:5px}
 #map{display:block;width:100%;aspect-ratio:5/4}
 #top{position:fixed;right:14px;top:14px;display:flex;gap:8px}
-#top button{background:var(--marble);color:var(--ink);padding:0 14px;border-radius:7px;font-size:15px}
+#top button{background:var(--marble);color:var(--ink);padding:0 13px;border-radius:7px;font-size:15px}
+#top button.vur{background:var(--gold)}
 #clock{position:fixed;left:16px;top:14px;color:#fff;font-size:34px;font-variant-numeric:tabular-nums;text-shadow:0 1px 5px #0009}
 #pads{display:none}
 #pads button{position:fixed;width:76px;height:76px;border-radius:50%;background:#ffffffc9;color:var(--ink);display:grid;place-items:center;padding:0}
@@ -53,29 +59,51 @@ small{font-size:14px;opacity:.85}
 @media(pointer:coarse){
  #pads{display:block}.keys{display:none}
  #L{left:14px;bottom:22px}#R{left:102px;bottom:22px}#B{right:104px;bottom:22px}#G{right:14px;bottom:22px;width:84px!important;height:84px!important}
- #mapbox{width:124px;bottom:auto;top:66px;left:14px}
- #dash{bottom:118px}#speed{font-size:56px}#street{bottom:122px;left:14px;transform:none;font-size:16px}
+ #mapbox{width:150px;bottom:auto;top:66px;left:14px}
+ #dash{bottom:118px}#speed{font-size:56px}#street{bottom:112px;left:14px;transform:none;font-size:16px;max-width:calc(100% - 150px)}
 }
-@media(max-width:760px){#target{top:70px}#toast{top:158px}#mapbox{width:120px}}
-@media(max-width:760px) and (pointer:coarse){#mapbox{top:182px}#toast{top:auto;bottom:210px}}
-@media(max-width:760px) and (pointer:fine){#street{bottom:148px;left:16px;transform:none}}
-@media(max-width:600px) and (orientation:portrait){.panel{inset:40% 0 0;border-radius:14px 14px 0 0;overflow:hidden}.carpet{width:54px}.carpet svg{width:84px;height:160%;transform:scale(.643);transform-origin:0 0}}
-@media(max-height:480px){.panel>div:last-child{justify-content:flex-start;gap:12px;padding-block:16px}.panel h1,.panel h2{font-size:38px}}
+@media(max-width:1140px){#target{left:128px;transform:none;max-width:min(400px,calc(100% - 450px))}}
+@media(max-width:860px){#target{left:50%;transform:translateX(-50%);max-width:min(400px,calc(100% - 28px));top:72px}#toast{top:170px}}
+@media(max-width:860px) and (pointer:coarse){#mapbox{top:192px;width:132px}#toast{top:192px;left:156px;right:14px;width:auto;transform:none;padding:9px 12px;font-size:15px;line-height:1.35}#toast b{font-size:16px}}
+@media(max-width:860px) and (pointer:fine){#street{bottom:196px;left:16px;transform:none}}
+@media(max-width:400px){#clock{font-size:28px;top:20px}#top{gap:6px}#top button{padding:0 9px;font-size:14px}}
+@media(max-height:480px) and (min-width:600px){#target{top:12px;left:164px;transform:none;max-width:calc(100% - 484px)}#mapbox{top:62px;width:138px}#toast{top:72px;left:auto;right:14px;transform:none;width:290px;padding:7px 12px;font-size:15px;line-height:1.35}}
+@media(max-width:600px) and (orientation:portrait){.panel{inset:auto 0 0;max-height:62%;width:100%;border-radius:14px 14px 0 0;overflow:hidden}.carpet{width:54px}.carpet svg{width:84px;height:160%;transform:scale(.643);transform-origin:0 0}.panel>div:last-child{padding-block:18px;gap:13px}}
+@media(max-height:480px){.panel>div:last-child{gap:12px;padding-block:16px}.panel h1,.panel h2{font-size:38px}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="3D sürüş sahnesi"></canvas>
 
+<section class="panel" id="start">
+  <div class="carpet"></div>
+  <div>
+    <h1>Aşgabat Sürüşü</h1>
+    <p>Aşgabat’ın gerçek sokaklarında, trafiğin içinde sür. Sekiz simge yapıya sırayla ulaş; yeşil tabela ve ses yolu tarif eder.</p>
+    <dl class="keys">
+      <dt>W / ↑</dt><dd>Gaz</dd><dt>S / ↓</dt><dd>Fren, geri vites</dd>
+      <dt>A D / ← →</dt><dd>Direksiyon</dd><dt>Boşluk</dt><dd>El freni</dd><dt>R</dt><dd>Yola dön</dd>
+    </dl>
+    <div id="yuk" role="status"><b id="ybas">Şehir iniyor…</b><div id="cubuk"><i></i></div><span id="yalt"></span></div>
+    <button class="go" id="tekrar" hidden>Tekrar dene</button>
+    <button class="go" id="play" hidden>Direksiyona geç</button>
+    <button class="ghost" id="devam" hidden></button>
+    <details><summary>Harita, model ve ses kaynakları</summary>
+      <p>Harita verisi © OpenStreetMap katkıcıları (ODbL). Uydu görüntüsü: Sentinel-2 cloudless 2016, EOX IT Services (CC BY 4.0; değiştirilmiş Copernicus Sentinel verisi içerir). Yükselti: Mapzen Terrain Tiles. Arabalar: “Generic Electric sedan vector”, Antonis_zks; “Generic sedan 2010” ve “Generic SUV”, DanielZhabotinsky. Ağaçlar: “Trees Low Poly”, Igor_K. (modeller CC BY 4.0, uyarlandı). Dokular: Poly Haven ve ambientCG (CC0). Sesler: ElevenLabs. Çizim: three.js (MIT). Köprülü kavşaklar düzayak, bazı bina yükseklikleri tahminîdir.</p>
+    </details>
+  </div>
+</section>
+
 <div id="hud" hidden>
   <div id="clock" class="num">0:00</div>
   <div id="target">
-    <svg viewBox="0 0 40 40" aria-hidden="true"><path id="arrow" d="M20 3 34 34 20 26 6 34Z" fill="#f3c64b"/></svg>
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path id="arrow" d="" fill="#fff"/></svg>
     <div><b id="tname"></b><span id="tdist"></span></div>
   </div>
   <div id="toast" hidden role="status"><b></b><span></span></div>
-  <div id="top"><button id="mute" aria-pressed="false">Sesi kapat</button><button id="again">Baştan</button></div>
-  <div id="mapbox"><canvas id="map" width="380" height="304" aria-label="Mini harita"></canvas></div>
-  <div id="street"></div>
+  <div id="top"><button id="yol">Yola dön</button><button id="mute" aria-pressed="false">Sesi kapat</button><button id="again">Baştan</button></div>
+  <div id="mapbox"><canvas id="map" width="400" height="320" aria-label="Mini harita"></canvas></div>
+  <div id="street" hidden></div>
   <div id="dash"><div id="speed" class="num">0</div><small>km/sa</small></div>
   <div id="pads">
     <button id="L" aria-label="Sola"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z" fill="currentColor"/></svg></button>
@@ -83,20 +111,6 @@ small{font-size:14px;opacity:.85}
     <button id="B">Fren</button><button id="G">Gaz</button>
   </div>
 </div>
-
-<section class="panel" id="start">
-  <div class="carpet"></div>
-  <div>
-    <h1>Aşgabat Sürüşü</h1>
-    <p>Direksiyona geç, beyaz mermer şehrin sekiz simge yapısına sırayla ulaş. Altın ok ve ışık sütunu yolu gösterir.</p>
-    <dl class="keys">
-      <dt>W / ↑</dt><dd>Gaz</dd><dt>S / ↓</dt><dd>Fren, geri vites</dd>
-      <dt>A D / ← →</dt><dd>Direksiyon</dd><dt>Boşluk</dt><dd>El freni</dd>
-    </dl>
-    <button class="go" id="play" disabled>Şehir kuruluyor…</button>
-    <small id="note">Harita temsilîdir: yapılar ve cadde adları gerçek, yerleşim ve mesafeler oyun için sadeleştirildi.</small>
-  </div>
-</section>
 
 <section class="panel" id="end" hidden>
   <div class="carpet"></div>
@@ -109,407 +123,58 @@ small{font-size:14px;opacity:.85}
   </div>
 </section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+/* Yükleyici: her şey oyunun kendi klasöründen iner; kopan bağlantıda yeniden dener. */
+(function () {
 'use strict';
-const $=id=>document.getElementById(id);
-if(!window.THREE)$('play').textContent='3D kütüphanesi yüklenemedi';
-
+var $ = function (i) { return document.getElementById(i); }, KOK = 'asgabat/';
 /* Halı şeridi: göl motifi */
-document.querySelectorAll('.carpet').forEach((e,k)=>e.innerHTML=`<svg aria-hidden="true"><defs><pattern id="gol${k}" width="84" height="104" patternUnits="userSpaceOnUse">
-<path d="M4 0V104M80 0V104" stroke="#f4e9d3" stroke-width="2"/><path d="M9 0V104M75 0V104" stroke="#17231c" stroke-width="4" stroke-dasharray="6 5"/>
-<path d="M30 14H54L70 34V70L54 90H30L14 70V34Z" fill="#17231c" stroke="#f4e9d3" stroke-width="2.5"/><path d="M34 24H50L60 38V66L50 80H34L24 66V38Z" fill="#c8562f"/>
-<path d="M42 28 56 52 42 76 28 52Z" fill="#f4e9d3"/><path d="M42 38 50 52 42 66 34 52Z" fill="#9c1c26"/><path d="M14 52H28M56 52H70M42 14V28M42 76V90" stroke="#f3c64b" stroke-width="3"/>
-<path d="M42 97 47 102 42 107 37 102ZM42 -7 47 -2 42 3 37 -2Z" fill="#f3c64b"/></pattern></defs><rect width="100%" height="100%" fill="url(#gol${k})"/></svg>`);
+document.querySelectorAll('.carpet').forEach(function (e, k) { e.innerHTML = '<svg aria-hidden="true"><defs><pattern id="gol' + k + '" width="84" height="104" patternUnits="userSpaceOnUse">' +
+  '<path d="M4 0V104M80 0V104" stroke="#f4e9d3" stroke-width="2"/><path d="M9 0V104M75 0V104" stroke="#17231c" stroke-width="4" stroke-dasharray="6 5"/>' +
+  '<path d="M30 14H54L70 34V70L54 90H30L14 70V34Z" fill="#17231c" stroke="#f4e9d3" stroke-width="2.5"/><path d="M34 24H50L60 38V66L50 80H34L24 66V38Z" fill="#c8562f"/>' +
+  '<path d="M42 28 56 52 42 76 28 52Z" fill="#f4e9d3"/><path d="M42 38 50 52 42 66 34 52Z" fill="#9c1c26"/><path d="M14 52H28M56 52H70M42 14V28M42 76V90" stroke="#f3c64b" stroke-width="3"/>' +
+  '<path d="M42 97 47 102 42 107 37 102ZM42 -7 47 -2 42 3 37 -2Z" fill="#f3c64b"/></pattern></defs><rect width="100%" height="100%" fill="url(#gol' + k + ')"/></svg>'; });
 
-/* ---------- Şehir planı ---------- */
-const PITCH=240, HALF=11, XS=[-600,-360,-120,120,360,600], ZS=[-480,-240,0,240,480]; // -z kuzey, +z güney (Köpetdağ)
-const NS=['Andalyp köçesi','Köpetdag şaýoly','Bitarap Türkmenistan şaýoly','Garaşsyzlyk şaýoly','Atatürk köçesi','Çandybil şaýoly'];
-const EW=['Görogly köçesi','Magtymguly şaýoly','Azady köçesi','Oguzhan köçesi','Arçabil şaýoly'];
-const mid=(i,j)=>[XS[i]+PITCH/2, ZS[j]+PITCH/2];
-// tx,tz: yapının önündeki hedef noktası (blok merkezine göre)
-const STOPS=[
- {n:'Bitaraplyk binasy',f:'Tarafsızlık Anıtı: üç ayak üzerinde 95 metre.',b:[2,3],t:[0,-120],make:arch},
- {n:'Garaşsyzlyk binasy',f:'Bağımsızlık Anıtı: 118 metrelik sütun.',b:[3,2],t:[0,120],make:independence},
- {n:'Baş baýdak',f:'133 metrelik bayrak direği, 2008’de dünyanın en yükseğiydi.',b:[4,3],t:[-120,0],make:flagpole},
- {n:'Älem merkezi',f:'Dev bir yıldızın içinde kapalı dönme dolap.',b:[1,3],t:[0,-120],make:alem},
- {n:'Bagt köşgi',f:'Nikâh sarayı: sekiz köşeli yıldız katlar, tepede küre.',b:[0,3],t:[120,0],make:wedding},
- {n:'Konstitusiýa binasy',f:'Anayasa Anıtı: 185 metre.',b:[0,2],t:[120,0],make:constitution},
- {n:'Olimpiýa stadiony',f:'45.000 kişilik; çatısında dev bir Ahal-Teke başı var.',b:[1,1],t:[0,-120],make:stadium},
- {n:'Ärtogrul Gazy metjidi',f:'Ertuğrul Gazi Camii: dört minareli, 1998’de açıldı.',b:[3,0],t:[0,120],make:mosque},
-];
-
-/* ---------- Sahne ---------- */
-const T=THREE, col=h=>new T.Color(h).convertSRGBToLinear();
-let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647, rr=(a,b)=>a+rnd()*(b-a);
-const touch=matchMedia('(pointer:coarse)').matches, calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const gl=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
-let ratio=Math.min(devicePixelRatio||1,touch?1.5:2);
-gl.outputEncoding=T.sRGBEncoding; gl.toneMapping=T.ACESFilmicToneMapping; gl.toneMappingExposure=.84;
-gl.shadowMap.enabled=true; gl.shadowMap.type=T.PCFSoftShadowMap;
-const scene=new T.Scene(), cam=new T.PerspectiveCamera(60,1,.5,4200);
-scene.fog=new T.Fog(col('#d9cdbd'),350,3300);
-const SUN=new T.Vector3(-.8,.62,-.32).normalize();
-const sun=new T.DirectionalLight(col('#ffdcae'),2.6); sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0004; sun.shadow.normalBias=.06;
-Object.assign(sun.shadow.camera,{left:-95,right:95,top:95,bottom:-95,near:1,far:500});
-scene.add(sun,sun.target,new T.HemisphereLight(col('#dfe3ea'),col('#c9b08c'),.85));
-const sky=new T.Mesh(new T.SphereGeometry(3800,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{s:{value:SUN}},
- vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`uniform vec3 s;varying vec3 d;void main(){vec3 n=normalize(d);float h=max(n.y,0.);
- vec3 c=mix(vec3(.80,.63,.47),vec3(.40,.60,.80),smoothstep(0.,.22,h));c=mix(c,vec3(.07,.22,.52),smoothstep(.12,.9,h));
- float k=max(dot(n,s),0.);c+=vec3(1.,.72,.4)*(pow(k,6.)*.28+pow(k,60.)*.5+smoothstep(.9993,.9997,k)*6.);
- if(n.y<0.)c=mix(c,vec3(.42,.36,.29),min(-n.y*6.,1.));gl_FragColor=vec4(c,1.);
- #include <tonemapping_fragment>
- #include <encodings_fragment>
- }`}));
-{ const s=new T.Scene(); s.add(sky); scene.environment=new T.PMREMGenerator(gl).fromScene(s,0,1,5000).texture; }
-scene.add(sky);
-
-/* ---------- Dokular ve malzemeler ---------- */
-function tex(w,h,draw,rep=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
- const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;return t}
-const speck=(g,w,h,n,a)=>{for(let i=0;i<n;i++){g.fillStyle=`rgba(${rnd()<.5?'0,0,0':'255,255,255'},${rnd()*a})`;g.fillRect(rnd()*w,rnd()*h,2,2)}};
-const facade=(arched,glass)=>tex(512,512,(g,w,h)=>{g.fillStyle='#f3efe6';g.fillRect(0,0,w,h);speck(g,w,h,3000,.03);
- for(let y=0;y<4;y++)for(let x=0;x<4;x++){const X=x*128,Y=y*128;
-  g.fillStyle='#d9d3c5';g.fillRect(X,Y+118,128,5);g.fillStyle='#fffdf7';g.fillRect(X,Y+112,128,6);g.fillRect(X-5,Y,10,128);g.fillStyle='#ddd7ca';g.fillRect(X+5,Y,3,128);
-  g.beginPath();if(arched){g.moveTo(X+34,Y+104);g.lineTo(X+34,Y+46);g.arc(X+64,Y+46,30,Math.PI,0);g.lineTo(X+94,Y+104)}else g.rect(X+26,Y+22,76,82);g.closePath();
-  g.lineWidth=9;g.strokeStyle='#cfc7b6';g.stroke();const q=g.createLinearGradient(0,Y+16,0,Y+104);q.addColorStop(0,glass[0]);q.addColorStop(1,glass[1]);g.fillStyle=q;g.fill();
-  if(rnd()<.3){g.fillStyle='#fff3cf55';g.fill()}
-  g.fillStyle='#f6f2ea';g.fillRect(X+62,Y+18,4,86);g.fillRect(X+30,Y+62,68,3);}});
-const std=(o)=>new T.MeshStandardMaterial({roughness:.6,metalness:0,envMapIntensity:.75,...o});
-const M={
- marble:std({color:col('#f4f0e6'),roughness:.42}), shade:std({color:col('#d8d1c1')}),
- gold:std({color:col('#eeb23a'),metalness:1,roughness:.27,envMapIntensity:1.5}),
- glass:std({color:col('#2b5674'),metalness:.75,roughness:.12,envMapIntensity:1.3}),
- fa:std({map:facade(true,['#5f8aa8','#27455c'])}), fb:std({map:facade(false,['#7aa7b8','#2c5560'])}),
- pave:std({roughness:.85,map:tex(256,256,(g,w,h)=>{g.fillStyle='#cfc6b5';g.fillRect(0,0,w,h);speck(g,w,h,2500,.05);g.strokeStyle='#b3a995';g.lineWidth=2;for(let i=0;i<=4;i++){g.strokeRect(i*64,-2,64,300);g.strokeRect(-2,i*64,300,64)}})}),
- lawn:std({roughness:1,map:tex(256,256,(g,w,h)=>{g.fillStyle='#5f7d3a';g.fillRect(0,0,w,h);speck(g,w,h,9000,.1)})}),
- asphalt:std({color:col('#393e47'),roughness:.92}),
- road:std({roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,map:tex(512,512,(g,w,h)=>{g.fillStyle='#393e47';g.fillRect(0,0,w,h);speck(g,w,h,14000,.06);const m=w/22;g.fillStyle='#eceae2';
-   g.fillRect((11-.35)*m,0,.2*m,h);g.fillRect((11+.15)*m,0,.2*m,h);for(const x of [.5,21.35])g.fillRect(x*m,0,.18*m,h);for(const x of [5.4,16.4])g.fillRect(x*m,0,.18*m,h*.45);})}),
- zebra:std({transparent:true,roughness:.9,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,map:tex(512,64,(g,w,h)=>{g.fillStyle='#eceae2';for(let i=0;i<16;i++)g.fillRect(i*32+8,0,17,h)},false)}),
- water:std({color:col('#3f93ad'),metalness:.6,roughness:.08,envMapIntensity:1.3}),
- jet:std({color:col('#ffffff'),transparent:true,opacity:.38,depthWrite:false}),
- dark:std({color:col('#23282b')}), dome:std({color:col('#8fb0bd'),metalness:.5,roughness:.3}),
+/* Açılışta inen dosyalar (KB); çubuk buna göre dolar */
+var BOY = { 'three.js': 529, 'kutuphane.js': 11, 'sehir.js': 33, 'cizim.js': 41, 'esya.js': 31, 'yol.js': 19, 'oyun.js': 36, 'veri/arazi.json': 41, 'veri/gok.json': 2, 'veri/yol.json': 178, 'veri/agac.json': 131, 'veri/araba_ana.json': 365, 'veri/araba_sedan.json': 138, 'veri/araba_suv.json': 147, 'veri/s_garassyzlyk.json': 106, 'doku/zemin_r.webp': 367, 'doku/zemin_n.webp': 184, 'doku/gok.webp': 30, 'doku/agac.webp': 271, 'doku/cephe_r0.webp': 111, 'doku/cephe_r1.webp': 69, 'doku/cephe_r2.webp': 69, 'doku/cephe_n0.webp': 106, 'doku/cephe_n1.webp': 46, 'doku/cephe_n2.webp': 33, 'veri/b_7_6.json': 63, 'veri/b_7_7.json': 37 };
+var inen = {}, bitti = false, hata = false;
+function cizgi() { var t = 0, n = 0, k; for (k in BOY) { t += BOY[k]; n += Math.min(BOY[k], (inen[k] || 0) / 1024); } if (bitti || hata) return; $('cubuk').firstChild.style.width = Math.round(100 * n / t) + '%'; $('yalt').textContent = n > t - 2 ? 'Son hazırlıklar…' : (n / 1024).toFixed(1).replace('.', ',') + ' / ' + (t / 1024).toFixed(1).replace('.', ',') + ' MB'; if (n > t - 2) $('ybas').textContent = 'Şehir kuruluyor…'; }
+window.HATA_GOSTER = function (b, a) { hata = true; $('hud').hidden = $('end').hidden = $('play').hidden = $('devam').hidden = $('cubuk').hidden = true; $('start').hidden = $('yuk').hidden = $('tekrar').hidden = false; $('ybas').textContent = b; $('yalt').textContent = a; };
+$('tekrar').onclick = function () { location.reload(); };
+var bekle = function (t) { return new Promise(function (o) { setTimeout(o, t); }); };
+/* Dosyayı indir: 5 deneme, her seferinde biraz daha bekleyerek; 25 sn veri gelmezse kes */
+window.INDIR = async function (yol, tur) {
+  for (var d = 0; ; d++) {
+    var kes = new AbortController(), say, kur = function () { clearTimeout(say); say = setTimeout(function () { kes.abort(); }, 25000); };
+    try {
+      kur(); var y = await fetch(KOK + yol + (d ? '?d=' + d : ''), { signal: kes.signal }); if (!y.ok) throw Error(y.status + ' ' + yol);
+      var ham; if (y.body && y.body.getReader) { var o = y.body.getReader(), P = [], n = 0, p; while (!(p = await o.read()).done) { kur(); P.push(p.value); n += p.value.length; if (yol in BOY) { inen[yol] = n; cizgi(); } } ham = new Uint8Array(n); n = 0; P.forEach(function (q) { ham.set(q, n); n += q.length; }); } else ham = new Uint8Array(await y.arrayBuffer());
+      clearTimeout(say); inen[yol] = 1e12; cizgi(); if (tur === 'json') return JSON.parse(new TextDecoder().decode(ham)); if (tur === 'blob') return new Blob([ham], { type: 'image/webp' }); return ham.buffer;
+    } catch (h) { clearTimeout(say); if (d >= 4) throw h; if (yol in BOY && d) $('yalt').textContent = 'Bağlantı yavaş, yeniden deneniyor…'; await bekle(700 * (1 << d)); }
+  }
 };
-
-/* ---------- Durağan geometriyi malzeme başına tek ağda topla ---------- */
-const bins={}, O=new T.Object3D();
-function put(m,g,x,y,z,ry=0,sx=1,sy=sx,sz=sx,rx=0,rz=0){
- O.position.set(x,y,z);O.rotation.set(rx,ry,rz,'YXZ');O.scale.set(sx,sy,sz);O.updateMatrix();
- const q=(g.index?g.toNonIndexed():g.clone()).applyMatrix4(O.matrix),b=bins[m]||(bins[m]=[]);b.push(q)}
-function flush(){for(const m in bins){const L=bins[m],g=new T.BufferGeometry();
-  for(const [k,s] of [['position',3],['normal',3],['uv',2]]){let n=0;for(const q of L)n+=q.attributes[k].array.length;const a=new Float32Array(n);n=0;for(const q of L){a.set(q.attributes[k].array,n);n+=q.attributes[k].array.length}g.setAttribute(k,new T.BufferAttribute(a,s))}
-  const o=new T.Mesh(g,M[m]);o.castShadow=!/road|zebra|asphalt|lawn|pave|jet|water/.test(m);o.receiveShadow=m!=='jet';scene.add(o)}}
-const TILE={fa:[16,14.4],fb:[16,14.4],pave:[8,8],lawn:[12,12]};
-function box(m,x,y,z,w,h,d,ry=0){ // y: taban
- const g=new T.BoxGeometry(w,h,d),t=TILE[m];if(t){const u=g.attributes.uv,S=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let i=0;i<24;i++){const s=S[i>>2];u.setXY(i,u.getX(i)*s[0]/t[0],u.getY(i)*s[1]/t[1])}}
- put(m,g,x,y+h/2,z,ry)}
-const cyl=(m,x,y,z,r0,r1,h,n=24,ry=0)=>put(m,new T.CylinderGeometry(r1,r0,h,n),x,y+h/2,z,ry);
-const dome=(m,x,y,z,r,sy=1)=>put(m,new T.SphereGeometry(r,28,12,0,7,0,Math.PI/2),x,y,z,0,1,sy,1);
-const ball=(m,x,y,z,r)=>put(m,new T.SphereGeometry(r,20,14),x,y,z);
-function beam(m,a,b,r0,r1,n=4){const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),L=d.length();const g=new T.CylinderGeometry(r1,r0,L,n);if(n===4)g.rotateY(Math.PI/4);
- g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())));put(m,g,(A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2)}
-function starShape(r,q=.765,n=8,rot=Math.PI/8){const s=new T.Shape();for(let i=0;i<n*2;i++){const a=rot+i*Math.PI/n,k=i%2?r*q:r;s[i?'lineTo':'moveTo'](Math.cos(a)*k,Math.sin(a)*k)}s.closePath();return s}
-const ext=(s,d,b=0)=>new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:2,curveSegments:32});
-const starPrism=(m,x,y,z,r,h)=>{const g=ext(starShape(r),h);g.rotateX(-Math.PI/2);put(m,g,x,y,z)};
-function crescent(){const s=new T.Shape(),a=.81,b=1.134;s.absarc(0,0,1,a,2*Math.PI-a,false);s.absarc(.35,0,.8,-b,b,true);return s}
-
-/* ---------- Çarpışma ---------- */
-const grid=new Map(), key=(a,b)=>a*1000+b, CELL=40;
-function solid(o){const x0=o.r?o.x-o.r:o.x-o.w,x1=o.r?o.x+o.r:o.x+o.w,z0=o.r?o.z-o.r:o.z-o.d,z1=o.r?o.z+o.r:o.z+o.d;
- for(let i=Math.floor((x0-2)/CELL);i<=Math.floor((x1+2)/CELL);i++)for(let j=Math.floor((z0-2)/CELL);j<=Math.floor((z1+2)/CELL);j++){const k=key(i,j);grid.has(k)?grid.get(k).push(o):grid.set(k,[o])}}
-const circle=(x,z,r,h=99)=>solid({x,z,r,h}), rect=(x,z,w,d,h=99)=>solid({x,z,w:w/2,d:d/2,h});
-const near=(x,z)=>grid.get(key(Math.floor(x/CELL),Math.floor(z/CELL)))||[];
-function hit(o,x,z,R){ // [nx,nz,derinlik] ya da null
- if(o.r){const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz)||.001,p=o.r+R-d;return p>0?[dx/d,dz/d,p]:null}
- const dx=x-o.x,dz=z-o.z,qx=Math.max(-o.w,Math.min(o.w,dx)),qz=Math.max(-o.d,Math.min(o.d,dz)),ex=dx-qx,ez=dz-qz,d=Math.hypot(ex,ez);
- if(d>0)return d<R?[ex/d,ez/d,R-d]:null;
- const px=o.w-Math.abs(dx),pz=o.d-Math.abs(dz);return px<pz?[Math.sign(dx)||1,0,px+R]:[0,Math.sign(dz)||1,pz+R]}
-
-/* ---------- Simge yapılar ---------- */
-const anim=[]; // her karede çalışan küçük hareketler
-function pool(x,z,r,jets=6){cyl('marble',x,.15,z,r+.8,r+.8,.8,40);cyl('water',x,.6,z,r,r,.42,40);
- for(let i=0;i<=jets;i++){const a=i/jets*6.283,k=i?r*.65:0,h=i?4:8;cyl('jet',x+Math.cos(a)*k,1,z+Math.sin(a)*k,.55,.08,h,8)}circle(x,z,r+.8,1)}
-function figure(x,y,z,s){cyl('gold',x,y,z,1.1*s,.55*s,3*s,10);cyl('gold',x,y+3*s,z,.55*s,.75*s,1.6*s,10);ball('gold',x,y+5.2*s,z,.5*s);for(const k of[-1,1])beam('gold',[x+k*.6*s,y+4.4*s,z],[x+k*1.7*s,y+6.4*s,z],.24*s,.16*s,6)}
-function arch(x,z){
- for(let i=0;i<4;i++)cyl('marble',x,.15+i*.8,z,34-i*3,34-i*3,.8,48);
- for(let i=0;i<3;i++){const a=i/3*6.283+Math.PI/6,c=Math.cos(a),s=Math.sin(a);beam('marble',[x+c*27,3,z+s*27],[x+c*7,46,z+s*7],5.4,3.4);beam('gold',[x+c*22.6,12.5,z+s*22.6],[x+c*22,13.8,z+s*22],5.1,5);beam('glass',[x+c*17.6,23,z+s*17.6],[x+c*12,35,z+s*12],4.95,4.35)}
- cyl('marble',x,38,z,8,11,5,36);cyl('glass',x,43,z,10.4,10.4,3.4,36);cyl('marble',x,46.4,z,12,12,1.6,36);cyl('gold',x,48,z,12.2,12.2,.6,36);
- cyl('marble',x,48,z,6,4.2,24,8);cyl('gold',x,72,z,5.4,5.4,1,8);cyl('marble',x,73,z,3.6,3,9,8);figure(x,82,z,2);circle(x,z,34);
- pool(x-62,z-62,12);pool(x+62,z-62,12)}
-function independence(x,z){
- for(let i=0;i<5;i++)cyl('marble',x,.15+i*.9,z,42-i*3,42-i*3,.9,48);
- const p=[[29,0],[26,5],[19,10],[11,13],[7,17],[5.4,24]].map(v=>new T.Vector2(...v));put('marble',new T.LatheGeometry(new T.SplineCurve(p).getPoints(20),40),x,4.6,z);
- cyl('gold',x,28,z,5.7,5.7,1.2);cyl('marble',x,28,z,5,3.6,72,16);cyl('glass',x,66,z,7,8.4,4);cyl('gold',x,70,z,8.8,8.8,.8);cyl('gold',x,99,z,4.4,4.4,1);dome('gold',x,100,z,3.8);cyl('gold',x,103,z,.4,.3,8,8);
- put('gold',ext(crescent(),.25,.06),x,113.5,z,0,3.4,3.4,3.4,0,Math.PI/2);
- for(let i=0;i<10;i++){const a=i/10*6.283;cyl('marble',x+Math.cos(a)*36,1,z+Math.sin(a)*36,1.5,1.3,4,8);figure(x+Math.cos(a)*36,5,z+Math.sin(a)*36,.8)}
- circle(x,z,42);pool(x-62,z+62,12);pool(x+62,z+62,12)}
-function flagTex(){return tex(512,340,(g,w,h)=>{g.fillStyle='#00853f';g.fillRect(0,0,w,h);const X=60,W=78;g.fillStyle='#b3202c';g.fillRect(X,0,W,h);
- for(let i=0;i<5;i++){const y=i*68+34,x=X+W/2;g.fillStyle='#f4e9d3';g.beginPath();g.ellipse(x,y,29,27,0,0,7);g.fill();g.fillStyle='#17231c';g.beginPath();g.ellipse(x,y,24,22,0,0,7);g.fill();g.fillStyle='#d0592f';g.beginPath();g.moveTo(x,y-18);g.lineTo(x+19,y);g.lineTo(x,y+18);g.lineTo(x-19,y);g.fill();g.fillStyle='#fff';g.fillRect(x-5,y-5,10,10)}
- g.fillStyle='#fff';g.beginPath();g.arc(232,78,42,0,7);g.fill();g.fillStyle='#00853f';g.beginPath();g.arc(219,66,39,0,7);g.fill();g.fillStyle='#fff';
- for(const [a,b] of [[186,44],[214,34],[190,74],[218,64],[212,96]]){g.beginPath();for(let i=0;i<10;i++){const t=i*.6283-1.571,r=i%2?4:10;g.lineTo(a+Math.cos(t)*r,b+Math.sin(t)*r)}g.fill()}},false)}
-function flagpole(x,z){
- for(let i=0;i<4;i++)starPrism('marble',x,.15+i*1.2,z,30-i*6,1.2);cyl('marble',x,5,z,5,3,8,8);cyl('marble',x,5,z,1.5,.8,128,16);ball('gold',x,134,z,1.6);circle(x,z,30);
- const g=new T.PlaneGeometry(52,35,26,8),f=new T.Mesh(g,std({map:flagTex(),side:T.DoubleSide,roughness:.8})),P=g.attributes.position,X=Float32Array.from(P.array);f.position.set(x+27,114,z);f.castShadow=true;scene.add(f);
- const wave=t=>{for(let i=0;i<P.count;i++){const u=X[i*3]+26,k=u/52;P.setZ(i,Math.sin(u*.22-t*2.6)*3.2*k+Math.sin(u*.1-t*1.7+X[i*3+1]*.06)*3*k);P.setY(i,X[i*3+1]-k*k*4)}P.needsUpdate=true;g.computeVertexNormals()};wave(1);if(!calm)anim.push(wave);
- pool(x-62,z-55,12);pool(x-62,z+55,12)}
-function alem(x,z){
- box('marble',x,.15,z,92,3,52);box('fa',x,3.15,z,80,14.4,40);box('marble',x,17.5,z,84,1.6,44);box('fb',x,19,z,48,7.2,28);box('marble',x,26.2,z,52,1.4,32);
- for(let i=0;i<11;i++)if(i!==5)cyl('marble',x-35+i*7,3,z-21.6,1,.9,14.6,10);box('glass',x,3.2,z-20.3,9,10,1);
- const s=starShape(39,.8);const h=new T.Path();h.absarc(0,0,25.5,0,6.2832,true);s.holes.push(h);const g=ext(s,3,.3);put('marble',g,x,58,z-9);put('marble',g,x,58,z+6);
- const q=starShape(34,.8);const h2=new T.Path();h2.absarc(0,0,31,0,6.2832,true);const ring=new T.TorusGeometry(25.6,.9,8,56);put('gold',ring,x,58,z-9.4);put('gold',ring,x,58,z+9.4);
- for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8;beam('glass',[x+Math.cos(a)*32,58+Math.sin(a)*32,z-6],[x+Math.cos(a)*32,58+Math.sin(a)*32,z+6],3.4,3.4)}
- beam('marble',[x,92,z],[x,112,z],1.6,.2,8);ball('gold',x,98,z,1.8);
- const w=new T.Group(),mm=M.marble,add=(g,m,px,py,rz=0)=>{const o=new T.Mesh(g,m);o.position.set(px,py,0);o.rotation.z=rz;w.add(o)};
- add(new T.TorusGeometry(22,.5,8,48),mm,0,0);add(new T.TorusGeometry(12,.3,6,40),mm,0,0);add(new T.CylinderGeometry(2.4,2.4,8,16).rotateX(Math.PI/2),M.gold,0,0);
- const sp=new T.BoxGeometry(44,.4,.4),gb=new T.SphereGeometry(1.7,10,8);for(let i=0;i<8;i++)add(sp,mm,0,0,i*Math.PI/8);for(let i=0;i<16;i++)add(gb,M.glass,Math.cos(i*Math.PI/8)*22,Math.sin(i*Math.PI/8)*22);
- w.position.set(x,58,z);scene.add(w);if(!calm)anim.push(t=>{w.rotation.z=t*.12});
- rect(x,z,92,52);pool(x-62,z-68,10);pool(x+62,z-68,10)}
-function wedding(x,z){
- starPrism('marble',x,.15,z,50,2.4);let y=2.5;
- for(const [r,h] of [[42,15],[32,13],[22,11]]){starPrism('glass',x,y,z,r-2.4,h);starPrism('marble',x,y+h-2,z,r+1,2.4);starPrism('gold',x,y+h+.4,z,r+.4,.5);
-  for(let i=0;i<16;i++){const a=Math.PI/8+i*Math.PI/8,k=i%2?r*.765:r;cyl('marble',x+Math.cos(a)*k*.97,y,z-Math.sin(a)*k*.97,1.3,1.1,h-1.6,8)}y+=h+.9}
- const s=22,c=y+s/2+1;box('marble',x,y,z,s+2,1.2,s+2);for(const a of[-1,1])for(const b of[-1,1]){box('marble',x+a*s/2,y,z+b*s/2,2,s+3,2);box('marble',x,y+s+1,z+a*s/2,s,2,2);box('marble',x+a*s/2,y+s+1,z,2,2,s);
-  for(const [p,q] of [[0,1],[1,0]]){beam('gold',[x+a*(p?s/2:s/2*b),y+1,z+(p?b*s/2:a*s/2)],[x-(p?-a*s/2:s/2*b),y+s+1,z-(p?b*s/2:-a*s/2)],.5,.5)}}
- ball('dome',x,c,z,9.4);for(const r of[0,1.05,2.1])put('gold',new T.TorusGeometry(9.5,.25,6,40),x,c,z,r);put('gold',new T.TorusGeometry(9.5,.25,6,40),x,c,z,0,1,1,1,Math.PI/2);
- circle(x,z,50);pool(x+72,z-58,10);pool(x+72,z+58,10)}
-function constitution(x,z){
- for(let i=0;i<5;i++)starPrism('marble',x,.15+i*1.6,z,44-i*5,1.6);let y=8,r=17;
- for(const h of [22,26,30,32,30,20]){cyl('marble',x,y,z,r,r*.86,h,8,Math.PI/8);for(let i=0;i<8;i++){const a=i*Math.PI/4;beam('glass',[x+Math.cos(a)*r*.93,y+3,z+Math.sin(a)*r*.93],[x+Math.cos(a)*r*.805,y+h-2,z+Math.sin(a)*r*.805],r*.16,r*.14)}
-  cyl('gold',x,y+h,z,r*.92,r*.92,1,8,Math.PI/8);y+=h;r*=.76}
- cyl('gold',x,y,z,r*.8,.1,17,8);circle(x,z,44);pool(x+72,z-55,10);pool(x+72,z+55,10)}
-function stadium(x,z){
- const L=(m,p)=>put(m,new T.LatheGeometry(p.map(v=>new T.Vector2(...v)),64),x,.15,z,0,1.25,1,1);
- L('marble',[[70,0],[70,3],[68,3]]);L('glass',[[66,3],[70,16]]);L('marble',[[70,16],[74,22],[71,25],[48,29],[47,28],[70,22]]);L('gold',[[74.2,21.6],[74.6,22.6],[74,23]]);L('shade',[[68,17],[44,3]]);
- for(let i=0;i<40;i++){const a=i/40*6.283,c=Math.cos(a)*1.25,s=Math.sin(a);beam('marble',[x+c*70,2,z+s*70],[x+c*73.5,22,z+s*73.5],1.1,.7)}
- // Ahal-Teke başı
- const n=[[-7,0],[-6,9],[-8,17],[-13,21],[-19,21],[-22.5,23.5],[-21.5,27],[-14,32],[-7,37],[-3.5,39],[-2.5,44],[0,39.5],[5,36],[10,28],[13,17],[15,0]].map(v=>new T.Vector2(...v));
- const h=new T.Shape(n),pz=z-76;const g=ext(h,3.4,1);put('marble',g,x+2,30,pz-1.7,0,1.05);
- for(const k of[-2.9,2.9]){ball('dark',x-9,30+33*1.05-2.5,pz+k,.9);beam('gold',[x-14,53,pz+k],[x-9.5,64,pz+k],.35,.35);beam('gold',[x-9.5,64,pz+k],[x+2,54,pz+k],.35,.35)}
- for(const k of[-1,1])beam('marble',[x+k*22,0,pz],[x+k*7,31,pz],2.6,1.8);box('marble',x,28,pz,26,3.4,6);
- for(let i=0;i<36;i++){const a=i/36*6.283;circle(x+Math.cos(a)*82,z+Math.sin(a)*65,9)}circle(x-22,pz,3);circle(x+22,pz,3)}
-function mosque(x,z){
- box('marble',x,.15,z,84,2.2,84);box('fa',x,2.35,z,60,14.4,60);box('marble',x,16.7,z,62,1.2,62);box('fa',x,17.9,z,44,7.2,44);box('marble',x,25.1,z,46,1,46);
- cyl('marble',x,26,z,17.5,17,6,32);for(let i=0;i<20;i++){const a=i/20*6.283;box('glass',x+Math.cos(a)*17,27,z+Math.sin(a)*17,1.6,3.6,1.6,-a)}
- dome('dome',x,32,z,16.6,.92);cyl('gold',x,47,z,.9,.1,7,10);ball('gold',x,48.5,z,1.1);
- for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){dome('dome',x+a*20,24.5,z+b*20,10.5,.85);cyl('gold',x+a*20,33,z+b*20,.4,.05,3.4,8)}
- for(const a of[-1,1])for(const b of[-1,1]){dome('dome',x+a*24,17.8,z+b*24,5,.95);cyl('gold',x+a*24,22,z+b*24,.3,.05,2.6,8);
-  const X=x+a*37,Z=z+b*37;box('marble',X,2.3,Z,6,12,6);cyl('marble',X,14,Z,2.4,2.1,38,12);for(const h of[28,38,48]){cyl('marble',X,h,Z,2.2,3.7,1.4,12);cyl('gold',X,h+1.4,Z,3.7,3.7,.35,12)}cyl('dome',X,52,Z,2.5,.1,11,12);cyl('gold',X,62,Z,.2,.05,3,6)}
- for(let i=0;i<9;i++)cyl('marble',x-24+i*6,2.3,z+33,.8,.7,9,10);box('marble',x,11.3,z+33,54,1.4,6);box('glass',x,2.4,z+30.2,8,10,.6);rect(x,z,84,84);pool(x-66,z+66,10);pool(x+66,z+66,10)}
-
-/* ---------- Bloklar, yollar ---------- */
-const trees=[],lamps=[],shrubs=[];
-function tree(x,z,s){trees.push([x,z,s]);circle(x,z,.45,2)}
-function building(x,z,w,d,fl,ry){ // ry=0: cephe z ekseninde; bloklar eksenlere paralel
- const m=rnd()<.55?'fa':'fb',h=fl*3.6;const W=ry?d:w,D=ry?w:d,P=(a,b)=>ry?[x+b,z+a]:[x+a,z+b];
- box('marble',x,.15,z,W+1.6,4.4,D+1.6);box(m,x,4.55,z,W,h,D);const top=4.55+h;box('marble',x,top,z,W+1.8,1.5,D+1.8);
- for(const a of[-1,1])for(const b of[-1,1])box('marble',x+a*W/2,4.5,z+b*D/2,2,h,2);
- for(const a of[-1,1]){const [px,pz]=P(0,a*(d/2+.1));box('glass',px,.5,pz,ry?2:10,3.4,ry?10:2)}
- const k=rnd();if(k<.35){const n=8;cyl('marble',x,top+1.5,z,n*.62,n*.62,3.6,16);dome('gold',x,top+5.1,z,n*.6,1.05);cyl('gold',x,top+9.8,z,.3,.05,4,6)}
- else if(k<.75){box(m,x,top+1.5,z,ry?D*0+10:20,3.6,ry?20:10);box('marble',x,top+5.1,z,ry?11.6:21.6,1,ry?21.6:11.6)}
- else for(const a of[-1,1]){const [px,pz]=P(a*(w/2-5),0);box('marble',px,top+1.5,pz,7,3,7);cyl('marble',px,top+4.5,pz,5,.1,4.5,4,Math.PI/4)}
- rect(x,z,W+1.6,D+1.6)}
-const flat=(m,x,z,w,l,ry,u,v)=>{const g=new T.PlaneGeometry(w,l);g.rotateX(-Math.PI/2);if(u)for(let i=0,a=g.attributes.uv;i<4;i++)a.setXY(i,a.getX(i)*u,a.getY(i)*v);put(m,g,x,.01,z,ry)};
-function city(){
- box('asphalt',0,-1,0,1240,1,1000);
- for(let i=0;i<6;i++)for(let j=0;j<5;j++){
-  if(j<4){flat('road',XS[i],ZS[j]+120,22,PITCH-38,0,1,17);for(const s of[15,PITCH-15])flat('zebra',XS[i],ZS[j]+s,22,4,0)}
-  if(i<5){flat('road',XS[i]+120,ZS[j],22,PITCH-38,Math.PI/2,1,17);for(const s of[15,PITCH-15])flat('zebra',XS[i]+s,ZS[j],22,4,Math.PI/2)}}
- for(let i=0;i<5;i++)for(let j=0;j<4;j++){const [x,z]=mid(i,j),S=PITCH-2*HALF,st=STOPS.find(s=>s.b[0]===i&&s.b[1]===j);
-  box('pave',x,-.35,z,S,.5,S);
-  // kaldırım boyunca ağaç ve direkler
-  for(let k=-96;k<=96;k+=16)for(const [a,b] of [[k,-101],[k,101],[-101,k],[101,k]]){if(st&&Math.abs(k)<40)continue;tree(x+a,z+b,rr(.85,1.15))}
-  for(let k=-88;k<=88;k+=44)for(const [a,b,r] of [[k,-107,Math.PI/2],[k,107,-Math.PI/2],[-107,k,Math.PI],[107,k,0]]){lamps.push([x+a,z+b,r]);circle(x+a,z+b,.25,2)}
-  if(st){for(const a of[-1,1])for(const b of[-1,1]){if(st.n[0]!=='O')box('lawn',x+a*69,.15,z+b*71,54,.08,46)}st.make(x,z);
-   for(let k=0;k<30;k++){const a=k/30*6.283;const X=x+Math.sign(Math.cos(a))*Math.min(92,Math.abs(Math.cos(a))*130),Z=z+Math.sign(Math.sin(a))*Math.min(92,Math.abs(Math.sin(a))*130);shrubs.push([X,Z])}}
-  else{
-   for(const s of[-1,1]){for(const k of[-62,0,62]){building(x+k,z+s*82,rnd()<.5?44:40,16,8+(rnd()*6|0),0)}for(const k of[-27,27])building(x+s*82,z+k,36,16,7+(rnd()*5|0),1)}
-   box('lawn',x,.15,z,128,.08,122);box('pave',x,.15,z,8,.12,122);box('pave',x,.15,z,128,.12,8);pool(x,z,11);
-   for(let k=0;k<34;k++){const a=rr(-60,60),b=rr(-57,57);if(Math.abs(a)>7&&Math.abs(b)>7&&Math.hypot(a,b)>17)tree(x+a,z+b,rr(.9,1.5))}}}
- // şehir sınırı: mermer korkuluk
- for(const s of[-1,1]){box('marble',0,0,s*497,1250,1.1,.8);box('marble',s*617,0,0,.8,1.1,994);rect(0,s*501,1260,8.8,1.1);rect(s*621,0,8.8,1010,1.1);
-  for(let k=-612;k<=612;k+=12)box('marble',k,0,s*497,1.3,1.5,1.3);for(let k=-492;k<=492;k+=12)box('marble',s*617,0,k,1.3,1.5,1.3)}
+function betik(ad, d) {
+  return new Promise(function (o, h) { var s = document.createElement('script'); s.src = KOK + ad + (d ? '?d=' + d : ''); s.onload = function () { inen[ad] = 1e12; cizgi(); o(); }; s.onerror = function () { s.remove(); h(Error(ad)); }; document.head.appendChild(s); })
+    .catch(function (h) { d = d || 0; if (d >= 4) throw h; return bekle(700 * (1 << d)).then(function () { return betik(ad, d + 1); }); });
 }
-function inst(geos,list,fn){for(const [g,m] of geos){const o=new T.InstancedMesh(g,m,list.length);list.forEach((v,i)=>{fn(v,O,i);O.updateMatrix();o.setMatrixAt(i,O.matrix)});o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;scene.add(o)}}
-function plants(){
- const leaf=[std({color:col('#38592f'),roughness:1,flatShading:true}),std({color:col('#466b36'),roughness:1,flatShading:true})],trunk=std({color:col('#6d5743'),roughness:1});
- const cone=(r,h,y)=>new T.ConeGeometry(r,h,8).translate(0,y,0);
- const P=(v,o)=>{o.position.set(v[0],.15,v[1]);o.rotation.set(0,v[0]*3+v[1],0);o.scale.setScalar(v[2]||1)};
- inst([[cone(2,3.4,3),leaf[0]],[cone(1.6,3,4.7),leaf[1]],[cone(1.05,2.6,6.3),leaf[0]],[new T.CylinderGeometry(.16,.22,1.6,6).translate(0,.8,0),trunk]],trees,P);
- inst([[new T.IcosahedronGeometry(1.15,1).translate(0,.8,0),leaf[1]]],shrubs,P);
- const LP=(v,o)=>{o.position.set(v[0],.15,v[1]);o.rotation.set(0,v[2],0);o.scale.setScalar(1)},lamp=std({color:col('#fff6de'),emissive:col('#ffe7b0'),emissiveIntensity:.5});
- inst([[new T.CylinderGeometry(.09,.17,8,8).translate(0,4,0),M.marble],[new T.BoxGeometry(2.6,.12,.12).translate(1.2,7.9,0),M.gold],[new T.SphereGeometry(.34,10,8).translate(2.4,7.6,0),lamp],[new T.CylinderGeometry(.3,.4,.9,8).translate(0,.45,0),M.gold]],lamps,LP)}
-function mountains(){
- const W=5200,D=1500,nx=170,nz=48,g=new T.PlaneGeometry(W,D,nx,nz);g.rotateX(-Math.PI/2);
- const hs=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)},ns=(x,y)=>{const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b,s=u*u*(3-2*u),t=v*v*(3-2*v);return (hs(a,b)*(1-s)+hs(a+1,b)*s)*(1-t)+(hs(a,b+1)*(1-s)+hs(a+1,b+1)*s)*t};
- const p=g.attributes.position,c=[],A=col('#b59b74'),B=col('#8d745d'),C=col('#75665f'),E=col('#efeae2');
- for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i)+D/2,k=Math.max(0,(z-90)/D);let r=0,am=1,f=.0028;for(let o=0;o<5;o++){r+=am*(1-Math.abs(ns(x*f+9,z*f*1.3+3)*2-1));am*=.5;f*=2.1}
-  const h=Math.min(1,k*1.9)*r*300;p.setY(i,h-1.2);const q=A.clone().lerp(B,Math.min(1,h/170)).lerp(C,Math.min(1,Math.max(0,(h-150)/220))).lerp(E,Math.min(1,Math.max(0,(h-430+r*30)/60)));c.push(q.r,q.g,q.b)}
- g.setAttribute('color',new T.Float32BufferAttribute(c,3));const q=g.toNonIndexed();q.computeVertexNormals();const m=new T.Mesh(q,std({vertexColors:true,roughness:1,envMapIntensity:.4}));m.position.set(0,0,560+D/2);scene.add(m);
- const land=new T.Mesh(new T.PlaneGeometry(9000,9000).rotateX(-Math.PI/2),std({color:col('#b9a27c'),roughness:1}));land.position.y=-1.1;scene.add(land);
- // Köpetdağ yamacındaki yıldızlı televizyon kulesi
- const x=620,z=1010;beam('marble',[x,60,z],[x,300,z],9,3,8);put('marble',ext(starShape(34,.8),7),x,235,z-4);put('gold',new T.TorusGeometry(25,1.6,6,40),x,235,z-5);beam('gold',[x,300,z],[x,350,z],2,.3,6)}
-
-/* ---------- Araba ---------- */
-function carParts(){
- const s=new T.Shape();s.moveTo(-2.25,.34);const wh=x=>{s.lineTo(x-.42,.34);s.absarc(x,.36,.42,Math.PI,0,true)};wh(-1.38);wh(1.42);
- s.lineTo(2.22,.34);s.quadraticCurveTo(2.36,.4,2.33,.62);s.quadraticCurveTo(2.28,.78,2,.83);s.quadraticCurveTo(1.5,.95,1,.97);s.lineTo(-1.5,1.01);s.lineTo(-2.2,.99);s.quadraticCurveTo(-2.34,.9,-2.32,.66);s.closePath();
- const R=g=>g.rotateY(-Math.PI/2),body=ext(s,1.64,.09);body.translate(0,0,-.82);
- const c=new T.Shape();c.moveTo(1.12,.94);c.quadraticCurveTo(.6,1.36,.2,1.43);c.quadraticCurveTo(-.5,1.5,-1.02,1.4);c.quadraticCurveTo(-1.5,1.2,-1.85,.98);c.closePath();
- const cab=ext(c,1.5,.05);cab.translate(0,0,-.75);const top=new T.Shape();top.moveTo(.3,1.425);top.quadraticCurveTo(-.5,1.52,-1.06,1.42);top.lineTo(-1.06,1.47);top.quadraticCurveTo(-.4,1.57,.3,1.475);const roof=ext(top,1.5,.03);roof.translate(0,0,-.75);
- for(const g of[cab,roof]){const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)*(1-.3*Math.max(0,p.getY(i)-.95)/.5));g.computeVertexNormals()}
- // cam direkleri
- const pil=new T.Shape();pil.moveTo(-.42,.97);pil.lineTo(-.34,1.45);pil.lineTo(-.26,1.45);pil.lineTo(-.3,.97);const post=ext(pil,1.53,.02);post.translate(0,0,-.765);{const p=post.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)*(1.03-.3*Math.max(0,p.getY(i)-.95)/.5))}
- const rim=new T.CylinderGeometry(.36,.36,.25,20).rotateZ(Math.PI/2);
- return {paint:[R(body),R(roof),R(post)],glass:[R(cab)],tyre:rim}}
-const parts=carParts();
-const CM={paint:new T.MeshPhysicalMaterial({color:col('#f2f2ef'),roughness:.32,metalness:.1,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:.9}),glass:std({color:col('#131b20'),roughness:.06,metalness:.6,envMapIntensity:1.4}),tyre:std({color:col('#17181a'),roughness:.9}),chrome:std({color:col('#c9ccd0'),metalness:1,roughness:.22}),
- head:std({color:col('#ffffff'),emissive:col('#fff4d8'),emissiveIntensity:.9})};
-const plate=new T.MeshBasicMaterial({map:tex(256,64,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#00853f';g.fillRect(0,0,34,h);g.strokeStyle='#222';g.lineWidth=4;g.strokeRect(2,2,w-4,h-4);g.fillStyle='#111';g.font='bold 42px Arial';g.fillText('BH 1881',44,47)},false)});
-function makeCar(){const g=new T.Group(),b=new T.Group(),tail=std({color:col('#a4121a'),emissive:col('#ff1c1c'),emissiveIntensity:.25});g.add(b);
- const add=(q,m,x=0,y=0,z=0)=>{const o=new T.Mesh(q,m);o.position.set(x,y,z);o.castShadow=true;b.add(o);return o};
- parts.paint.forEach(q=>add(q,CM.paint));parts.glass.forEach(q=>add(q,CM.glass));
- const B=(w,h,d)=>new T.BoxGeometry(w,h,d);add(B(1.5,.2,.1),CM.tyre,0,.45,2.36);add(B(.84,.13,.08),CM.chrome,0,.68,2.37);add(B(1.6,.16,.1),CM.tyre,0,.42,-2.33);add(B(1.7,.1,3.6),CM.tyre,0,.3,0);
- for(const s of[-1,1]){add(B(.4,.13,.2),CM.head,s*.64,.7,2.27);add(B(.46,.15,.12),tail,s*.64,.82,-2.37);add(B(.2,.13,.16),CM.paint,s*.98,1,.72)}
- add(B(.84,.03,.06),CM.chrome,0,.86,-2.41);const p=add(new T.PlaneGeometry(.56,.14),plate,0,.66,-2.44);p.rotation.y=Math.PI;
- const wheels=[];for(const [x,z] of [[.78,1.42],[-.78,1.42],[.78,-1.38],[-.78,-1.38]]){const w=new T.Group(),r=new T.Group();const t=new T.Mesh(parts.tyre,CM.tyre);t.castShadow=true;r.add(t);
-  for(let i=0;i<5;i++){const k=new T.Mesh(B(.27,.52,.07),CM.chrome);k.rotation.x=i*Math.PI/5;r.add(k)}w.add(r);w.position.set(x,.36,z);g.add(w);wheels.push(w)}
- return {g,b,wheels,tail}}
-const me=Object.assign(makeCar(),{x:0,z:0,h:0,vx:0,vz:0,steer:0,y:0,pitch:0,roll:0,spin:0,bump:0});scene.add(me.g);
-
-/* ---------- Trafik ---------- */
-let clock=0;
-const DIRS=[[0,1],[1,0],[0,-1],[-1,0]],GAP=17,LANE=[3.2,8.2];
-const lightGreen=(i,j,ns)=>{const p=(clock+((i+j)%2)*10)%20;return ns?p<8:p>=10&&p<18};
-const valid=(i,j)=>i>=0&&i<6&&j>=0&&j<5;
-const cars=[];
-const at=(i,j,d,l,s)=>{const [a,b]=DIRS[d];return [XS[i]+a*s-b*LANE[l],ZS[j]+b*s+a*LANE[l]]}; // düğümden s kadar, sağ şeritte
-function setPath(c,p0,p1,p2,turn){c.p=[p0,p1,p2];c.turn=turn;c.len=(Math.hypot(p1[0]-p0[0],p1[1]-p0[1])+Math.hypot(p2[0]-p1[0],p2[1]-p1[1]))*(turn?.85:1);c.s=0}
-function straight(c){const a=at(c.i,c.j,c.d,c.l,GAP),b=at(c.i,c.j,c.d,c.l,PITCH-GAP);setPath(c,a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b,false)}
-function place(c){const t=Math.min(1,c.s/c.len),u=1-t,[a,b,e]=c.p;c.x=u*u*a[0]+2*u*t*b[0]+t*t*e[0];c.z=u*u*a[1]+2*u*t*b[1]+t*t*e[1];c.h=Math.atan2(u*(b[0]-a[0])+t*(e[0]-b[0]),u*(b[1]-a[1])+t*(e[1]-b[1]))}
-function traffic(n){const used=new Set();while(cars.length<n){const i=rnd()*6|0,j=rnd()*5|0,d=rnd()*4|0,l=rnd()*2|0,k=[i,j,d,l]+'';if(!valid(i+DIRS[d][0],j+DIRS[d][1])||used.has(k)||(i===2&&j===0&&d===0))continue;used.add(k);
-  const c=Object.assign(makeCar(),{i,j,d,l,v:8,wait:0,spin:0});straight(c);c.s=rr(10,c.len-30);place(c);c.g.position.set(c.x,0,c.z);cars.push(c);scene.add(c.g)}}
-function drive(c,dt){
- const fx=Math.sin(c.h),fz=Math.cos(c.h);let want=c.turn?7.5:c.cruise||(c.cruise=rr(11,15));
- const look=5.5+c.v*.9;for(const o of [me,...cars]){if(o===c)continue;const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz;if(f<=0||f>look+2)continue;if(Math.abs(dx*fz-dz*fx)>2)continue;if(o!==me&&Math.sin(o.h)*fx+Math.cos(o.h)*fz<.2)continue;want=Math.min(want,Math.max(0,(f-6)*.8))}
- const ni=c.i+DIRS[c.d][0],nj=c.j+DIRS[c.d][1];
- if(!c.turn&&!lightGreen(ni,nj,c.d%2===0)){const left=c.len-c.s;if(left<45)want=Math.min(want,Math.max(0,left*.55-.3))}
- if(c.wait>0){c.wait-=dt;want=0}
- c.v+=Math.max(-14*dt,Math.min(4*dt,want-c.v));if(c.v<.05&&want===0)c.v=0;c.s+=c.v*dt;c.spin+=c.v*dt/.36;
- if(c.s>=c.len){if(c.turn){c.d=c.nd;straight(c)}
-  else{const opt=[c.d,(c.d+3)%4,(c.d+1)%4].map(d=>valid(ni+DIRS[d][0],nj+DIRS[d][1])?d:-1); // düz, sağ, sol
-   const nd=opt[0]>=0&&(opt[1]<0||c.l===0||rnd()<.6)?opt[0]:opt[1]>=0?opt[1]:opt[2];const a=c.p[2],b=at(ni,nj,nd,c.l,GAP);
-   setPath(c,a,nd===c.d?[(a[0]+b[0])/2,(a[1]+b[1])/2]:c.d%2===0?[a[0],b[1]]:[b[0],a[1]],b,true);c.i=ni;c.j=nj;c.nd=nd}}
- place(c)}
-let bulbs,bulbInfo=[];
-function lights(){const pole=[],dummy=[];for(let i=0;i<6;i++)for(let j=0;j<5;j++)DIRS.forEach(([a,b],d)=>{if(!valid(i-a,j-b))return;const x=XS[i]-a*13-b*12.4,z=ZS[j]-b*13+a*12.4;pole.push([x,z,Math.atan2(-a,-b)]);circle(x,z,.25,2);for(const g of[0,1])bulbInfo.push({i,j,ns:d%2===0,g,x:x-a*.24,z:z-b*.24})});
- inst([[new T.CylinderGeometry(.09,.13,4.6,8).translate(0,2.3,0),M.marble],[new T.BoxGeometry(.46,1.1,.36).translate(0,4.6,0),M.dark]],pole,(v,o)=>{o.position.set(v[0],0,v[1]);o.rotation.set(0,v[2],0);o.scale.setScalar(1)});
- bulbs=new T.InstancedMesh(new T.SphereGeometry(.17,10,8),new T.MeshBasicMaterial(),bulbInfo.length);bulbs.frustumCulled=false;O.rotation.set(0,0,0);bulbInfo.forEach((b,i)=>{O.position.set(b.x,b.g?4.35:4.85,b.z);O.updateMatrix();bulbs.setMatrixAt(i,O.matrix)});scene.add(bulbs);paintLights()}
-const LC=[[col('#3a0d0d'),col('#ff3324')],[col('#0c2b17'),col('#2dff7c')]];
-function paintLights(){bulbInfo.forEach((b,i)=>bulbs.setColorAt(i,LC[b.g][lightGreen(b.i,b.j,b.ns)===!!b.g?1:0]));bulbs.instanceColor.needsUpdate=true}
-
-/* ---------- Hedef ışığı ---------- */
-const beacon=new T.Group();{const m=new T.MeshBasicMaterial({color:col('#ffc83a'),transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false,fog:false});
- beacon.add(new T.Mesh(new T.TorusGeometry(8,.28,8,48).rotateX(Math.PI/2),m));const a=tex(4,128,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#fff0');q.addColorStop(1,'#ffff');g.fillStyle=q;g.fillRect(0,0,w,h)},false);
- const c=new T.Mesh(new T.CylinderGeometry(8,8,90,40,1,true).translate(0,45,0),new T.MeshBasicMaterial({color:col('#ffc83a'),map:a,transparent:true,opacity:.42,side:T.DoubleSide,depthWrite:false,fog:false}));beacon.add(c)}beacon.position.y=.4;scene.add(beacon);
-
-/* ---------- Oyun durumu ---------- */
-let mode='menu',time=0,stop=0,camH=0,camX=0,camZ=0,toastT=0;
-const keys={},pad={};
-const goal=s=>{const [x,z]=mid(...s.b);return [x+s.t[0],z+s.t[1]]};
-const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
-function reset(){Object.assign(me,{x:XS[2]-LANE[0],z:-430,h:0,vx:0,vz:0,steer:0,bump:0});camH=0;time=0;stop=0;setGoal();$('toast').hidden=true;toastT=0}
-function setGoal(){const s=STOPS[stop];beacon.visible=!!s;if(!s){$('tname').textContent='Serbest sürüş';$('tdist').textContent='Şehir senin';return}
- const [x,z]=goal(s);beacon.position.x=x;beacon.position.z=z;$('tname').textContent=s.n}
-function arrive(){const s=STOPS[stop++];$('toast').children[0].textContent=s.n;$('toast').children[1].textContent=s.f;$('toast').hidden=false;toastT=6;chime();setGoal();
- if(stop===STOPS.length){let best=time;try{best=Math.min(time,+localStorage.asgabatBest||1e9);localStorage.asgabatBest=best}catch{}
-  $('tnow').textContent=fmt(time);$('tbest').textContent=fmt(best);mode='end';$('end').hidden=false;$('hud').hidden=true;$('replay').focus()}}
-function step(dt){
- const on=mode==='play',k=(a,b)=>on&&(keys[a]||keys[b]);
- const gas=k('KeyW','ArrowUp')||on&&pad.G,brk=k('KeyS','ArrowDown')||on&&pad.B||mode==='end',hand=k('Space');
- const turn=((k('KeyA','ArrowLeft')||on&&pad.L)?1:0)-((k('KeyD','ArrowRight')||on&&pad.R)?1:0);
- let fx=Math.sin(me.h),fz=Math.cos(me.h),f=me.vx*fx+me.vz*fz,l=me.vx*fz-me.vz*fx; // l: sola doğru hız
- const f0=f,lim=.56/(1+Math.abs(f)*.062);me.steer+=(turn*lim-me.steer)*Math.min(1,dt*(turn?7:10));
- if(gas)f+=(f<0?16:9.5*(1-Math.max(0,f)/50))*dt;
- if(brk){if(f>.4)f=Math.max(0,f-17*dt);else if(mode==='play')f=Math.max(-11,f-6*dt);else f=0}
- if(!gas&&!brk)f-=Math.sign(f)*Math.min(Math.abs(f),(.9+Math.abs(f)*.05)*dt);
- if(hand)f-=Math.sign(f)*Math.min(Math.abs(f),7*dt);
- me.h+=f/2.8*Math.tan(me.steer)*(hand?1.45:1)*dt;fx=Math.sin(me.h);fz=Math.cos(me.h);
- // yan kayma: gövde dönerken hız vektörü lastik tutuşuyla hizalanır
- const wx=me.vx+fx*(f-f0),wz=me.vz+fz*(f-f0);f=wx*fx+wz*fz;l=wx*fz-wz*fx;l*=Math.exp(-(hand?1.5:9)*dt);
- me.vx=fx*f+fz*l;me.vz=fz*f-fx*l;me.x+=me.vx*dt;me.z+=me.vz*dt;
- const push=(n,ox,oz,b)=>{me.x+=n[0]*n[2];me.z+=n[1]*n[2];const v=me.vx*n[0]+me.vz*n[1];if(v<0){me.vx-=n[0]*v*b;me.vz-=n[1]*v*b;me.h+=(ox*n[1]-oz*n[0])*v*-.006;if(-v>2.5){thud(-v);me.bump=Math.min(1,-v/14)}}};
- for(const s of[1.35,0,-1.35]){const ox=Math.sin(me.h)*s,oz=Math.cos(me.h)*s;for(const o of near(me.x+ox,me.z+oz)){const n=hit(o,me.x+ox,me.z+oz,.98);if(n)push(n,-ox,-oz,1.25)}
-  for(const c of cars){if(Math.abs(c.x-me.x)+Math.abs(c.z-me.z)>9)continue;for(const q of[1.3,-1.3]){const n=hit({x:c.x+Math.sin(c.h)*q,z:c.z+Math.cos(c.h)*q,r:.98},me.x+ox,me.z+oz,.98);if(n){push(n,-ox,-oz,1.3);c.wait=1.2;c.v=0}}}}
- // görsel yalpalama
- const ax=(f-f0)/dt;me.pitch+=(Math.max(-1,Math.min(1,-ax/16))*.035-me.pitch)*dt*6;me.roll+=(Math.max(-1,Math.min(1,f*f/2.8*Math.tan(me.steer)/14))*.05-me.roll)*dt*6;
- me.spin+=(hand?0:f)*dt/.36;me.f=f;me.l=l;me.braking=brk&&f0>.4||hand;me.gas=gas;
- const gx=Math.min(...XS.map(x=>Math.abs(me.x-x))),gz=Math.min(...ZS.map(z=>Math.abs(me.z-z)));me.y+=((Math.min(gx,gz)>HALF?.15:0)-me.y)*Math.min(1,dt*14);
- for(const c of cars)drive(c,dt);
- if(on&&stop<STOPS.length){time+=dt;const [x,z]=goal(STOPS[stop]);if(Math.hypot(x-me.x,z-me.z)<9.5)arrive()}}
-
-/* ---------- Ses ---------- */
-let ac,eng,eg,lp,out,muted=false;
-function audio(){if(ac)return ac.resume();try{ac=new (window.AudioContext||webkitAudioContext)();out=ac.createGain();out.connect(ac.destination);out.gain.value=muted?0:1;lp=ac.createBiquadFilter();lp.frequency.value=300;eg=ac.createGain();eg.gain.value=0;
- eng=[1,.502].map(k=>{const o=ac.createOscillator();o.type='sawtooth';o.k=k;o.connect(lp);o.start();return o});lp.connect(eg);eg.connect(out)}catch{ac=null}}
-function engine(){if(!ac)return;const v=Math.abs(me.f||0),g=[0,9,18,28,39,60],n=g.findIndex(x=>v<x),q=(v-g[n-1])/(g[n]-g[n-1]),hz=48+(n>1?.35+q*.65:q)*78,t=ac.currentTime;
- eng.forEach(o=>o.frequency.setTargetAtTime(hz*o.k*1.5,t,.05));lp.frequency.setTargetAtTime(me.gas?620:280,t,.08);eg.gain.setTargetAtTime(mode==='play'?(me.gas?.085:.045):0,t,.08)}
-function note(f,t,d,v,type='sine',to=f){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);o.frequency.exponentialRampToValueAtTime(to,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0008,s+d);o.connect(g);g.connect(out);o.start(s);o.stop(s+d)}
-const chime=()=>[523,659,784].forEach((f,i)=>note(f,i*.11,.5,.14));
-const thud=v=>note(120,0,.22,Math.min(.5,v*.03),'triangle',38);
-
-/* ---------- Mini harita ---------- */
-const mc=$('map'),mg=mc.getContext('2d'),mx=x=>(x+665)*380/1330,mz=z=>(z+532)*304/1064;
-function minimap(){mg.fillStyle='#dcd6c6';mg.fillRect(0,0,380,304);mg.lineCap='round';mg.strokeStyle='#7d8184';mg.lineWidth=8;mg.beginPath();for(const x of XS){mg.moveTo(mx(x),mz(ZS[0]));mg.lineTo(mx(x),mz(ZS[4]))}for(const z of ZS){mg.moveTo(mx(XS[0]),mz(z));mg.lineTo(mx(XS[5]),mz(z))}mg.stroke();
- STOPS.forEach((s,i)=>{const [x,z]=mid(...s.b);mg.fillStyle=i<stop?'#00713a':'#fff';mg.beginPath();mg.arc(mx(x),mz(z),9,0,7);mg.fill();mg.lineWidth=2.5;mg.strokeStyle='#00713a';mg.stroke()});
- if(STOPS[stop]){const [x,z]=goal(STOPS[stop]);mg.fillStyle='#f3b51f';mg.strokeStyle='#17231c';mg.lineWidth=3;mg.beginPath();mg.arc(mx(x),mz(z),11,0,7);mg.fill();mg.stroke()}
- mg.save();mg.translate(mx(me.x),mz(me.z));mg.rotate(Math.PI-me.h);mg.fillStyle='#9c1c26';mg.strokeStyle='#fff';mg.lineWidth=3;mg.beginPath();mg.moveTo(0,-15);mg.lineTo(10,12);mg.lineTo(0,6);mg.lineTo(-10,12);mg.closePath();mg.stroke();mg.fill();mg.restore()}
-function hud(){$('speed').textContent=Math.round(Math.abs(me.f||0)*3.6);$('clock').textContent=fmt(time);
- const i=XS.findIndex(x=>Math.abs(me.x-x)<16),j=ZS.findIndex(z=>Math.abs(me.z-z)<16),ns=Math.abs(Math.cos(me.h))>.7;const n=i>=0&&(ns||j<0)?NS[i]:j>=0?EW[j]:'';if(n)$('street').textContent=n;
- if(STOPS[stop]){const [x,z]=goal(STOPS[stop]),d=Math.hypot(x-me.x,z-me.z);$('tdist').textContent=`${Math.round(d/10)*10} m · durak ${stop+1}/${STOPS.length}`;
-  $('arrow').setAttribute('transform',`rotate(${(camH-Math.atan2(x-me.x,z-me.z))*180/Math.PI} 20 20)`)}else $('arrow').setAttribute('transform','')
- minimap()}
-
-/* ---------- Çizim döngüsü ---------- */
-function pose(c,dt){c.g.position.set(c.x,c.y||0,c.z);c.g.rotation.y=c.h;c.wheels.forEach((w,i)=>{w.children[0].rotation.x=c.spin;if(i<2&&c===me)w.rotation.y=me.steer})}
-function camera(dt){
- if(mode==='menu'){const a=calm?.35:.35+Math.sin(clock*.06)*.22,off=innerWidth>760?.17:0,up=innerWidth<=600&&innerHeight>innerWidth?.27:0,g=mid(2,3);cam.position.set(g[0]-Math.sin(a)*150,17,g[1]-Math.cos(a)*150);cam.lookAt(g[0],46,g[1]);cam.setViewOffset(innerWidth,innerHeight,-innerWidth*off,innerHeight*up,innerWidth,innerHeight);return}
- cam.clearViewOffset();const v=Math.hypot(me.vx,me.vz);
- let e=me.h-camH;if((me.f||0)>4){let s=Math.atan2(me.vx,me.vz)-me.h;s=Math.atan2(Math.sin(s),Math.cos(s));e+=s*.35}e=Math.atan2(Math.sin(e),Math.cos(e));camH+=e*Math.min(1,dt*4.2);
- let d=7.8+v*.045;const sx=-Math.sin(camH),sz=-Math.cos(camH);
- for(let r=2.6;r<d;r+=.4){const x=me.x+sx*r,z=me.z+sz*r;if(near(x,z).some(o=>o.h>3&&hit(o,x,z,.5))){d=Math.max(2.4,r-.4);break}}
- camera.d=camera.d===undefined||d<camera.d?d:camera.d+(d-camera.d)*Math.min(1,dt*3);d=camera.d;
- const sh=calm?0:me.bump*.18;cam.position.set(me.x+sx*d+(Math.random()-.5)*sh,3.1+v*.008+me.y+(Math.random()-.5)*sh,me.z+sz*d);cam.lookAt(me.x-sx*9,2.1,me.z-sz*9);me.bump*=Math.exp(-dt*7);
- const fov=(innerWidth<innerHeight?72:60)+(calm?0:v*.22);if(Math.abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}
-function resize(){gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
-let last=0,acc=0,lit=-1,fr=0,ft=0;
-function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000,dt=Math.min(.1,Math.max(0,raw));last=now;clock+=dt;acc+=dt;while(acc>=1/90){step(1/90);acc-=1/90}
- for(const c of cars){pose(c);c.tail.emissiveIntensity=c.v<2?1.4:.25}pose(me);me.b.rotation.set(me.pitch,0,me.roll);me.tail.emissiveIntensity=me.braking?2.2:.25;
- for(const a of anim)a(clock);if(!calm)beacon.children[1].material.opacity=.36+Math.sin(clock*3)*.08;
- const ph=Math.floor(clock)%20;if(ph!==lit){lit=ph;paintLights()}
- camera(dt);sky.position.copy(cam.position);
- const m=mode==='menu',q=m?mid(2,3):[me.x+Math.sin(camH)*45,me.z+Math.cos(camH)*45],u=95*2/2048*8;sun.target.position.set(Math.round(q[0]/u)*u,0,Math.round(q[1]/u)*u);sun.position.copy(sun.target.position).addScaledVector(SUN,260);
- if(mode==='play')hud();engine();if(toastT>0&&(toastT-=dt)<=0)$('toast').hidden=true;
- gl.render(scene,cam);
- // yavaş cihazda önce çözünürlüğü, sonra gölgeyi düşür
- if(raw<.5){fr++;ft+=raw;if(ft>2.5){const fps=fr/ft;fr=ft=0;if(fps<38){if(ratio>1){ratio=Math.max(1,ratio-.5);resize()}else if(sun.castShadow)sun.castShadow=false}}}}
-
-/* ---------- Girdi ---------- */
-const GAME=/^(Arrow|Space|Key[WASD]$)/;
-addEventListener('keydown',e=>{if(mode==='play'&&GAME.test(e.code)){keys[e.code]=true;e.preventDefault()}});
-addEventListener('keyup',e=>{keys[e.code]=false});
-const release=()=>{for(const k in keys)keys[k]=false;for(const k in pad)pad[k]=false;document.querySelectorAll('#pads .on').forEach(b=>b.classList.remove('on'))};
-addEventListener('blur',release);addEventListener('resize',resize);addEventListener('contextmenu',e=>e.preventDefault());
-for(const id of 'LRBG'){const b=$(id),set=v=>()=>{pad[id]=v;b.classList.toggle('on',v)};b.addEventListener('pointerdown',set(true));for(const e of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(e,set(false))}
-function begin(fresh){if(fresh)reset();release();audio();mode='play';$('start').hidden=$('end').hidden=true;$('hud').hidden=false;document.activeElement.blur()}
-$('play').onclick=$('replay').onclick=$('again').onclick=()=>begin(true);$('free').onclick=()=>begin(false);
-$('mute').onclick=e=>{muted=!muted;if(out)out.gain.value=muted?0:1;e.target.textContent=muted?'Sesi aç':'Sesi kapat';e.target.setAttribute('aria-pressed',muted);e.target.blur()};
-
-/* ---------- Kur ve başlat ---------- */
-city();mountains();flush();plants();lights();traffic(touch?20:30);reset();resize();
-$('play').disabled=false;$('play').textContent='Sür';requestAnimationFrame(t=>{last=t;frame(t)});
+/* Cihaza göre ayar; önceki açılış yarıda kaldıysa daha hafif başla */
+function ayar() {
+  var dok = matchMedia('(pointer:coarse)').matches, bel = navigator.deviceMemory || (dok ? 4 : 8), sey = 0; try { sey = +sessionStorage.getItem('asgabatYarim') || 0; sessionStorage.setItem('asgabatYarim', sey + 1); } catch (e) { }
+  var s = (dok ? bel <= 3 ? 2 : 1 : 0) + sey; return s >= 2 ? { golge: 1024, doku: 512, yaricap: 560, dpr: s > 2 ? .8 : 1, kabartma: false, agac: 20, simge: 1500, trafik: 16, araba: 28 } : s ? { golge: 1536, doku: 1024, yaricap: 780, dpr: 1.4, kabartma: false, agac: 26, simge: 2200, trafik: 26, araba: 38 } : { golge: 2048, doku: 1024, yaricap: 1050, dpr: 1.5, kabartma: true, agac: 34, simge: 2800, trafik: 38, araba: 48 };
+}
+async function basla() {
+  try {
+    cizgi(); var t = document.createElement('canvas'), g = t.getContext('webgl2'); if (!g) throw Error('WEBGL'); var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+    await betik('three.js'); await betik('kutuphane.js'); await betik('sehir.js'); await Promise.all([betik('cizim.js').then(function () { return betik('esya.js'); }), betik('yol.js')]); await betik('oyun.js');
+    await OYUN.kur(ayar()); bitti = true; $('yuk').hidden = true; $('play').hidden = false; if (!matchMedia('(pointer:coarse)').matches) $('play').focus({ preventScroll: true }); setTimeout(function () { try { sessionStorage.removeItem('asgabatYarim'); } catch (e) { } }, 15000);
+  } catch (h) {
+    console.error(h); if (hata) return; var m = String(h && h.message || h);
+    if (m === 'WEBGL') HATA_GOSTER('Bu tarayıcı 3D çizemiyor', 'Oyun WebGL 2 ister. Sayfayı güncel Chrome ya da Safari’de aç.');
+    else HATA_GOSTER('Oyun açılamadı', navigator.onLine === false ? 'İnternet bağlantısı yok. Bağlanınca tekrar dene.' : 'Bir dosya inmedi (' + m.slice(0, 60) + '). Bağlantını kontrol edip tekrar dene.');
+  }
+}
+basla();
+})();
 </script>
 </body>
 </html>
