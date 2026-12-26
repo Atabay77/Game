@@ -159,6 +159,7 @@ function adim(c, dt, ben) {
       if (dur) { if (kal > -.5 && kal + .3 < bos) { bos = Math.max(.05, kal); on = 0; } } else if (kal < 6) kilit.set(v, { c, e: c.e, t: zaman });
     }
   }
+  if (!c.ic && c.e.gec && c.e.gec.on) { const g = c.e.gec, d = (c.yon > 0 ? g.s : c.e.L - g.s) - g.yar - .8 - c.u; if (d > -1.5 && d < bos) { bos = Math.max(.05, d); on = 0; } } // demir ýol geçelgesi ýapyk
   if (c.durak && !c.ic) { const d = c.durak.u - c.u; if (d > -4 && d < bos) { bos = Math.max(.05, d); on = 0; } } // otobüs: durağa yanaş
   // öndeki araçlar ve oyuncu
   const fx = -Math.sin(c.h), fz = -Math.cos(c.h), bak = 9 + c.v * 2.4; let oy = false;

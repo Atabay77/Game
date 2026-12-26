@@ -195,7 +195,7 @@ function ayar() {
 async function basla() {
   try {
     cizgi(); var t = document.createElement('canvas'), g = t.getContext('webgl2'); if (!g) throw Error('WEBGL'); var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
-    await sirala(['three.js', 'kutuphane.js', 'sehir.js', 'bina.js']); await Promise.all([sirala(['cizim.js', 'esya.js', 'filo.js', 'kabin.js', 'insan.js']), betik('yol.js')]); await sirala(['oyun.js', 'ses.js', 'aray.js', 'sus.js', 'hayat.js']);
+    await sirala(['three.js', 'kutuphane.js', 'sehir.js', 'bina.js']); await Promise.all([sirala(['cizim.js', 'esya.js', 'filo.js', 'kabin.js', 'insan.js']), betik('yol.js')]); await sirala(['oyun.js', 'ses.js', 'aray.js', 'sus.js', 'yerler.js', 'hayat.js']);
     await OYUN.kur(ayar()); bitti = true; $('yuk').hidden = true; $('play').hidden = false; if (!matchMedia('(pointer:coarse)').matches) $('play').focus({ preventScroll: true }); setTimeout(function () { try { sessionStorage.removeItem('asgabatYarim'); } catch (e) { } }, 15000);
   } catch (h) {
     console.error(h); if (hata) return; var m = String(h && h.message || h);

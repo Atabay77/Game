@@ -22,8 +22,9 @@ function Plaka(tx, en, o = {}) {
   const o1 = new T.Mesh(q, m); o1.frustumCulled = false; o1.matrixAutoUpdate = false; C.sahne.add(o1); let s = 0;
   return { sifirla() { s = 0; }, ekle(x, y, z, a, uv, w, b, g = 0, i = 0) { if (s >= en || !uv) return; at[0].setXYZW(s, x, y, z, a); at[1].setXYZW(s, uv[0], uv[1], uv[2], uv[3]); at[2].setXYZW(s++, w, b, g, i); }, bitir() { q.instanceCount = s; o1.visible = s > 0; if (s) for (const b of at) { b.clearUpdateRanges(); b.addUpdateRange(0, 4 * s); b.needsUpdate = true; } }, get n() { return s; } };
 }
-const tuval = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const doku = c => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; };
+SUS.Plaka = Plaka;
+const tuval = SUS.tuval = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const doku = SUS.doku = c => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; };
 /* gerek bolanda çyzylýan öýjükli atlas: täze ýazgylar kadrda birnäçe, iň köneleri boşadylýar */
 let kirli = true;
 function Atlas(w, h, cw, ch) {

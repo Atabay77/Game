@@ -4,7 +4,7 @@
 const T = THREE, S = SEHIR, C = CIZIM, $ = id => document.getElementById(id), KOK = 'asgabat/';
 const sakin = matchMedia('(prefers-reduced-motion: reduce)').matches, sar = a => Math.atan2(Math.sin(a), Math.cos(a)), sinir = (v, a, b) => v < a ? a : v > b ? b : v;
 const OYUN = window.OYUN = { $, sar, sinir, sakin };
-const SIMGE = { alem: [-4026, 690], altynasyr: [3347, 1446], bagt: [-311, -2383], baydak: [481, 2000], bitaraplyk: [-1026, 2535], ertogrul: [4740, -3096], garassyzlyk: [3281, 2644], konstitusiya: [-2179, 691], medeniyet: [3266, 3079], merkezi: [2646, -3038], muze: [363, 2189], olimpiya: [2821, 65], osus: [2194, -2818], yyldyz: [-1019, -2713] };
+const SIMGE = { alem: [-4026, 690], altynasyr: [3347, 1446], bagt: [-311, -2383], baydak: [481, 2000], bitaraplyk: [-1026, 2535], ertogrul: [4740, -3096], garassyzlyk: [3281, 2644], konstitusiya: [-2179, 691], medeniyet: [3266, 3079], merkezi: [2646, -3038], muze: [363, 2189], olimpiya: [2821, 65], osus: [2194, -2818], yyldyz: [-1019, -2713], wokzal: [4463, -4224], howa: [2518, -8459], minara: [1287, -9150], berkarar: [2196, 1219], gulustan: [3104, -4071], sirk: [1871, -5479], kaskad: [3910, -3478, 900], selale: [2761, -3876, 900], park1: [4112, -3819, 900], gp0: [1852, -6052, 700], gp1: [1213, -6684, 700], gp2: [681, -7202, 700], gp3: [81, -7787, 700], gp4: [-591, -8344, 700], gp5: [3904, -724, 700], gp6: [3892, -442, 700], gp7: [3851, 174, 700], gp8: [4755, -3691, 700], gp9: [4493, -3312, 700], gp10: [3865, -1724, 700], gp11: [4040, -2370, 700], gp12: [3772, -7301, 700], gp13: [3751, -7270, 700], gp14: [5425, -4660, 700], gp15: [5893, -5316, 700], gp16: [1831, -4390, 700], gp17: [3505, -642, 700], gp18: [4128, -3308, 700] }; // [x, z, kiçiler üçin görünýän aralyk]
 const VITRIN = { x: 3283, z: 2783, h: 2.25 }, CIKIS = { x: 3790, z: 2882, h: Math.PI / 2 }; // başlangyç sahnasy we ilkinji çykyş nokady
 
 /* ---------- Ýazgy (localStorage) ---------- */
@@ -62,14 +62,20 @@ function zeminY(x, z, y) {
 }
 
 /* ---------- Simge yapılar ---------- */
-const simgeD = new Map(), simgeK = new Map(); // ad -> durum, göz -> parçalar
+const simgeD = new Map(), simgeK = new Map(), simgeA = new Map(); // ad -> durum, göz -> parçalar, ad -> ağlar
 function simgeIndir(ad) {
   simgeD.set(ad, 'iniyor'); return INDIR(`veri/s_${ad}.json`, 'json').then(v => {
     const o = C.simgeEkle(v), k = o.kes; for (let i = 0; i < k.length; i += 4) for (let a = Math.floor((Math.min(k[i], k[i + 2]) - 1.2) / 16); a <= Math.floor((Math.max(k[i], k[i + 2]) + 1.2) / 16); a++) for (let b = Math.floor((Math.min(k[i + 1], k[i + 3]) - 1.2) / 16); b <= Math.floor((Math.max(k[i + 1], k[i + 3]) + 1.2) / 16); b++) { const q = a * 8192 + b; (simgeK.get(q) || simgeK.set(q, []).get(q)).push(k[i], k[i + 1], k[i + 2], k[i + 3]); }
-    if (ad === 'baydak') C.buyukBayrak(o.x, o.y, o.z); simgeD.set(ad, 'var');
+    if (ad === 'baydak') C.buyukBayrak(o.x, o.y, o.z); simgeA.set(ad, o.ag); simgeD.set(ad, 'var');
   }, () => simgeD.set(ad, performance.now() + 8000));
 }
-function simgeAkis(x, z) { for (const ad in SIMGE) { const d = simgeD.get(ad), y = SIMGE[ad]; if (d === 'iniyor' || d === 'var' || d > performance.now()) continue; if (Math.hypot(y[0] - x, y[1] - z) < C.kalite.simge) { simgeIndir(ad); return; } } }
+function simgeAkis(x, z) { // ýakynlaşanda ýükle, daşlaşanda gizle
+  for (const ad in SIMGE) {
+    const d = simgeD.get(ad), y = SIMGE[ad], r = C.kalite.simge * (y[2] || 2800) / 2800, u = Math.hypot(y[0] - x, y[1] - z);
+    if (d === 'var') { const A = simgeA.get(ad), v = u < r * 1.15; if (A[0].visible !== v) { for (const o of A) o.visible = v; C.uzakGolgeBoz(); } continue; }
+    if (d === 'iniyor' || d > performance.now() || u > r) continue; simgeIndir(ad); return;
+  }
+}
 
 /* ---------- Çarpışma ---------- */
 function gozler(s) {                     // sektörün duvar parçaları 16 m gözlerde
@@ -136,12 +142,13 @@ function urgy(nx, nz, p, ox, oz_, qx, qz, kt) {
   const j = -(vn < -3 ? 1.2 : 1) * vn / (1 + kt + rn * rn / I); ben.vx += j * nx; ben.vz += j * nz; ben.w += j * rn / I;
   const tx = -nz, tz = nx, rt = tx * oz_ - tz * ox, vt = (ben.vx - qx) * tx + (ben.vz - qz) * tz + ben.w * rt, jt = sinir(-vt / (1 + kt + rt * rt / I), -.32 * j, .32 * j); ben.vx += jt * tx; ben.vz += jt * tz; ben.w += jt * rt / I; return -vn;
 }
+OYUN.agyr = []; // otly, uçar, şlagbaum: maşyna päsgelçilik (yerler.js doldurýar)
 function carpis(dt) {
   const fx = -Math.sin(ben.h), fz = -Math.cos(ben.h), r = oz.r, u = ben.yb - r;
   for (const s of [u, 0, -u]) {
     const ox = fx * s, oz_ = fz * s; if (temas(ben.x + ox, ben.z + oz_, r)) { const v = urgy(enG[0], enG[1], enG[2], ox - enG[0] * r, oz_ - enG[1] * r, 0, 0, 0); if (v > 1.2) carpma(v, null); }
-    for (const c of YOL.A) {
-      if (Math.abs(c.x - ben.x) + Math.abs(c.z - ben.z) > 6 + ben.yb + c.T.yb || Math.abs(c.y - ben.y) > 2.4) continue; const cx = -Math.sin(c.h), cz = -Math.cos(c.h), dx = ben.x + ox - c.x, dz = ben.z + oz_ - c.z, a = dx * cx + dz * cz, y = dx * -cz + dz * cx, qa = a - sinir(a, -c.T.yb, c.T.yb), qy = y - sinir(y, -c.T.eb, c.T.eb), d = Math.hypot(qa, qy); if (d >= r || d < 1e-4) continue;
+    for (const c of OYUN.agyr.length ? YOL.A.concat(OYUN.agyr) : YOL.A) {
+      if (Math.abs(c.x - ben.x) + Math.abs(c.z - ben.z) > 6 + ben.yb + c.T.yb + c.T.eb || Math.abs(c.y - ben.y) > 2.4) continue; const cx = -Math.sin(c.h), cz = -Math.cos(c.h), dx = ben.x + ox - c.x, dz = ben.z + oz_ - c.z, a = dx * cx + dz * cz, y = dx * -cz + dz * cx, qa = a - sinir(a, -c.T.yb, c.T.yb), qy = y - sinir(y, -c.T.eb, c.T.eb), d = Math.hypot(qa, qy); if (d >= r || d < 1e-4) continue;
       const nx = (qa * cx - qy * cz) / d, nz = (qa * cz + qy * cx) / d, p = r - d, ag = c.T.yb > 4 ? .15 : .9, bx = ben.vx, bz = ben.vz, v = urgy(nx, nz, p * (c.sabit ? 1 : .6), ox - nx * r, oz_ - nz * r, cx * c.v + (c.ivx || 0), cz * c.v + (c.ivz || 0), ag); if (c.sabit) continue;
       c.ox -= nx * p * .4 * ag; c.oz -= nz * p * .4 * ag; if (v > .8) { c.ivx = sinir((c.ivx || 0) + (bx - ben.vx) * ag, -5, 5); c.ivz = sinir((c.ivz || 0) + (bz - ben.vz) * ag, -5, 5); c.v *= .35; c.bekle = 2.4; } if (v > 1.2) carpma(v, c);
     }
@@ -236,7 +243,7 @@ function kare(simdi) { requestAnimationFrame(kare); if (kaybol) return; const ha
 function ilerlet(dt) {
   saat += dt; C.G.gZaman.value = saat % 3600; const yor = mod === 'oyun' ? dt : 0;
   if (yor) { birik += dt; while (birik >= DT) { adim(DT, cift = !cift); birik -= DT; } YOL.trafik(dt, ben, C.kalite.trafik); for (const c of YOL.A) { if (c.ivx || c.ivz) { const q = Math.exp(-dt * 4.5); c.ox = sinir(c.ox + c.ivx * dt, -2.2, 2.2); c.oz = sinir(c.oz + c.ivz * dt, -2.2, 2.2); c.ivx *= q; c.ivz *= q; if (Math.abs(c.ivx) + Math.abs(c.ivz) < .02) c.ivx = c.ivz = 0; } if (c.korna && c.d < 60 && window.SES) SES.cal('korna', .5 * (1 - c.d / 60), .95 + (c.no % 5) * .03); } }
-  arabaPoz(yor || (mod === 'oyun' ? 0 : dt)); kamera(dt); KABIN.ciz(arac, bak.ic && mod !== 'menu' && mod !== 'salon'); if (OYUN.oncesi) OYUN.oncesi(yor); trafikCiz(); if (window.INSAN) { INSAN.sifirla(); if (window.HAYAT) HAYAT.adim(yor, dt); if (OYUN.kanca) OYUN.kanca(dt); INSAN.bitir(); } isiklar(); if (window.SUS) SUS.adim(dt, ben.x, ben.z);
+  arabaPoz(yor || (mod === 'oyun' ? 0 : dt)); kamera(dt); KABIN.ciz(arac, bak.ic && mod !== 'menu' && mod !== 'salon'); if (OYUN.oncesi) OYUN.oncesi(yor); trafikCiz(); if (window.INSAN) { INSAN.sifirla(); if (window.HAYAT) HAYAT.adim(yor, dt); if (window.YERLER) YERLER.adim(yor, dt); if (OYUN.kanca) OYUN.kanca(dt); INSAN.bitir(); } isiklar(); if (window.SUS) SUS.adim(dt, ben.x, ben.z);
   if ((akT -= dt) <= 0) { akT = .25; akis(ben.x, ben.z, ben.vx, ben.vz); simgeAkis(ben.x, ben.z); yokYer = mod === 'oyun' && !(sektorBul(ben.x, ben.z) && sektorBul(ben.x + ben.vx * 1.8, ben.z + ben.vz * 1.8)); if (yokYer && Math.abs(ben.v) > 2 && window.ARAY) ARAY.mesaj('Karta ýüklenýär…', '', 1); } sektorAl(ben.x, ben.z); if (yor) rotaIzle(dt); if (window.ARAY) ARAY.adim(dt); if (window.SES) SES.adim(dt);
 }
 function ciz() {
@@ -265,6 +272,6 @@ OYUN.kur = async kalite => {
 async function arkaplan() {              // uzak görnüş, galan maşynlar we adamlar ilkinji suratdan soň
   const J = ad => INDIR(`veri/${ad}.json`, 'json'), D = ad => INDIR(`doku/${ad}.webp`, 'blob').then(b => C.resim(ad, b));
   await Promise.all([Promise.all([J('dag'), D('dag')]).then(([o, i]) => C.dagKur(o, i)), D('uzak').then(i => C.uzakZemin(i)), J('ufuk').then(o => C.ufukCiz(S.ufukKur(o, C.X0, C.Z0)))].map(p => p.catch(h => console.warn(h))));
-  if (window.HAYAT) HAYAT.kur(); if (window.SUS) SUS.kur(); await FILO.arkada();
+  if (window.HAYAT) HAYAT.kur(); if (window.SUS) SUS.kur(); if (window.YERLER) YERLER.kur().catch(h => console.warn(h)); await FILO.arkada();
 }
 })();
