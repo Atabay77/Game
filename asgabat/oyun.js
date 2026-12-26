@@ -215,7 +215,7 @@ let isikS, hedef = null; function hedefKur() { const c = document.createElement(
 /* h: {x, z, r: ýetmeli aralyk, ad, kot} ýa-da null */
 OYUN.hedefKoy = h => { hedef = OYUN.hedef = h; isikS.visible = !!h; if (h) { const r = Math.min(4.5, h.r || 4.5); isikS.position.set(h.x, S.H(h.x, h.z) + (h.kot || 0), h.z); isikS.scale.set(r, r * 3.2, r); isikS.updateMatrix(); isikS.updateMatrixWorld(true); } rotaKur(); };
 const nav = OYUN.nav = { R: null, s: 0, sokak: '', hiz: 60, e: null }; let rBek = 0, rDis = 0, soy = [-1, -1], sokT = 0, adsiz = 0;
-function rotaKur() { nav.R = null; nav.s = 0; rDis = 0; soy = [-1, -1]; if (!hedef) return; const b = YOL.enYakin(ben.x, ben.z, { h: ben.h, y: ben.y, r: 260, rk: 0 }), v = YOL.varislar(hedef.x, hedef.z, 40, 1); nav.R = b && v.length ? YOL.rota(b, v) : null; }
+function rotaKur() { nav.R = null; nav.s = 0; rDis = 0; soy = [-1, -1]; if (!hedef) return; const b = YOL.enYakin(ben.x, ben.z, { h: ben.h, y: ben.y, r: 260, rk: 0 }), v = YOL.varislar(hedef.x, hedef.z, 40, 1); nav.R = b && v.length ? YOL.rota(b, v.filter(q => q.d < v[0].d + 3)) || YOL.rota(b, v) : null; } // önce hedefin kendi tarafı
 function rotaIzle(dt) {
   if ((sokT -= dt) <= 0) { sokT = .4; const b = YOL.enYakin(ben.x, ben.z, { h: ben.h, y: ben.y, r: 40, rk: 1 }); nav.e = b; nav.hiz = b && b.e.hiz || 60; if (b && b.e.ad) { nav.sokak = b.e.ad; adsiz = 0; } else if (++adsiz > 9) nav.sokak = ''; }
   if (!hedef || (rBek -= dt) > 0) return; rBek = .2; if (!nav.R) { rotaKur(); rBek = 2; return; }

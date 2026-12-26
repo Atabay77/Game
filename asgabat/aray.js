@@ -134,7 +134,7 @@ function girdi() {
     const bit = e => { if (e.pointerId !== id) return; id = null; o.sx = 0; bak.tut = false; o.classList.remove('on'); if (dug && e.type === 'pointerup' && yol < 9 && performance.now() - t0 < 450) bak.ic = !bak.ic; }; for (const t of ['pointerup', 'pointercancel']) o.addEventListener(t, bit);
   }; gozle($('goz'), true); gozle($('c'), false); gozle($('salon'), false);
   const bas = (id, f) => { $(id).onclick = e => { e.currentTarget.blur(); f(); }; }; bas('men', () => ARAY.menu('is')); bas('gapan', nol); bas('map', ulyAc); bas('play', ARAY.basla); bas('bsalon', salonAc); bas('bmenu', () => ARAY.menu('saz')); bas('dowam', dowam); bas('uyap', dowam); bas('snk', () => salonGos(-1)); bas('ssg', () => salonGos(1)); bas('syap', salonYap);
-  bas('git', () => { if (!sec) return; const s = sec; dowam(); if (window.HAYAT && (HAYAT.is || HAYAT.musderi)) { ARAY.mesaj('Ýol üýtgedilmedi', 'Ilki häzirki işiňizi tamamlaň.', 3); return; } OYUN.hedefKoy({ x: s.x, z: s.z, r: 22, ad: s.ad, erkin: true }); });
+  bas('git', () => { if (!sec) return; const s = sec; dowam(); if (window.HAYAT && (HAYAT.is && HAYAT.is.id !== 'm1' || HAYAT.musderi)) { ARAY.mesaj('Ýol üýtgedilmedi', 'Ilki häzirki işiňizi tamamlaň.', 3); return; } OYUN.hedefKoy({ x: s.x, z: s.z, r: 22, ad: s.ad, erkin: true }); });
   bas('sal', () => { const t = sira[si]; if (K.ulag.includes(t.ad)) { K.sec = t.ad; OYUN.sakla(); salonCiz(); } else if (K.pul >= t.fiyat) { ARAY.pul(-t.fiyat); K.ulag.push(t.ad); K.sec = t.ad; OYUN.sakla(); SES.ac(); SES.cal('varis', .5); SES.diz([['yol', 'ulag']], null, true); salonCiz(); yaz('smag', 'Täze ulagyňyz gutly bolsun!'); } });
 }
 
