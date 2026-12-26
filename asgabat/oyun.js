@@ -116,18 +116,18 @@ function surus(dt) {
   const kay = Math.max(Math.abs(l) / 5, el && m > 4 ? .8 : 0, frn && f0 > 9 ? .45 : 0, Math.abs(yanal) > 11.5 ? .35 : 0); ben.kay += ((ben.asf ? sinir(kay, 0, 1) : 0) - ben.kay) * Math.min(1, dt * 8);
   if (acik && !bitti) sure += dt; if (acik && gaz && hiz < .6) ben.sikis += dt; else ben.sikis = Math.max(0, ben.sikis - dt * 2);
 }
-let arac, sedan, suv, alti; const egO = [0, 0], _y = new T.Vector3(), _o = new T.Vector3();
+let arac, alti; const egO = [0, 0], _y = new T.Vector3(), _o = new T.Vector3();
 const yerY = (x, z) => S.H(x, z) + (asfalt(x, z) ? 0 : S.KALDIRIM);
 function arabaPoz(dt) {
   const fx = -Math.sin(ben.h), fz = -Math.cos(ben.h), on = zeminY(ben.x + fx * 1.35, ben.z + fz * 1.35, ben.y), ar = zeminY(ben.x - fx * 1.35, ben.z - fz * 1.35, ben.y), sg = zeminY(ben.x - fz * .8, ben.z + fx * .8, ben.y), sl = zeminY(ben.x + fz * .8, ben.z - fx * .8, ben.y), k = dt > .2 ? 1 : 1 - Math.exp(-dt * 16);
   const tit = ben.asf || sakin ? 0 : Math.sin(ben.x * 1.7 + ben.z * 2.3) * .016 * Math.min(1, Math.abs(ben.v) / 8);
   ben.y += ((on + ar) / 2 + tit - ben.y) * k; ben.ey += (Math.atan2(on - ar, 2.7) - ben.ey) * k; ben.ez += (Math.atan2(sg - sl, 1.6) - ben.ez) * k; ben.kot = ben.y - S.H(ben.x, ben.z);
-  const o = arac.o; o.position.set(ben.x, ben.y, ben.z); o.rotation.set(ben.ey + ben.dal, ben.h, ben.ez - ben.yat, 'YXZ'); o.updateMatrix(); o.updateMatrixWorld(true); arac.d.matrix.copy(o.matrix); arac.d.updateMatrixWorld(true); arac.u.uR.value.set(.80, .80, .79, ben.fren); arac.u.uQ.value.set(0, 0, ben.spin % 6.28318, ben.don * 1.15);
+  const o = arac.o; o.position.set(ben.x, ben.y, ben.z); o.rotation.set(ben.ey + ben.dal, ben.h, ben.ez - ben.yat, 'YXZ'); o.updateMatrix(); o.updateMatrixWorld(true); for (const m of [arac.d, arac.cam]) if (m) { m.matrix.copy(o.matrix); m.updateMatrixWorld(true); } arac.u.uR.value.set(.80, .80, .79, ben.fren); arac.u.uQ.value.set(0, 0, ben.spin % 6.28318, ben.don * 1.15);
 }
 function trafikCiz() {
-  for (const k of [sedan.yakin, sedan.uzak, suv.yakin, suv.uzak, alti]) k.sifirla(); { const p = Math.tan(ben.ey), q = Math.tan(ben.ez), fx = -Math.sin(ben.h), fz = -Math.cos(ben.h); alti.ekle(ben.x, ben.y - .01, ben.z, ben.h, fx * p - fz * q, fz * p + fx * q); }
-  for (const c of YOL.A) { const y = c.y, fx = -Math.sin(c.h), fz = -Math.cos(c.h); S.egim(c.x, c.z, egO); const p = c.ph, r = Math.atan(egO[0] * -fz + egO[1] * fx), te = Math.tan(p), F = c.tur ? suv : sedan; (c.d < C.kalite.araba ? F.yakin : F.uzak).ekle(c.x, y, c.z, c.h, p, r, c.spin % 6.28318, c.dir, c.renk[0], c.renk[1], c.renk[2], c.fren); if (c.d < 130) alti.ekle(c.x, y, c.z, c.h, fx * te - fz * Math.tan(r), fz * te + fx * Math.tan(r)); }
-  for (const k of [sedan.yakin, sedan.uzak, suv.yakin, suv.uzak, alti]) k.bitir();
+  FILO.sifirla(); alti.sifirla(); { const p = Math.tan(ben.ey), q = Math.tan(ben.ez), fx = -Math.sin(ben.h), fz = -Math.cos(ben.h); alti.ekle(ben.x, ben.y - .01, ben.z, ben.h, fx * p - fz * q, fz * p + fx * q); FILO.benEkle(arac.t, ben.x, ben.y, ben.z, ben.h, ben.ey + ben.dal, ben.ez - ben.yat); }
+  for (const c of YOL.A) { const y = c.y, fx = -Math.sin(c.h), fz = -Math.cos(c.h); S.egim(c.x, c.z, egO); const p = c.ph, r = Math.atan(egO[0] * -fz + egO[1] * fx), te = Math.tan(p); FILO.ekle(c.T, c.d, c.x, y, c.z, c.h, p, r, c.spin, c.dir, c.renk, c.fren, c.pno); if (c.d < 130) alti.ekle(c.x, y, c.z, c.h, fx * te - fz * Math.tan(r), fz * te + fx * Math.tan(r)); }
+  FILO.bitir(); alti.bitir();
 }
 
 /* ---------- Trafik ışığı direkleri ---------- */
@@ -205,7 +205,7 @@ function harita() {
 
 /* ---------- Oyun akışı ---------- */
 const HAT = 'asgabatTur2', sakla = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { } }, al = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-function koy(x, z, h, kot) { Object.assign(ben, { x, z, h, vx: 0, vz: 0, v: 0, l: 0, don: 0, dal: 0, yat: 0, sars: 0, sikis: 0, kay: 0 }); ben.y = kot ? S.H(x, z) + kot : yerY(x, z); ben.kot = kot || 0; kamH = h; kamD = 6; agacM[0] = 1e9; isikM = [1e9, 0]; C.esyaBoz(); C.uzakGolgeBoz(); YOL.bosalt(); sokak = ''; sokT = 0; arabaPoz(1); YOL.trafik(0, ben, C.kalite.trafik, true); }
+function koy(x, z, h, kot) { Object.assign(ben, { x, z, h, yb: arac.t.yb, vx: 0, vz: 0, v: 0, l: 0, don: 0, dal: 0, yat: 0, sars: 0, sikis: 0, kay: 0 }); ben.y = kot ? S.H(x, z) + kot : yerY(x, z); ben.kot = kot || 0; kamH = h; kamD = 6; agacM[0] = 1e9; isikM = [1e9, 0]; C.esyaBoz(); C.uzakGolgeBoz(); YOL.bosalt(); sokak = ''; sokT = 0; arabaPoz(1); YOL.trafik(0, ben, C.kalite.trafik, true); }
 function yolaKoy() { const b = YOL.enYakin(ben.x, ben.z, { h: ben.h, y: ben.y, r: 500, rk: 1 }); if (!b) return; const o = [0, 0, 0, 0], yon = b.yon; YOL.yolda(b.e, yon, sinir(yon > 0 ? b.s : b.e.L - b.s, 1, b.e.L - 1), YOL.seritYan(b.e, YOL.seritSay(b.e) - 1), o); koy(o[0], o[1], Math.atan2(-o[2], -o[3]), o[4]); rotaKur(); }
 function hedefAyarla() { const d = DURAK[durak]; isikS.visible = !!d; if (d) { isikS.position.set(d.x, S.H(d.x, d.z), d.z); isikS.updateMatrix(); } rotaKur(); }
 function vardi() {
@@ -256,7 +256,7 @@ function ciz() {
   const k = C.kam; k.getWorldDirection(yonV); yonV.y = 0; yonV.normalize(); const ax = k.position.x + yonV.x * 14, az = k.position.z + yonV.z * 14; if (Math.hypot(ax - agacM[0], az - agacM[1]) > 3) { agacM[0] = ax; agacM[1] = az; C.agacYakin(ax, az); C.ayrinti(k.position.x, k.position.z); } C.esyaGuncelle(ben.x, ben.z); C.balkonGolge(ben.x, ben.z);
   C.r.info.reset(); C.golgeler(_o.set(ben.x, ben.y, ben.z), yonV); C.r.render(C.sahne, k);
 }
-OYUN.durum = () => ({ mod, durak, sure, R, rs, oran, sektor: C.sek.size, kuyruk: hazir.length + durum.size, cizim: C.r.info.render.calls, ucgen: C.r.info.render.triangles, isci: !!isci, trafik: YOL.A.length, sokak, fps: OYUN.olcum.fps }); OYUN.koy = koy; OYUN.ilerlet = ilerlet; OYUN.ciz = ciz; OYUN.basla = basla; OYUN.git = i => { durak = i; hedefAyarla(); }; OYUN.pad = pad; OYUN.dondur = v => { kaybol = v; son = performance.now(); };
+OYUN.durum = () => ({ mod, durak, sure, R, rs, oran, sektor: C.sek.size, kuyruk: hazir.length + durum.size, cizim: C.r.info.render.calls, ucgen: C.r.info.render.triangles, isci: !!isci, trafik: YOL.A.length, sokak, fps: OYUN.olcum.fps }); OYUN.koy = koy; OYUN.ilerlet = ilerlet; OYUN.ciz = ciz; OYUN.basla = basla; OYUN.git = i => { durak = i; hedefAyarla(); }; OYUN.pad = pad; OYUN.kamera = kamera; OYUN.araba = async ad => { arac.gor(false); arac = await FILO.ana(FILO.bul(ad)); arac.gor(true); arabaPoz(1); }; Object.defineProperty(OYUN, 'arac', { get: () => arac }); OYUN.dondur = v => { kaybol = v; son = performance.now(); };
 
 /* ---------- Girdi ---------- */
 const TUSLAR = /^(Arrow|Space$|Key[WASDR]$)/; const parmak = new Map(); function birak() { for (const k in tus) tus[k] = false; for (const k in pad) pad[k] = false; parmak.clear(); document.querySelectorAll('#pads .on').forEach(b => b.classList.remove('on')); }
@@ -278,14 +278,14 @@ function girdi() {
 OYUN.kur = async kalite => {
   Object.assign(C.kalite, kalite); oran = Math.min(devicePixelRatio || 1, C.kalite.dpr); C.AY = C.kalite.agac;
   const J = ad => INDIR(`veri/${ad}.json`, 'json'), D = ad => INDIR(`doku/${ad}.webp`, 'blob').then(b => C.resim(ad, b));
-  const [arazi, gok, yol, agac, ana, sd, sv, zr, zn, ig, ia, cr, cn] = await Promise.all([...['arazi', 'gok', 'yol', 'agac', 'araba_ana', 'araba_sedan', 'araba_suv'].map(J), ...['zemin_r', 'zemin_n', 'gok', 'agac', 'cephe_r', 'cephe_n'].map(D)]);
+  const [arazi, gok, yol, agac, zr, zn, ig, ia, cr, cn] = await Promise.all([...['arazi', 'gok', 'yol', 'agac'].map(J), ...['zemin_r', 'zemin_n', 'gok', 'agac', 'cephe_r', 'cephe_n'].map(D)]);
   S.araziKur(arazi); const tuval = $('c'); C.kur(tuval, gok); tuval.addEventListener('webglcontextlost', e => { e.preventDefault(); kaybol = true; window.HATA_GOSTER('Ekran kartı belleği doldu', 'Sayfayı yeniden aç; oyun bu kez daha hafif ayarlarla başlar.'); }); boyut();
   isciKur(arazi); YOL.kur(yol); const vb = new Map(); for (const [i, j] of [[0, 0], [90, 0], [-90, 0], [0, 90], [0, -140]]) { const a = Math.floor((VITRIN.x + i - C.X0) / 512) >> 1, b = Math.floor((VITRIN.z + j - C.Z0) / 512) >> 1; vb.set(a + ',' + b, 1); } const vk = Promise.all([...vb.keys()].map(karoIndir)); const vs = simgeIndir('garassyzlyk');
   C.gokKur(ig); C.zeminMalzeme(C.diziDoku([zr], 512, 6, true), C.diziDoku([zn], 512, 6, false)); C.cizgiMalzeme(); C.cepheMalzeme(C.diziDoku([cr], 512, 8, true), C.diziDoku([cn], 512, 8, false));
-  await ara(); C.agacKur(S.agCoz(agac), ia); C.ortamKur(); C.esyaKur(); arac = C.arabaKur(ana, 'ana'); sedan = C.arabaKur(sd); suv = C.arabaKur(sv); alti = C.alti(60); hedefKur(); await ara();
+  await ara(); C.agacKur(S.agCoz(agac), ia); C.ortamKur(); C.esyaKur(); await FILO.kur(); arac = await FILO.ana(FILO.bul('camry')); arac.gor(true); FILO.belgim(FILO.belgi()); alti = C.alti(60); hedefKur(); await ara();
   await vk; ben.y = 0; const sn = performance.now(); // vitrin çevresi hazır olana dek bekle
   while (performance.now() - sn < 40000) { akis(ben.x, ben.z, 0, 0); while (sektorAl(ben.x, ben.z)); let ek = 0; for (let j = 0; j < C.NZ; j++) for (let i = 0; i < C.NX; i++) if (kutuUz(i, j, ben.x, ben.z) < 130 && !C.sek.has(i + ',' + j)) ek++; if (!ek) break; await bekle(30); }
-  await vs; ben.y = yerY(ben.x, ben.z); arabaPoz(1); trafikCiz(); mod = 'menu'; kamera(0); await ara(); girdi(); ilerlet(0); ciz(); son = performance.now(); requestAnimationFrame(kare); arkaplan();
+  await vs; ben.y = yerY(ben.x, ben.z); arabaPoz(1); trafikCiz(); mod = 'menu'; kamera(0); await ara(); girdi(); ilerlet(0); ciz(); son = performance.now(); requestAnimationFrame(kare); arkaplan(); FILO.arkada();
 };
 const bekle = t => new Promise(o => setTimeout(o, t)), ara = () => new Promise(o => requestAnimationFrame(() => setTimeout(o, 0)));
 async function arkaplan() {              // uzak manzara: ilk görüntüden sonra

@@ -73,13 +73,13 @@ const fRenk = `float ka = vK.a * 255. + .01; int kd = int(ka / 16.); float ao = 
     diffuseColor.rgb *= (.90 + .16 * g.r - .10 * smoothstep(.55, .62, g.g) * (1. - smoothstep(.62, .70, g.g)) + .05 * (h - .5) + .10 * (g2.r - .5)) * (1. - .35 * ek); }
   else if (kd == 11) { vec3 an = abs(vWN); vec2 q = an.x > an.z ? vDunya.zy : vDunya.xy; vec2 ks = vec2(1.5, 3.6), fw = max(fwidth(q), .001), f = abs(fract(q / ks) - .5) * ks, c2 = clamp((vec2(.04, .11) - (ks * .5 - f)) / fw + .5, 0., 1.) * min(vec2(1.), vec2(.08, .22) / fw); cH = floor(q / ks); cE = 1. - (1. - c2.x) * (1. - c2.y); float h = fract(sin(dot(cH, vec2(12.9898, 78.233))) * 43758.5453); diffuseColor.rgb = mix(diffuseColor.rgb * (.7 + .6 * h), vec3(.42, .44, .46), cE); }`;
 C.pbr = (o = {}) => { // {filo, cila, tk}
-  const Mt = o.cila ? T.MeshPhysicalMaterial : T.MeshStandardMaterial, m = new Mt({ envMap: C.ortam, envMapIntensity: 1, side: o.cift ? T.DoubleSide : T.FrontSide }); if (o.cila) { m.clearcoat = 1; m.clearcoatRoughness = .03; }
-  const u = m.userData.u = { TK: { value: o.tk || new T.Vector4(0, 0, 0, 0) }, uQ: { value: new T.Vector4() }, uR: { value: new T.Vector4(1, 1, 1, 0) } };
-  yamaPbr(m, { ad: 'pbr' + (o.filo ? 1 : 0) + (o.cila ? 1 : 0), u, filo: o.filo, cila: o.cila }); return m;
+  const Mt = o.cila ? T.MeshPhysicalMaterial : T.MeshStandardMaterial, m = new Mt({ envMap: C.ortam, envMapIntensity: 1, side: o.cift ? T.DoubleSide : T.FrontSide, transparent: !!o.cam, depthWrite: !o.cam }); if (o.cila) { m.clearcoat = 1; m.clearcoatRoughness = .03; }
+  const u = m.userData.u = { TK: { value: o.tk || new T.Vector4(0, 0, 0, 0) }, uQ: { value: new T.Vector4() }, uR: { value: new T.Vector4(1, 1, 1, 0) }, uIc: { value: 0 } };
+  yamaPbr(m, { ad: 'pbr' + (o.filo ? 1 : 0) + (o.cila ? 1 : 0) + (o.cam ? 'c' : '') + (o.cift ? 'i' : ''), u, filo: o.filo, cila: o.cila, cam: o.cam, cift: o.cift }); return m;
 };
 function yamaPbr(m, d) {
   C.yama(m, { ad: d.ad, u: d.u, vPar: vParcalar(d.filo), vNor: vHesap(d.filo), vPos: 'vec3 transformed = pp;', fPar: 'float cE = 0.; vec2 cH = vec2(0.); varying vec4 vK; varying vec3 vWN; varying vec3 vBoya; varying float vFren; varying vec3 vYer;\n' + TUR, fRenk });
-  const e = m.onBeforeCompile; m.onBeforeCompile = s => { e(s);
+  const e = m.onBeforeCompile; m.onBeforeCompile = s => { e(s); if (d.cift) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); if (dot(normal, normalize(vViewPosition)) < -.2) normal = -normal; vec3 nonPerturbedNormal = normal;'); if (d.cam) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uIc;').replace('#include <opaque_fragment>', 'float fa = kd == 9 ? .5 : kd == 7 ? .16 : .46; fa *= mix(1., .28, uIc); diffuseColor.a = mix(fa, 1., (1. - .75 * uIc) * .85 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 4.));\n#include <opaque_fragment>');
     s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = PUZ[kd];').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = MET[kd];')
       .replace('#include <emissivemap_fragment>', `if (kd == 9) totalEmissiveRadiance += diffuseColor.rgb * (.12 + 7. * vFren); else if (kd == 7) totalEmissiveRadiance += vec3(.32); else if (kd == 5) totalEmissiveRadiance += diffuseColor.rgb * .28; else if (kd == 14) { float ya = vK.b > .25 ? vBoya.b : vK.g > .5 ? vBoya.g : vBoya.r; totalEmissiveRadiance += vK.rgb * vK.rgb * ya * 5.; diffuseColor.rgb *= .10; }`)
       .replace('#include <lights_fragment_end>', '{ float so = smoothstep(.12, .75, ao); if (kd == 3 || kd == 12) radiance = mix(radiance, vec3(dot(radiance, vec3(.45, .5, .05)) * 1.25), .8); radiance *= so;\n#ifdef USE_CLEARCOAT\n clearcoatRadiance *= so;\n#endif\n }\n#include <lights_fragment_end>').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + (d.cila ? 'if (kd != 10) material.clearcoat = 0.;\n' : '') + 'if (kd == 6 || kd == 11) { material.specularColor = mix(vec3(.10), vec3(.03), cE); material.specularF90 = 1.; }').replace('#include <normal_fragment_maps>', `if (kd == 11) { float h1 = fract(sin(dot(cH, vec2(39.346, 11.135))) * 24634.634), h2 = fract(h1 * 71.7); normal = normalize(normal + (viewMatrix * vec4((h1 - .5) * .03, (h2 - .5) * .03, (h1 - .5) * -.03, 0.)).xyz); }`); };
@@ -97,8 +97,12 @@ C.Kume = (parca, en, o = {}) => {
 /* ---- arabalar ---- */
 C.arabaKur = (veri, tur) => { // tur: 'ana' tek araç, yoksa filo
   const P = SEHIR.agCoz(veri), t = veri.teker, tk = new T.Vector4(Math.abs(t[0][0]), veri.r, t[0][2], t[1][2]);
-  if (tur === 'ana') { const m = C.pbr({ cila: true, tk }), o = new T.Mesh(C.model(P[0]), m), gm = golgeMal(false, tk), d = new T.Mesh(o.geometry, gm); gm.uniforms.uQ = m.userData.u.uQ; o.matrixAutoUpdate = d.matrixAutoUpdate = false; o.frustumCulled = d.frustumCulled = false; C.sahne.add(o); C.golge.add(d); return { o, d, u: m.userData.u, r: veri.r }; }
-  const y = C.pbr({ filo: true, cila: true, tk }), u = C.pbr({ filo: true, tk }); return { yakin: C.Kume(P[0], 40, { mal: y, tk }), uzak: C.Kume(P[1], 160, { mal: u, tk, golge: false }), r: veri.r };
+  if (tur === 'ana') {
+    const m = C.pbr({ cila: true, tk, cift: true }), o = new T.Mesh(C.model(P[0]), m), gm = golgeMal(false, tk), d = new T.Mesh(o.geometry, gm); gm.uniforms.uQ = m.userData.u.uQ; C.sahne.add(o); C.golge.add(d); const L = [o, d]; let cam = null;
+    if (P[1]) { const c = C.pbr({ cam: true, cift: true, tk }); c.userData.u.uQ = m.userData.u.uQ; c.userData.u.uR.value = m.userData.u.uR.value; cam = new T.Mesh(C.model(P[1]), c); cam.renderOrder = 25; C.sahne.add(cam); L.push(cam); }
+    for (const k of L) { k.matrixAutoUpdate = false; k.frustumCulled = false; } return { o, d, cam, u: m.userData.u, cu: cam && cam.material.userData.u, r: veri.r };
+  }
+  const y = C.pbr({ filo: true, cila: true, tk }), u = C.pbr({ filo: true, tk }); return { yakin: C.Kume(P[0], 16, { mal: y, tk }), uzak: C.Kume(P[1] || P[0], 40, { mal: u, tk, golge: false }), r: veri.r };
 };
 /* simge yapı: tek ağ, iki gölge kademesine de girer */
 C.simgeEkle = veri => {

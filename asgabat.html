@@ -165,7 +165,7 @@ function ayar() {
 async function basla() {
   try {
     cizgi(); var t = document.createElement('canvas'), g = t.getContext('webgl2'); if (!g) throw Error('WEBGL'); var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
-    await betik('three.js'); await betik('kutuphane.js'); await betik('sehir.js'); await betik('bina.js'); await Promise.all([betik('cizim.js').then(function () { return betik('esya.js'); }), betik('yol.js')]); await betik('oyun.js');
+    await betik('three.js'); await betik('kutuphane.js'); await betik('sehir.js'); await betik('bina.js'); await Promise.all([betik('cizim.js').then(function () { return betik('esya.js'); }).then(function () { return betik('filo.js'); }), betik('yol.js')]); await betik('oyun.js');
     await OYUN.kur(ayar()); bitti = true; $('yuk').hidden = true; $('play').hidden = false; if (!matchMedia('(pointer:coarse)').matches) $('play').focus({ preventScroll: true }); setTimeout(function () { try { sessionStorage.removeItem('asgabatYarim'); } catch (e) { } }, 15000);
   } catch (h) {
     console.error(h); if (hata) return; var m = String(h && h.message || h);
