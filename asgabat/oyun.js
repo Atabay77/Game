@@ -190,11 +190,11 @@ function kamera(dt) {
   const k = C.kam, t = arac.t, buy = Math.max(0, t.yb - 2.3) * 1.3 + Math.max(0, t.yuk - 1.5) * 1.6; if (!bak.tut) { const q = Math.exp(-dt * 5); bak.y *= q; bak.p *= q; }
   if (mod === 'menu' || mod === 'salon') { // başlangyç we awtosalon: maşynyň töwereginden
     const sl = mod === 'salon', a = sl ? ben.h + 2.45 + bak.orbit + (sakin ? 0 : saat * .1) : .11 + (sakin ? 0 : Math.sin(saat * .11) * .12), R = 5.7 + buy, x = ben.x + Math.sin(a) * R, z = ben.z + Math.cos(a) * R; uzak(k, .35); k.position.set(x, Math.max(ben.y, zeminY(x, z, ben.y + 1)) + 1.2 + buy * .15, z); k.lookAt(ben.x, ben.y + (sl ? .75 : 1.9), ben.z);
-    if (k.fov !== 50) k.fov = 50; k.setViewOffset(W, H, sl ? 0 : -W * .21, sl ? H * .03 : 0, W, H); k.updateProjectionMatrix(); k.updateMatrixWorld(); return;
+    if (k.fov !== 50) k.fov = 50; k.setViewOffset(W, H, sl ? 0 : -W * .235, sl ? H * .03 : 0, W, H); k.updateProjectionMatrix(); k.updateMatrixWorld(); return;
   }
   if (k.view && k.view.enabled) k.clearViewOffset(); const v = Math.hypot(ben.vx, ben.vz), s = sakin ? 0 : ben.sars; ben.sars *= Math.exp(-dt * 7);
   if (bak.ic) {                          // sürüjiniň gözünden
-    const g = GOZ[t.ad] || (arac.ic ? [-.36, t.yuk * .795, .12] : [0, t.yuk * .80, t.on * .40]), o = arac.o; _o.set(g[0] - ben.yat * .5, g[1] + s * .02 * Math.sin(saat * 60), g[2] + ben.dal * .8).applyMatrix4(o.matrix); uzak(k, .08); k.position.copy(_o);
+    const g = GOZ[t.ad] || KABIN.goz(t) || (arac.ic ? [-.36, t.yuk * .795, .12] : [0, t.yuk * .80, t.on * .40]), o = arac.o; _o.set(g[0] - ben.yat * .5, g[1] + s * .02 * Math.sin(saat * 60), g[2] + ben.dal * .8).applyMatrix4(o.matrix); uzak(k, .08); k.position.copy(_o);
     k.rotation.set(o.rotation.x * .7 + bak.p - .05, ben.h + bak.y + ben.don * .10, o.rotation.z * .6, 'YXZ'); const f = 62 + (sakin ? 0 : v * .12); if (Math.abs(k.fov - f) > .04) { k.fov = f; k.updateProjectionMatrix(); } kamH = ben.h; k.updateMatrixWorld(); return;
   }
   let hedef = ben.h; if (ben.v > 4) hedef += sinir(sar(Math.atan2(-ben.vx, -ben.vz) - ben.h), -.6, .6) * .35; kamH += sar(hedef - kamH) * Math.min(1, dt * 4.6); yan += ((OYUN.yana || 0) - yan) * Math.min(1, dt * 3); const a = kamH + bak.y + yan, d0 = 5.7 + buy + v * .03 - sinir(ben.ax, -6, 6) * .05, yk = 1.0 + t.yuk * .62 + v * .010 + Math.max(0, -bak.p) * 0, sx = Math.sin(a), sz = Math.cos(a); let d = d0 * Math.cos(sinir(bak.p, -.2, 1.1));
@@ -236,7 +236,7 @@ function kare(simdi) { requestAnimationFrame(kare); if (kaybol) return; const ha
 function ilerlet(dt) {
   saat += dt; C.G.gZaman.value = saat % 3600; const yor = mod === 'oyun' ? dt : 0;
   if (yor) { birik += dt; while (birik >= DT) { adim(DT, cift = !cift); birik -= DT; } YOL.trafik(dt, ben, C.kalite.trafik); for (const c of YOL.A) { if (c.ivx || c.ivz) { const q = Math.exp(-dt * 4.5); c.ox = sinir(c.ox + c.ivx * dt, -2.2, 2.2); c.oz = sinir(c.oz + c.ivz * dt, -2.2, 2.2); c.ivx *= q; c.ivz *= q; if (Math.abs(c.ivx) + Math.abs(c.ivz) < .02) c.ivx = c.ivz = 0; } if (c.korna && c.d < 60 && window.SES) SES.cal('korna', .5 * (1 - c.d / 60), .95 + (c.no % 5) * .03); } }
-  arabaPoz(yor || (mod === 'oyun' ? 0 : dt)); kamera(dt); if (OYUN.oncesi) OYUN.oncesi(yor); trafikCiz(); if (window.INSAN) { INSAN.sifirla(); if (window.HAYAT) HAYAT.adim(yor, dt); if (OYUN.kanca) OYUN.kanca(dt); INSAN.bitir(); } isiklar(); if (window.SUS) SUS.adim(dt, ben.x, ben.z);
+  arabaPoz(yor || (mod === 'oyun' ? 0 : dt)); kamera(dt); KABIN.ciz(arac, bak.ic && mod !== 'menu' && mod !== 'salon'); if (OYUN.oncesi) OYUN.oncesi(yor); trafikCiz(); if (window.INSAN) { INSAN.sifirla(); if (window.HAYAT) HAYAT.adim(yor, dt); if (OYUN.kanca) OYUN.kanca(dt); INSAN.bitir(); } isiklar(); if (window.SUS) SUS.adim(dt, ben.x, ben.z);
   if ((akT -= dt) <= 0) { akT = .25; akis(ben.x, ben.z, ben.vx, ben.vz); simgeAkis(ben.x, ben.z); yokYer = mod === 'oyun' && !(sektorBul(ben.x, ben.z) && sektorBul(ben.x + ben.vx * 1.8, ben.z + ben.vz * 1.8)); if (yokYer && Math.abs(ben.v) > 2 && window.ARAY) ARAY.mesaj('Karta ýüklenýär…', '', 1); } sektorAl(ben.x, ben.z); if (yor) rotaIzle(dt); if (window.ARAY) ARAY.adim(dt); if (window.SES) SES.adim(dt);
 }
 function ciz() {

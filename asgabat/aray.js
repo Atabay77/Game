@@ -77,7 +77,7 @@ function ulyAc() { dur(); uk = { x: ben.x, z: ben.z, s: .14 }; sec = null; gizle
 
 /* ---------- Menýu ---------- */
 let onceki = 'oyun', sekme = 'is';
-function dur() { if (OYUN.mod !== 'dur') onceki = OYUN.mod; OYUN.mod = 'dur'; birak(); }
+function dur() { if (OYUN.mod !== 'dur') onceki = OYUN.mod; OYUN.mod = 'dur'; gizle('hud', true); birak(); }
 function dowam() { for (const k of ['menu', 'uly', 'salon']) gizle(k, true); OYUN.mod = onceki; if (onceki === 'menu') gizle('start', false); else gizle('hud', false); }
 ARAY.menu = s => { if (s) sekme = s; dur(); gizle('menu', false); gizle('uly', true); gizle('salon', true); gizle('start', true); menuCiz(); };
 const TAB = [['is', 'Tabşyryklar'], ['karta', 'Karta'], ['salon', 'Awtosalon'], ['saz', 'Sazlamalar']];
@@ -87,7 +87,7 @@ function menuCiz() {
   if (sekme === 'is') {
     const H = window.HAYAT; if (!H) return; if (H.is) kart(H.is.ad, 'Häzir ýerine ýetirilýär.', '', [['Tabşyrygy ýatyr', () => { H.isBes(); menuCiz(); }]]);
     kart('Taksi', 'Ýoluň gyrasynda el galdyrýan adamlaryň ýanynda saklaň. Adaty bahasy 20 manat, ýöne käbir müşderiniň puly az bolýar: uzaklyga görä kabul ediň ýa-da ret ediň.', 'Daşalan müşderiler: ' + K.taksi, []);
-    for (const q of H.isler) kart(q.ad, q.ne, manat(K.is[q.id] ? q.pul / 2 : q.pul) + (K.is[q.id] ? ' · ýerine ýetirildi' : ''), [['Başla', () => { dowam(); H.isBasla(q.id); }, 1, !!H.is || onceki === 'menu']], K.is[q.id] ? ' bol' : '');
+    for (const q of H.isler) if (!H.is || H.is.id !== q.id) kart(q.ad, q.ne, manat(K.is[q.id] ? q.pul / 2 : q.pul) + (K.is[q.id] ? ' · ýerine ýetirildi' : ''), [['Başla', () => { dowam(); H.isBasla(q.id); }, 1, !!H.is || onceki === 'menu']], K.is[q.id] ? ' bol' : '');
   } else {
     kart('Ses', K.ses ? 'Ses açyk.' : 'Ses ýapyk.', '', [[K.ses ? 'Sesi ýap' : 'Sesi aç', () => { SES.kapat(K.ses); OYUN.sakla(); menuCiz(); }, 1]]);
     if (onceki !== 'menu') kart('Ýola gaýt', 'Maşyn ilişip galan bolsa, iň ýakyn ýoluň üstüne goýulýar.', '', [['Ýola gaýt', () => { dowam(); OYUN.yolaKoy(); }, 1]]);

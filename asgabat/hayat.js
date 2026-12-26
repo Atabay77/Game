@@ -165,6 +165,12 @@ function musderiler(dt) {
   for (let i = dusen.length - 1; i >= 0; i--) { const a = dusen[i]; if ((a.gidT += dt) < 0) continue; if (a.gidT < .5) { a.t += dt; ciz(a); continue; } const kd = gac(a, dt); if (git(a, a.git[0], a.git[1], 1.35, dt)) { dusen.splice(i, 1); if (a.sonra) { const [e, yon, u, w] = a.sonra, b = gezEkle(e, yon, u, w, a.ad, a.x + a.ox, a.z + a.oz); b.rk = a.rk; b.by = a.by; b.h = a.h; b.t = a.t; ciz(b); } continue; } ciz(a); if (kd) a.t += dt * .5; }
   if (y && y.faz === 'yol' && dt) yolda(dt);
 }
+/* içinden seredilende ýolagçylar oturgyçda görünýär: erkekler öňde, aýallar we çagalar yzda */
+const _yer = new T.Vector3();
+function oturanlar(dt) {
+  if (!OYUN.bak.ic) return; const L = y && (y.faz === 'yol' || y.faz === 'dus') ? [y] : icinde; if (!L.length) return; const Q = KABIN.yerler(OYUN.arac.t), dolu = []; if (!Q) return;
+  for (const a of L) { const i = (/^(erkek|talyp$|yasuly)/.test(a.ad) ? [2, 0, 1] : [0, 1, 2]).find(k => !dolu.includes(k)); if (i === undefined) return; dolu.push(i); a.t += dt; const q = Q[i], cag = /^ok/.test(a.ad); _yer.set(q[0], cag ? q[1] - .47 : Math.min(q[1] - .47, q[3] - 1.27), q[2] - .02).applyMatrix4(OYUN.arac.o.matrix); INSAN.ekle(a.ad, _yer.x, _yer.y, _yer.z, ben.h, 'otur', a.t, a.rk, a.by); }
+}
 function yolda(dt) {
   const m = y, g = m.tip, d = uz(m.v.x, m.v.z, ben.x, ben.z), diy = a => { if (SES.gurle()) return false; SES.diz([[g, a]]); return true; }; m.t += dt; m.ara = (m.ara || 0) - dt;
   if (kms() > OYUN.nav.hiz + 24) { m.as += dt; if (m.as > 1.4 && m.ara <= 0 && diy('gork')) { m.gork++; m.ara = 22; m.as = 0; } } else m.as = 0;
@@ -310,7 +316,7 @@ HAYAT.kur = () => { INSAN.kur().then(() => INSAN.arkada()); FILO.yukle(FILO.bul(
 HAYAT.basla = ilk => { gezT = garT = 0; if (ilk) isT = 5; else ARAY.mesaj('Hoş geldiňiz', `Puluňyz ${manat(K.pul)}`, 4); };
 HAYAT.adim = (dt, ham) => {
   if (!basladi) return; saat += dt; const h = OYUN.mod === 'menu' ? ham : dt; if (dt) izYaz();
-  toparlar(h); gezginler(h); OYUN.yana = y && y.faz === 'sor' || munyan.length ? .5 : pol && pol.faz === 'gel' ? -.5 : 0; if (OYUN.mod !== 'menu') { musderiler(dt); isAdim(dt); const w = HAYAT.is; if (w && w.gec && dt && (w.gec[0] -= dt) <= 0) { const f = w.gec[1]; w.gec = null; f(); } polis(dt); kerwenAdim(dt); awtobuslar(dt); kameralar(dt); cyralar(saat); }
+  toparlar(h); gezginler(h); OYUN.yana = y && y.faz === 'sor' || munyan.length ? .5 : pol && pol.faz === 'gel' ? -.5 : 0; if (OYUN.mod !== 'menu') { musderiler(dt); isAdim(dt); const w = HAYAT.is; if (w && w.gec && dt && (w.gec[0] -= dt) <= 0) { const f = w.gec[1]; w.gec = null; f(); } polis(dt); kerwenAdim(dt); awtobuslar(dt); kameralar(dt); cyralar(saat); oturanlar(dt); }
   if (!dt) return; gurrun(dt);
   if (kms() > OYUN.nav.hiz + 14 && !(pol && pol.faz !== 'garas')) { if ((tizT += dt) > 3) { tizT = -28; SES.yol('tiz'); } } else if (tizT > 0) tizT = 0;
   if (!HAYAT.is && !y && (isT -= dt) <= 0) { const q = ISLER.find(o => !K.is[o.id] && !(o.gowy && OYUN.arac.t.fiyat < (FILO.bul('camry') || {}).fiyat)); isT = 150; if (!q || pol && pol.faz !== 'garas' || OYUN.hedef) return; if (q.id === 'm1') HAYAT.isBasla('m1'); else { SES.diz([['yol', 'tab']], null, true); ARAY.mesaj('Täze tabşyryk: ' + q.ad, 'Menýu, Tabşyryklar bölüminden başlaň.', 6); } }
