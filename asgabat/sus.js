@@ -193,7 +193,7 @@ function goy(L, e, yon, u, hucre, ters, asak) { // ters 1: çepde, garşydan gel
   const w = e.w / 2 + .85; for (let k = 0; k < 5; k++) { YOL.yolda(e, yon, u, (ters ? -1 : 1) * (w + k * .55), O); const x = O[0], z = O[1]; if (!OYUN.sektorBul(x, z)) return -1; if (OYUN.asfalt(x, z)) continue; if (OYUN.temas(x, z, .25)) return 0; const a = ters === 1 ? Math.atan2(O[2], O[3]) : Math.atan2(-O[2], -O[3]); L.push([x, OYUN.yerY(x, z), z, a, hucre, asak]); return 1; } return 0;
 }
 function kenarBelgi(e) {
-  const Y = YOL.Y, L = [], isik = (v, yon) => { for (const q of Y.isik.values()) if (q.e === e.i && (yon > 0) === !!q.uc) return true; return false; }; if (e.kot || e.gobek || e.bag || e.rk < 1) { if (burunlar(e, L)) e.lev = L; return; }
+  const Y = YOL.Y, L = [], isik = (v, yon) => { for (const q of Y.isik.values()) if (q.e === e.i && (yon > 0) === !!q.uc) return true; return false; }; if (e.kot || e.gobek || e.bag || e.rk < 1) { e.lev = L; return; }
   for (const yon of e.tek ? [1] : [1, -1]) {
     const v = yon > 0 ? e.b : e.a, b = yon > 0 ? e.a : e.b, Dg = (Y.K[v] || []).map(i => Y.E[i]).filter(f => f !== e), enb = Dg.reduce((m, f) => Math.max(m, f.rk), 0), c = isik(v, yon), H = [];
     if (e.rk >= 3 && e.L > 130 && (Y.K[b] || []).length > 2 && (e.rk > 4 || e.i % 2)) H.push([Math.min(24, e.L * .2), B[e.hiz] === undefined ? B[60] : B[e.hiz]]);
@@ -207,10 +207,10 @@ function kenarBelgi(e) {
     const w = e.w / 2, bak = (u, k) => { YOL.yolda(e, 1, u, -w - k, O); return OYUN.sektorBul(O[0], O[1]) ? OYUN.asfalt(O[0], O[1]) ? 1 : 0 : 2; };
     for (let u = 1; u < Math.min(42, e.L * .5); u += .8) { const q = bak(u, .8); if (q === 2) return; if (q || bak(u + 1, .8) || bak(u + 1, 1.3)) continue; let g = 1.3; while (g < 7 && bak(u + 1, g) === 0) g += .3; if (g < 7) { YOL.yolda(e, 1, u + .9, -w - g / 2, O); if (!cyraVar(O[0], O[1], .6)) { L.push([O[0], OYUN.yerY(O[0], O[1]), O[1], Math.atan2(-O[2], -O[3]), B.sag, e.i % 3 ? B.gyzyl : B.sary]); agacAl(O[0], O[1], 1.9); agacAl(O[0] - O[2] * 2, O[1] - O[3] * 2, 1.6); } } break; }
   }
-  if (burunlar(e, L)) e.lev = L;
+  e.lev = L;
 }
-/* suratdan alnan ada burunlary; sektor entek ýok bolsa false: soň ýene synanyşylýar */
-function burunlar(e, L) { for (const q of BURUN) { if (q.e === undefined) { const b = YOL.enYakin(q[0], q[1], { r: 70, rk: 3 }); q.e = b ? b.e.i : -1; } if (q.e === e.i) { if (!OYUN.sektorBul(q[0], q[1])) return false; L.push([q[0], OYUN.yerY(q[0], q[1]), q[1], q[2], q[3], q[4]]); agacAl(q[0], q[1], 1.9); } } return true; }
+/* suratdan alnan ada burunlary: sektor ýüklenende bir gezek beýikligi tapylýar */
+function burunlar(x, z, levha) { for (const q of BURUN) { if (Math.hypot(q[0] - x, q[1] - z) > 170) continue; if (q.y === undefined) { if (!OYUN.sektorBul(q[0], q[1])) continue; q.y = OYUN.yerY(q[0], q[1]); agacAl(q[0], q[1], 1.9); } levha(q[0], q.y, q[1], q[2], q[3], q[4]); } }
 /* çatrykda nirä: göni, çepe, saga köçe atlary */
 function ugurlar(e, yon) {
   const Y = YOL.Y, v0 = yon > 0 ? e.b : e.a, o = [0, 0, 0, 0, 0, 0], en = {}; YOL.yolda(e, yon, e.L - 1, 0, o); const o1 = o.slice(), h0 = Math.atan2(o[3], o[2]), q = [[v0, 0]], gor = new Set([v0]);
@@ -220,7 +220,7 @@ function ugurlar(e, yon) {
 }
 /* suratlardan okalan hakyky tagtalar: [x, z, h ugry, hatarlar] */
 /* suratdan: Berkararyň girelgesindäki adajygyň burnundaky belgi [x, z, ugur, belgi, aşagy] */
-const BURUN = [[1946.3, 1313.9, Math.atan2(-.82, -.57), B.sag, B.sary], [3825.6, -586.7, Math.atan2(-.89, -.45), B.iki, B.gyzyl]];
+const BURUN = [[1946.3, 1313.9, Math.atan2(-.82, -.57), B.sag, B.sary], [3825.6, -586.7, Math.atan2(-.89, -.45), B.iki, B.gyzyl], [1987.4, 1354.2, Math.atan2(-.8, -.6), B.bas, B.park], [2001.4, 1364.3, Math.atan2(-.8, -.6), B.dur], [2099.4, 1428.6, Math.atan2(-.83, -.56), B.bas]];
 const HAKYKY = [[2033, 837, -1.742, [[-1, 'Şäher merkezi'], [-1, 'Olimpiýa şäherjigi'], [-1, 'Buz köşgi'], [0, 'Garaşsyzlyk binasy'], [1, 'Milli muzeý'], [1, 'Arçabil', 'g'], [1, 'Türkmenbaşy', 'y']]]];
 /* her uly çatrykdan yza ýöräp tagtanyň ornuny tap: kenar no -> [[yon, u, L]] */
 let TAG = null;
@@ -323,7 +323,7 @@ function* goz(x, z) { // golaýdaky hemme zady täzeden ýygna; iş kadrlara bö
   }
   /* ýol belgileri we görkeziji tagtalar */
   const LY = [], LU = []; YOL.yakin(x, z, 440, e => { if (e.rk >= 4) LU.push(e); }); YOL.yakin(x, z, 190, e => { if (e.rk >= 1) LY.push(e); }); yield;
-  for (const e of LY) { if (e.lev === undefined) { kenarBelgi(e); yield; } if (e.lev) for (const q of e.lev) if (Math.hypot(q[0] - x, q[2] - z) < 170) levha(q[0], q[1], q[2], q[3], q[4], q[5]); }
+  burunlar(x, z, levha); for (const e of LY) { if (e.lev === undefined) { kenarBelgi(e); yield; } if (e.lev) for (const q of e.lev) if (Math.hypot(q[0] - x, q[2] - z) < 170) levha(q[0], q[1], q[2], q[3], q[4], q[5]); }
   const pursCiz = q => { /* pürs, aýaklar */ const g = q.tur, d = Math.hypot(q.x - x, q.z - z), n = Math.ceil((q.ini + .9) / 2.4), s0 = (q.ini - n * 2.4) / 2 + 1.2, y = q.y + 6.02; for (const p of q.A) { const Y = OYUN.yerY(p[0], p[1]); K[(p[2] ? 'or' : 'ay') + g].ekle(p[0], Math.min(Y, q.y) - .02, p[1], q.h); if (Math.hypot(p[0] - x, p[1] - z) < 42) E.push(p[0], p[1], .55, Y); } for (let i = 0; i < n; i++) { const s = s0 + i * 2.4, X = q.P0[0] + q.ux * s, Z_ = q.P0[1] + q.uz * s; K[(d < 130 ? 'pu' : 'pz') + g].ekle(X, y, Z_, q.h); } return y + .56; };
   for (const e of LU) { if (e.tag === undefined) { kenarTagta(e); yield; } if (e.led === undefined) { kenarLed(e); yield; } if (e.tag === undefined || e.led === undefined) hakyky = false;
     for (const q of e.tag || []) { if (Math.hypot(q.x - x, q.z - z) > (q.pano ? 300 : 430)) continue; const a = Math.atan2(-q.dx, -q.dz), rx = -q.dz, rz = q.dx;

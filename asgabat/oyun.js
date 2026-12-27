@@ -173,7 +173,7 @@ async function ulagSec(ad) { const a = await FILO.ana(FILO.bul(ad)); if (arac &&
 function trafikCiz() {
   FILO.sifirla(); alti.sifirla(); { const p = Math.tan(ben.ey), q = Math.tan(ben.ez), fx = -Math.sin(ben.h), fz = -Math.cos(ben.h); alti.ekle(ben.x, ben.y - .01, ben.z, ben.h, fx * p - fz * q, fz * p + fx * q, arac.kutu); FILO.benEkle(arac.t, ben.x, ben.y, ben.z, ben.h, ben.ey + ben.dal, ben.ez - ben.yat); }
   const kp = C.kam.position; for (const c of YOL.A) { const fx = -Math.sin(c.h), fz = -Math.cos(c.h), kx = kp.x - c.x, kz = kp.z - c.z, m = Math.hypot(kx, kz); if (m > 14 && kx * yonV.x + kz * yonV.z > -.45 * m) continue; /* kameranyň yzynda */ if (Math.abs(kx * fx + kz * fz) < c.T.yb + .8 && Math.abs(kx * -fz + kz * fx) < c.T.en / 2 + .6 && Math.abs(kp.y - c.y - 1) < c.T.yuk) continue; /* kameranyň içinde galan ulag çyzylmaýar */ S.egim(c.x, c.z, egO); const p = c.ph, r = Math.atan(egO[0] * -fz + egO[1] * fx), te = Math.tan(p); FILO.ekle(c.T, c.d, c.x, c.y, c.z, c.h, p, r, c.spin, c.dir, c.renk, c.fren, c.pno); if (c.d < 130) alti.ekle(c.x, c.y, c.z, c.h, fx * te - fz * Math.tan(r), fz * te + fx * Math.tan(r), c.T.kutu); }
-  FILO.bitir(); alti.bitir();
+  FILO.duran(kp, yonV, alti); FILO.bitir(); alti.bitir();
 }
 
 /* ---------- Swetofor sütünleri ---------- */
@@ -269,14 +269,14 @@ OYUN.kur = async () => {
   S.araziKur(arazi); const tuval = $('c'); C.kur(tuval, gok); { const g = C.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); kartAd = String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '').replace(/^ANGLE \([^,]*, *|, *(OpenGL|Vulkan|Direct3D|D3D).*$/g, ''); oran = ekrOran(); } tuval.addEventListener('webglcontextlost', e => { e.preventDefault(); kaybol = true; window.HATA_GOSTER('Ekran kartynyň ýady doldy', 'Beýleki programmalary ýapyp, sahypany täzeden açyň.'); }); boyut(); addEventListener('resize', boyut); kaba.addEventListener('change', boyut);
   isciKur(arazi); YOL.kur(yol); const vb = new Map(); for (const [i, j] of [[0, 0], [90, 0], [-90, 0], [0, 90], [0, -140]]) { const a = Math.floor((VITRIN.x + i - C.X0) / 512) >> 1, b = Math.floor((VITRIN.z + j - C.Z0) / 512) >> 1; vb.set(a + ',' + b, 1); } const vk = Promise.all([...vb.keys()].map(karoIndir)), vs = simgeIndir('garassyzlyk');
   C.gokKur(ig); C.zeminMalzeme(C.diziDoku(zr, 512, 6)); C.cizgiMalzeme(); C.cepheMalzeme(C.diziDoku(cr, 512, 8), C.karoDoku(kr, km));
-  await ara(); C.agacKur(S.agCoz(agac), ia); C.ortamKur(); C.esyaKur(); await FILO.kur(); C.r.compile(C.sahne, C.kam); if (!K.ulag.length || !K.ulag.every(a => (FILO.bul(a) || {}).fiyat >= 0) || !K.ulag.includes(K.sec)) { K.ulag = ['vaz2107']; K.sec = 'vaz2107'; } if (!K.belgi) { K.belgi = FILO.belgi(); OYUN.sakla(); } await ulagSec(K.sec); FILO.belgim(K.belgi); alti = C.alti(60); hedefKur(); await ara();
+  await ara(); C.agacKur(S.agCoz(agac), ia); C.ortamKur(); C.esyaKur(); await FILO.kur(); C.r.compile(C.sahne, C.kam); if (!K.ulag.length || !K.ulag.every(a => (FILO.bul(a) || {}).fiyat >= 0) || !K.ulag.includes(K.sec)) { K.ulag = ['vaz2107']; K.sec = 'vaz2107'; } if (!K.belgi) { K.belgi = FILO.belgi(); OYUN.sakla(); } await ulagSec(K.sec); FILO.belgim(K.belgi); alti = C.alti(150); hedefKur(); await ara();
   await vk; ben.y = 0; const sn = performance.now(); // başlangyç sahnasynyň töweregi taýýar bolýança garaş
   while (performance.now() - sn < 40000) { akis(ben.x, ben.z, 0, 0); while (sektorAl(ben.x, ben.z)); let ek = 0; for (let j = 0; j < C.NZ; j++) for (let i = 0; i < C.NX; i++) if (kutuUz(i, j, ben.x, ben.z) < 130 && !C.sek.has(i + ',' + j)) ek++; if (!ek) break; await bekle(30); }
   await vs; ben.y = yerY(ben.x, ben.z); arabaPoz(1); trafikCiz(); mod = 'menu'; kamera(0); await ara(); if (window.ARAY) ARAY.kur(); ilerlet(0); ciz(); son = performance.now(); requestAnimationFrame(kare); arkaplan();
 };
 async function arkaplan() {              // uzak görnüş, galan maşynlar we adamlar ilkinji suratdan soň
   const J = ad => INDIR(`veri/${ad}.json`, 'json'), D = ad => INDIR(`doku/${ad}.webp`, 'blob').then(b => C.resim(ad, b));
-  await Promise.all([Promise.all([J('dag'), D('dag')]).then(([o, i]) => C.dagKur(o, i)), D('uzak').then(i => C.uzakZemin(i)), J('ufuk').then(o => C.ufukCiz(S.ufukKur(o, C.X0, C.Z0)))].map(p => p.catch(h => console.warn(h))));
+  await Promise.all([J('parkli').then(FILO.duranKur), Promise.all([J('dag'), D('dag')]).then(([o, i]) => C.dagKur(o, i)), D('uzak').then(i => C.uzakZemin(i)), J('ufuk').then(o => C.ufukCiz(S.ufukKur(o, C.X0, C.Z0)))].map(p => p.catch(h => console.warn(h))));
   if (window.HAYAT) HAYAT.kur(); if (window.SUS) SUS.kur(); if (window.YERLER) await YERLER.kur().catch(h => console.warn(h));
   for (let k = 4; k < 32; k++) for (const kb of [1, 0]) { C.direkKume(k, kb); await bekle(15); } await C.hazirla([C.bayrakMalzeme(false), KABIN.mal, KABIN.ekr]).catch(h => console.warn(h)); await FILO.arkada();
 }

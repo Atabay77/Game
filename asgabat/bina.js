@@ -110,6 +110,18 @@ function binalar(ox, oz, L, CP, dis_, kaba) {
       const l = Math.hypot(gen / 2, h), nh = h / l, nu = gen / 2 / l; v = N([a, c, g, a2], -e.dx * nh, nu, -e.dz * nh, 7, t); kare(v[0], v[1], v[2], v[3]); v = N([c, b, b2, g], e.dx * nh, nu, e.dz * nh, 7, t); kare(v[0], v[1], v[2], v[3]); }
     return ust;
   };
+  /* otopark gölgeliği: güney yanı alçak, kuzey yanı asma kemerli yeşil levha; her 3 m'de ak kafes makas */
+  const golgelik = (dis, tb, pm) => {
+    const R = dikd(dis); if (!R) return; let { ux, uz, a0, a1, b0, b1 } = R; if (a1 - a0 < b1 - b0) { [a0, a1, b0, b1] = [b0, b1, -a1, -a0]; [ux, uz] = [-uz, ux]; }
+    const q = ux > 0 ? 1 : -1, f = (b1 - b0) / 7.5, gx = q * uz, gz = -q * ux, N = (a, d, y) => { const c = q > 0 ? b1 - d : b0 + d; return [a * ux - c * uz, tb + y, a * uz + c * ux]; }, AKB = [244, 245, 243];
+    const P = [[-.5, 2.2], [.35, 2.95], [1.5, 3.62], [2.9, 4.12], [4.4, 4.42], [5.9, 4.5], [7.5, 4.32]].map(([d, h]) => [d * f, h]), n = P.length, NR = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-gx * (b[1] - a[1]) / l, (b[0] - a[0]) / l, -gz * (b[1] - a[1]) / l]; });
+    const yuz = (m, p, w, k, t, ao, u) => { const [a, b, c] = p, e = [0, 1, 2].map(i => b[i] - a[i]), g = [0, 1, 2].map(i => c[i] - a[i]), s = (e[1] * g[2] - e[2] * g[1]) * w[0][0] + (e[2] * g[0] - e[0] * g[2]) * w[0][1] + (e[0] * g[1] - e[1] * g[0]) * w[0][2], v = p.map((r, i) => m.kose(r[0], r[1], r[2], ...w[i], k, t, ao, u ? u[i][0] : 0, u ? u[i][1] : 0)); if (s > 0) m.kare(...v); else m.kare(...v.reverse()); };
+    const nr = Math.max(2, Math.round((a1 - a0) / 3)), ters = v => v.map(c => -c);
+    for (let i = 0; i + 1 < n; i++) { const p = [N(a0 - .3, ...P[i]), N(a1 + .3, ...P[i]), N(a1 + .3, ...P[i + 1]), N(a0 - .3, ...P[i + 1])], w = [NR[i], NR[i], NR[i + 1], NR[i + 1]]; yuz(M, p, w, 10, [22, 72, 52], 255); yuz(M, p.map(c => [c[0], c[1] - .03, c[2]]), w.map(ters), 2, [36, 140, 92], 255);
+      M.detay(true); for (let k = 0; k <= nr; k++) { const a = a0 + (a1 - a0) * k / nr; yuz(M, [N(a - .05, P[i][0], P[i][1] + .025), N(a + .05, P[i][0], P[i][1] + .025), N(a + .05, P[i + 1][0], P[i + 1][1] + .025), N(a - .05, P[i + 1][0], P[i + 1][1] + .025)], w, 2, AKB, 255); } M.detay(false); }
+    for (let k = 0; k <= nr; k++) { const a = a0 + (a1 - a0) * k / nr; let u = 0; for (let i = 0; i + 1 < n; i++) { const [d, h] = P[i], [D, H_] = P[i + 1], l = Math.hypot(D - d, H_ - h), nn = [ux, 0, uz]; yuz(pm, [N(a, d, h - .44), N(a, D, H_ - .44), N(a, D, H_ - .02), N(a, d, h - .02)], [nn, nn, nn, nn], 9, AKB, 255, [[u, 0], [u + l, 0], [u + l, .42], [u, .42]]); u += l; }
+      if (k % 2 === 0 || k === nr) for (const [d0, y0, d1, y1] of [[.2 * f, -.8, .2 * f, 2.75]]) { const r = .06, c = [[r, r], [-r, r], [-r, -r], [r, -r]]; for (let i = 0; i < 4; i++) { const p = c[i], g = c[(i + 1) % 4], nn = [(p[0] + g[0]) / 2 / r * ux + (p[1] + g[1]) / 2 / r * gx, 0, (p[0] + g[0]) / 2 / r * uz + (p[1] + g[1]) / 2 / r * gz]; yuz(M, [N(a + p[0], d0 + p[1], y0), N(a + g[0], d0 + g[1], y0), N(a + g[0], d1 + g[1], y1), N(a + p[0], d1 + p[1], y1)], [nn, nn, nn, nn], 2, AKB, 250); } } }
+  };
   /* halka boyunca silme: köşelerde gönyeli */
   const silme = (E, y0, y1, d, k, t, ic) => {
     const n = E.length; if (!E.g) { E.g = E.map((e, i) => { const o = E[(i + n - 1) % n]; let mx = e.nx + o.nx, mz = e.nz + o.nz; const l = Math.hypot(mx, mz); if (l < .35) return [e.nx, e.nz]; const q = Math.min(2, 2 / l) / l; return [mx * q, mz * q]; }); }
@@ -127,6 +139,7 @@ function binalar(ox, oz, L, CP, dis_, kaba) {
     if (b.s === 5 && b.c % 5 === 4) { mal = 2; t = EV[b.c % 3]; }
     let alt = 1e9; for (let i = 0; i < dis.length; i += 2) alt = Math.min(alt, H(ox + dis[i], oz + dis[i + 1])); alt -= .4;
     if (CP && b.h0 < 2.5 && b.k < 2 && b.s !== 7) for (const r of hal) for (let i = 0, n = r.length; i < n; i += 2) CP.push(r[i], r[i + 1], r[(i + 2) % n], r[(i + 3) % n], 1);
+    if (b.s === 7 && tur === 19) { golgelik(dis, tb, D.pm); continue; }
     if (b.s === 7) {                    // sundurma
       const y1 = tb + b.h1; cati(hal, y1, 11, [225, 225, 222]); cati(hal, y1 - .35, 2, [240, 240, 238], true);
       for (const r of hal) for (let i = 0, n = r.length; i < n; i += 2) { const x = r[i], z = r[i + 1], X = r[(i + 2) % n], Z = r[(i + 3) % n], l = Math.hypot(X - x, Z - z) || 1; kutu({ x, z, dx: (X - x) / l, dz: (Z - z) / l, nx: -(Z - z) / l, nz: (X - x) / l }, 0, l, -.1, 0, y1 - .4, y1 + .06, 2, tur === 10 ? [60, 150, 90] : [245, 245, 243], 1); }

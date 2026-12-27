@@ -90,8 +90,8 @@ function zemin(ox, oz, sinif, kat) {
     return o;
   };
   const hucre = v => Math.floor(v / IZ + 1e-7), hucreE = v => Math.ceil(v / IZ - 1e-7) - 1;
-  for (let c = 0; c < 9; c++) {
-    const dy = c === 0 ? 0 : c === 6 ? 0.02 : KALDIRIM, kd = c === 8 ? 9 : c; // 9: çiçek tarhı (8 bordür)
+  for (let c = 0; c < 11; c++) {
+    const dy = c === 0 || c > 8 ? 0 : c === 6 ? 0.02 : KALDIRIM, kd = c > 7 ? c + 1 : c; // 9: çiçek tarhı (8 bordür), 10 beton yol, 11 yeşil gölgelik altı
     for (const pol of sinif[c]) {
       const duz = [], delik = []; let n = 0;
       pol.forEach((r, k) => { if (k) delik.push(n); for (const v of r) duz.push(v); n += r.length / 2; });
@@ -133,7 +133,9 @@ function zemin(ox, oz, sinif, kat) {
   const yalin = I.n;                    // bordürsüz üçgen sayısı (uzak sektörler bununla çizilir)
   /* bordür taşları: asfalt sınırı boyunca dik yüz + üst şerit */
   const kenarda = (x, z, X, Z) => (x < .05 && X < .05) || (z < .05 && Z < .05) || (x > SEK - .05 && X > SEK - .05) || (z > SEK - .05 && Z > SEK - .05);
-  for (const pol of sinif[0]) for (let hk = 0; hk < pol.length; hk++) {
+  const YZ = sinif[0].concat(sinif[9], sinif[10]), ortak = new Set(), KE = (a, b, c, d) => { const p = Math.round(a * 10) * 8192 + Math.round(b * 10), q = Math.round(c * 10) * 8192 + Math.round(d * 10); return p < q ? p * 67108864 + q : q * 67108864 + p; };
+  if (YZ.length > sinif[0].length) { const gor = new Set(); for (const pol of YZ) for (const r of pol) for (let i = 0, n = r.length; i < n; i += 2) { const k = KE(r[i], r[i + 1], r[(i + 2) % n], r[(i + 3) % n]); if (gor.has(k)) ortak.add(k); gor.add(k); } } // asfalt–beton sınırında bordür olmaz
+  for (const pol of YZ) for (let hk = 0; hk < pol.length; hk++) {
     const r0 = pol[hk], n = r0.length / 2; if (n < 3) continue;
     let al = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; al += r0[2 * i] * r0[2 * j + 1] - r0[2 * j] * r0[2 * i + 1]; }
     // dış halka saat yönü değilse çevir: asfalt hep solda kalsın
@@ -150,7 +152,7 @@ function zemin(ox, oz, sinif, kat) {
     }
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n, ax = r[2 * i], az = r[2 * i + 1], bx = r[2 * j], bz = r[2 * j + 1];
-      if (kenarda(ax, az, bx, bz)) continue;
+      if (kenarda(ax, az, bx, bz) || ortak.size && ortak.has(KE(ax, az, bx, bz))) continue;
       const nx = N[2 * i], nz = N[2 * i + 1], t = bolT(ax, az, bx, bz), W = .18, U = KALDIRIM + .09;
       for (let k = 0; k + 1 < t.length; k++) {
         const q = [t[k], t[k + 1]].map(s => {
@@ -222,27 +224,37 @@ function cizgiler(ox, oz, M, Z, D, K) {
 }
 
 /* duvar, parmaklık, çit   (parmaklık şekli: malzeme 0 bahçe, 1 köprü korkuluğu) */
+/* 10 ak çapraz borulu zabor 11 alçak duvar üstünde kara tel zabor 12 alçak ak beton duvar 13 turuncu esnek direk sırası 14 mavi-ak koni sırası */
 /* orta şerit ve yol kenarı: 3 yayılan ardıç 4 alçak budanmış çit 5 çelik bariyer 6 ak-altın süslü parmaklık 7 demir korkuluk 8 koyu kırmızı çit; kesit: [yan, yükseklik] */
-const KESIT = { 3: [[1.12, 0], [1.02, .38], [.60, .62], [-.60, .62], [-1.02, .38], [-1.12, 0]], 4: [[.45, 0], [.45, .50], [.37, .58], [-.37, .58], [-.45, .50], [-.45, 0]], 8: [[.42, 0], [.42, .42], [.30, .54], [-.30, .54], [-.42, .42], [-.42, 0]], 6: [[.17, 0], [.17, .26], [-.17, .26], [-.17, 0]] };
+const KESIT = { 3: [[1.12, 0], [1.02, .38], [.60, .62], [-.60, .62], [-1.02, .38], [-1.12, 0]], 4: [[.45, 0], [.45, .50], [.37, .58], [-.37, .58], [-.45, .50], [-.45, 0]], 8: [[.42, 0], [.42, .42], [.30, .54], [-.30, .54], [-.42, .42], [-.42, 0]], 6: [[.17, 0], [.17, .26], [-.17, .26], [-.17, 0]], 11: [[.13, 0], [.13, .55], [-.13, .55], [-.13, 0]], 12: [[.15, 0], [.15, .78], [-.15, .78], [-.15, 0]] };
 const BARIYER = [[.10, .80], [.165, .74], [.115, .655], [.165, .57], [.10, .50]];
+/* belli aralıkla dikme: 13 turuncu esnek direk, 14 koni */
+function dikme(tip, K, m) {
+  const L = K[K.length - 1][4], ad = tip === 13 ? 2.2 : 2.6, D = tip === 13 ? [[.055, .055, 0, .56, [236, 74, 34]], [.055, .055, .56, .62, [240, 240, 236]], [.055, .055, .62, .68, [236, 74, 34]], [.055, .055, .68, .74, [240, 240, 236]], [.055, .05, .74, .80, [236, 74, 34]]] : [[.17, .125, 0, .25, [28, 74, 160]], [.125, .085, .25, .46, [240, 240, 238]], [.085, .03, .46, .72, [28, 74, 160]]];
+  for (let s = .4, i = 0; s < L; s += ad) {
+    while (i + 2 < K.length && K[i + 1][4] < s) i++; const a = K[i], b = K[i + 1], f = Math.max(0, Math.min(1, (s - a[4]) / (b[4] - a[4] || 1))), x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f, y = a[5] + (b[5] - a[5]) * f - (tip === 13 ? .1 : .02);
+    if (tip === 13 && s < .5) { const t = [24, 24, 26], q = [[.13, .05], [-.13, .05], [-.13, -.05], [.13, -.05]], c = b[2], e = b[3]; for (let k = 0; k < 4; k++) { const [u, v] = q[k], [U, V] = q[(k + 1) % 4], X = p => x + p[0] * c - p[1] * e, Z = p => z + p[0] * e + p[1] * c, nx = (u + U) * c / 2 - (v + V) * e / 2, nz = (u + U) * e / 2 + (v + V) * c / 2, l = Math.hypot(nx, nz) || 1, w = (p, h) => m.kose(X(p), y + h, Z(p), nx / l, 0, nz / l, 2, t, 255, 0, h); m.kare(w([U, V], 0), w([u, v], 0), w([u, v], 1.02), w([U, V], 1.02)); } continue; }
+    for (const [r0, r1, h0, h1, t] of D) for (let k = 0; k < 6; k++) { const A = k / 6 * 6.28318, B = (k + 1) / 6 * 6.28318, v = (q, r, h) => m.kose(x + Math.cos(q) * r, y + h, z + Math.sin(q) * r, Math.cos(q), .1, Math.sin(q), 2, t, 255, 0, h); m.kare(v(B, r0, h0), v(A, r0, h0), v(A, r1, h1), v(B, r1, h1)); }
+  }
+}
 function citYeni(ox, oz, tip, r, m, pm, CP) {
   const n = r.length / 2, N = [], S = [0]; if (n < 2) return;
   for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); const f = (p, q) => { const x = r[2 * q] - r[2 * p], z = r[2 * q + 1] - r[2 * p + 1], l = Math.hypot(x, z) || 1; return [-z / l, x / l]; }, u = i ? f(a, i) : f(i, b), w = i < n - 1 ? f(i, b) : u, x = u[0] + w[0], z = u[1] + w[1], l = Math.hypot(x, z); N.push(l < .5 ? w : [x * 2 / (l * l), z * 2 / (l * l)]); if (i) S.push(S[i - 1] + Math.hypot(r[2 * i] - r[2 * i - 2], r[2 * i + 1] - r[2 * i - 1])); }
   const K = []; // ara düğümler: x, z, nx, nz, s, zemin
-  for (let i = 0; i + 1 < n; i++) { const L = S[i + 1] - S[i]; if (L < .05) continue; CP.push(r[2 * i], r[2 * i + 1], r[2 * i + 2], r[2 * i + 3], 0); const T = bolT(r[2 * i], r[2 * i + 1], r[2 * i + 2], r[2 * i + 3]); if (tip === 3) { const k = Math.ceil(L / 2.6); for (let j = 1; j < k; j++) T.push(j / k); T.sort((a, b) => a - b); }
+  for (let i = 0; i + 1 < n; i++) { const L = S[i + 1] - S[i]; if (L < .05) continue; if (tip < 13) CP.push(r[2 * i], r[2 * i + 1], r[2 * i + 2], r[2 * i + 3], 0); const T = bolT(r[2 * i], r[2 * i + 1], r[2 * i + 2], r[2 * i + 3]); if (tip === 3) { const k = Math.ceil(L / 2.6); for (let j = 1; j < k; j++) T.push(j / k); T.sort((a, b) => a - b); }
     for (let q = K.length ? 1 : 0; q < T.length; q++) { const f = T[q], x = r[2 * i] + (r[2 * i + 2] - r[2 * i]) * f, z = r[2 * i + 1] + (r[2 * i + 3] - r[2 * i + 1]) * f; K.push([x, z, N[i][0] + (N[i + 1][0] - N[i][0]) * f, N[i][1] + (N[i + 1][1] - N[i][1]) * f, (S[i] + L * f) % 300, H(ox + x, oz + z) + .1]); } }
-  if (K.length < 2) return; const P = KESIT[tip];
+  if (K.length < 2) return; const P = KESIT[tip], dz = tip === 6 || tip > 10; if (tip > 12) { dikme(tip, K, m); return; }
   if (P) {
-    const kat = tip === 6 ? 3 : 9, renk = tip === 6 ? [250, 249, 245] : tip === 8 ? [250, 90, 100] : [250, 250, 250], c = P.length, B = [];
+    const kat = dz ? 3 : 9, renk = tip === 11 ? [226, 214, 190] : dz ? [250, 249, 245] : tip === 8 ? [250, 90, 100] : [250, 250, 250], c = P.length, B = [];
     for (const k of K) { const o = tip === 3 ? .80 + .42 * karma(k[0] * 4, k[1] * 4, 5) : 1, yk = tip === 3 ? .84 + .34 * karma(k[0] * 4, k[1] * 4, 9) : 1; let u = 0; B.push(P.flatMap(([y, h], j) => { const a = P[Math.max(0, j - 1)], b = P[Math.min(c - 1, j + 1)]; if (j) u += Math.hypot(y - P[j - 1][0], h - P[j - 1][1]);
-      const v = (p, q) => { const ny = p[0] - q[0], nh = q[1] - p[1], l = Math.hypot(ny, nh) || 1, d = nh / l; return m.kose(k[0] + k[2] * y * o, k[5] + h * yk, k[1] + k[3] * y * o, k[2] * d, ny / l, k[3] * d, kat, renk, h > .3 || tip === 6 ? 255 : 165, k[4], u); };
-      return tip === 6 ? [j ? v(P[j - 1], P[j]) : 0, j < c - 1 ? v(P[j], P[j + 1]) : 0] : [v(a, b)]; })); }
-    for (let i = 0; i + 1 < B.length; i++) for (let j = 0; j + 1 < c; j++) { const [p, q] = tip === 6 ? [2 * j + 1, 2 * j + 2] : [j, j + 1]; m.kare(B[i][p], B[i + 1][p], B[i + 1][q], B[i][q]); }
+      const v = (p, q) => { const ny = p[0] - q[0], nh = q[1] - p[1], l = Math.hypot(ny, nh) || 1, d = nh / l; return m.kose(k[0] + k[2] * y * o, k[5] + h * yk, k[1] + k[3] * y * o, k[2] * d, ny / l, k[3] * d, kat, renk, h > .3 || dz ? 255 : 165, k[4], u); };
+      return dz ? [j ? v(P[j - 1], P[j]) : 0, j < c - 1 ? v(P[j], P[j + 1]) : 0] : [v(a, b)]; })); }
+    for (let i = 0; i + 1 < B.length; i++) for (let j = 0; j + 1 < c; j++) { const [p, q] = dz ? [2 * j + 1, 2 * j + 2] : [j, j + 1]; m.kare(B[i][p], B[i + 1][p], B[i + 1][q], B[i][q]); }
     for (const [i, y] of [[0, 1], [B.length - 1, -1]]) { const k = K[i], e = K[i ? i - 1 : 1], l = Math.hypot(k[0] - e[0], k[1] - e[1]) || 1, nx = (k[0] - e[0]) / l, nz = (k[1] - e[1]) / l, q = P.map(([a, h]) => m.kose(k[0] + k[2] * a, k[5] + h, k[1] + k[3] * a, nx, 0, nz, kat, renk, h > .3 ? 255 : 165, a + 9, h)); for (let j = 1; j + 1 < c; j++) if (y > 0) m.uc(q[0], q[j], q[j + 1]); else m.uc(q[0], q[j + 1], q[j]); }
-    if (tip !== 6) return;
+    if (tip !== 6 && tip !== 11) return;
   }
   const AK_ = [255, 255, 255], duz = (kod, y0, y1, yan, ny) => { for (let i = 0; i + 1 < K.length; i++) { const v = (k, y, a, w) => pm.kose(k[0] + k[2] * a, k[5] + y, k[1] + k[3] * a, k[2] * (ny || 1), w || 0, k[3] * (ny || 1), kod, AK_, 255, w === undefined ? k[4] : k[4], y); if (K[i + 1][4] < K[i][4]) continue; pm.kare(v(K[i], y0, yan), v(K[i + 1], y0, yan), v(K[i + 1], y1, yan), v(K[i], y1, yan)); } };
-  if (tip === 6) duz(4, .24, 1.16, 0); else if (tip === 7) duz(5, 0, 1.12, 0); else if (tip === 9) duz(6, 0, 1.12, 0);
+  if (tip === 6) duz(4, .24, 1.16, 0); else if (tip === 7) duz(5, 0, 1.12, 0); else if (tip === 9) duz(6, 0, 1.12, 0); else if (tip === 10) duz(7, 0, 1.22, 0); else if (tip === 11) duz(8, .5, 2.35, 0);
   else if (tip === 5) { duz(3, 0, .74, 0);
     for (const y of [1, -1]) for (let j = 0; j + 1 < BARIYER.length; j++) { const [a, h] = BARIYER[j], [b, g] = BARIYER[j + 1], l = Math.hypot(b - a, g - h), ny = (h - g) / l, nh = (b - a) / l; for (let i = 0; i + 1 < K.length; i++) { const p = K[i], q = K[i + 1]; if (q[4] < p[4]) continue; const v = (k, w, e) => pm.kose(k[0] + k[2] * w * y, k[5] + e, k[1] + k[3] * w * y, k[2] * ny * y, nh, k[3] * ny * y, 2, AK_, 255, k[4], e); const V = [v(p, a, h), v(q, a, h), v(q, b, g), v(p, b, g)]; if (y > 0) pm.kare(V[0], V[1], V[2], V[3]); else pm.kare(V[1], V[0], V[3], V[2]); } } }
 }
@@ -298,17 +310,19 @@ function karoCoz(o, bx, bz, NX, NZ) {
   for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
     const ix = bx * 2 + i, iz = bz * 2 + j; if (ix >= NX || iz >= NZ) continue;
     const s = { ix, iz, z: [], m: [], b: [] };
-    for (let c = 0; c < 9; c++) { const n = r.u(), l = []; for (let k = 0; k < n; k++) { const h = r.u(), p = []; for (let q = 0; q < h; q++) p.push(halka(r, .1)); l.push(p); } s.z.push(l); }
+    for (let c = 0; c < 11; c++) { const n = r.u(), l = []; for (let k = 0; k < n; k++) { const h = r.u(), p = []; for (let q = 0; q < h; q++) p.push(halka(r, .1)); l.push(p); } s.z.push(l); }
     for (let c = 0; c < 4; c++) { const n = r.u(), l = []; for (let k = 0; k < n; k++) l.push(halka(r, .05)); s.m.push(l); }
     const TAU = Math.PI * 2;
     s.y = Array.from({ length: r.u() }, () => [r.s() / 10, r.s() / 10, r.u() / 1000 * TAU, r.u() / 10]);
     s.d = Array.from({ length: r.u() }, () => [r.s() / 10, r.s() / 10, r.u() / 1000 * TAU, r.u() / 10, r.u() - 1]);
-    for (let n = r.u(); n > 0; n--) { const h = r.u(); if (!h) continue; const b = { s: r.u(), k: r.u(), h0: r.u() / 10, h1: r.u() / 10, c: r.u(), taban: r.s() / 10, t: r.u(), r: [] }; for (let q = 0; q < h; q++) b.r.push(halka(r, .1)); s.b.push(b); }
+    for (let n = r.u(); n > 0; n--) { const h = r.u(); if (!h) continue; const b = { s: r.u(), k: r.u(), h0: r.u() / 10, h1: r.u() / 10, c: r.u(), taban: r.s() / 10, t: r.u(), v: r.u(), r: [] }; for (let q = 0; q < h; q++) b.r.push(halka(r, .1)); s.b.push(b); }
     s.a = []; for (let t = 0; t < AGAC.length; t++) { const n = r.u(), v = new Float32Array(2 * n); let x = 0, z = 0; for (let k = 0; k < n; k++) { x += r.s(); z += r.s(); v[2 * k] = x / 8; v[2 * k + 1] = z / 8; } s.a.push(v); }
+    s.ol = []; { let x = 0, z = 0; for (let n = r.u(); n > 0; n--) { const t = r.u(); x += r.s(); z += r.s(); s.ol.push([t, x / 8, z / 8, r.u() / 5]); } }
     s.o = new Uint8Array(4096); for (let k = 0; k < 1024; k++) { const b = r.bayt(); for (let q = 0; q < 4; q++) s.o[4 * k + q] = b >> 2 * q & 3; }
     s.l = Array.from({ length: r.u() }, () => [r.s() / 10, r.s() / 10, r.u(), r.u() / 64 * TAU, r.s() / 10]);
     s.c = Array.from({ length: r.u() }, () => [r.u(), halka(r, .1)]);
     s.n = Array.from({ length: r.u() }, () => { const t = r.u(), x = r.s() / 10, z = r.s() / 10, v = r.u(), e = r.u(); return [t, x, z, t === 0 ? v / 10 : v / 1000 * TAU, e]; });
+    s.p = []; { let x = 0, z = 0; for (let n = r.u(); n > 0; n--) { x += r.s(); z += r.s(); s.p.push([x / 10, z / 10, r.u() / 256 * TAU, r.u(), r.u()]); } }
     s.h = Array.from({ length: r.u() }, () => { const t = r.u(), n = r.u(), p = new Float64Array(3 * n), q = [0, 0, 0]; for (let k = 0; k < n; k++) { for (let c = 0; c < 3; c++) q[c] += r.s(); p[3 * k] = q[0] * .05; p[3 * k + 1] = q[1] * .05; p[3 * k + 2] = q[2] * .02; } return [t, p]; });
     if (r.u()) s.k = katCoz(r);
     S.push(s);
@@ -327,7 +341,7 @@ function katCoz(r) {
 }
 
 /* ağaç listeleri: [tür, kireçli gövde (+5), en küçük ölçek, aralık]; türler: 0-1 yapraklı 2 çam 3 servi 4 ardıç 5 küçük koni 6 top ağaç 7 top çalı */
-const AGAC = [[0, 0, .75, .55], [1, 0, .75, .55], [2, 0, .75, .55], [3, 0, .58, .38], [4, 0, .75, .55], [0, 5, .75, .55], [1, 5, .75, .55], [5, 0, .78, .36], [6, 0, .86, .30], [7, 0, .80, .40], [2, 0, .38, .24], [1, 0, .42, .23], [3, 0, .42, .23]];
+const AGBOY = [8.6, 7.4, 8.25, 7.55, 1.7, 3.54, 2.92, 1.17], AGAC = [[0, 0, .75, .55], [1, 0, .75, .55], [2, 0, .75, .55], [3, 0, .58, .38], [4, 0, .75, .55], [0, 5, .75, .55], [1, 5, .75, .55], [5, 0, .78, .36], [6, 0, .86, .30], [7, 0, .80, .40], [2, 0, .38, .24], [1, 0, .42, .23], [3, 0, .42, .23]];
 /* üçgenleri n×n hücreye topla: hc = [dizin başı, sayısı, merkez x, y, z, yarıçap, parça]… – çizerken yalnız görünen hücreler gider. bol: parçaların dizin sonu */
 function hucrele(P, x0, z0, adim, n, bol, yer) { // yer(k): üçgenin hücresi (verilmezse ağırlık merkezinden)
   const I = P.i, p = P.p, m = I.length / 3, K = new Uint16Array(m), N = n * n * bol.length, S = new Uint32Array(N + 1), J = new (p.length < 196608 ? Uint16Array : Uint32Array)(I.length), hc = [], son = v => v < 0 ? 0 : v >= n ? n - 1 : v | 0; let b = 0;
@@ -339,28 +353,32 @@ function hucrele(P, x0, z0, adim, n, bol, yer) { // yer(k): üçgenin hücresi (
 /* ---- sektörü çizime hazırla ---- */
 function sektorKur(s, X0, Z0) {
   const ox = X0 + s.ix * SEK, oz = Z0 + s.iz * SEK, cp = [], o = { ix: s.ix, iz: s.iz, ox, oz };
-  o.zemin = zemin(ox, oz, s.z, s.k); o.maske = maske(s.z[0]); if (s.k) maske(s.k.delik, o.maske, 2);
+  o.zemin = zemin(ox, oz, s.z, s.k); o.maske = maske(s.z[9].length + s.z[10].length ? s.z[0].concat(s.z[9], s.z[10]) : s.z[0]); if (s.k) maske(s.k.delik, o.maske, 2);
   o.cizgi = cizgiler(ox, oz, s.m, s.y, s.d, s.h);
-  const D = { maske: o.maske, dukkan: s.n.filter(n => n[0] === 10).map(n => ({ x: n[1], z: n[2], a: n[3], ad: n[4] >> 4, kat: n[4] & 15 })) }, m = kok.BINA.binalar(ox, oz, s.b, cp, D), pm = kok.BINA.Ag(), kd = [];
+  const D = { maske: o.maske, dukkan: s.n.filter(n => n[0] === 10).map(n => ({ x: n[1], z: n[2], a: n[3], ad: n[4] >> 4, kat: n[4] & 15 })), pm: kok.BINA.Ag() }, m = kok.BINA.binalar(ox, oz, s.b, cp, D), pm = D.pm, kd = [];
   citler(ox, oz, s.c, m, pm, cp); if (s.k) katKur(s.k, m, pm, kd); o.bina = m.son(); o.parmak = pm.son(); hucrele(o.zemin, 0, 0, 128, 4, [o.zemin.yalin, 1e9]); hucrele(o.cizgi, 0, 0, 128, 4, [1e9]); hucrele(o.bina, 0, 0, 128, 4, [o.bina.yalin, 1e9]); hucrele(o.parmak, 0, 0, 128, 4, [1e9]);
   o.balkon = new Float32Array(D.balkon); o.klima = new Float32Array(D.klima); o.tabela = new Float32Array(D.tabela.map((v, i) => i % 8 === 0 ? v + ox : i % 8 === 2 ? v + oz : v)); o.katD = new Float32Array(kd);
   { const T_ = []; if (s.k) for (const c of [0, 1]) for (const q of s.k.t[c]) T_.push(s.k.v[3 * q], s.k.v[3 * q + 1], s.k.v[3 * q + 2]); o.katT = new Float32Array(T_); }
   for (const p of s.z[6]) for (const r of p) for (let i = 0, n = r.length; i < n; i += 2) { const x = r[i], z = r[i + 1], X = r[(i + 2) % n], Z = r[(i + 3) % n]; if (Math.min(x, X) > .1 && Math.min(z, Z) > .1 && Math.max(x, X) < SEK - .1 && Math.max(z, Z) < SEK - .1) cp.push(x, z, X, Z, 0); } // havuz kenarı
+  { const eg = [0, 0], L = []; for (const [x, z, h, m, c] of s.p) { // park etmiş arabalar: x,y,z,yön,eğim(baş, yan),model*16+renk
+    const fx = -Math.sin(h), fz = -Math.cos(h), X = Math.min(511, Math.max(0, x | 0)), Z = Math.min(511, Math.max(0, z | 0)); egim(ox + x, oz + z, eg); L.push(ox + x, H(ox + x, oz + z) + (o.maske[Z * SEK + X] ? 0 : KALDIRIM), oz + z, h, Math.atan(eg[0] * fx + eg[1] * fz), Math.atan(eg[0] * -fz + eg[1] * fx), m * 16 + c);
+    const K = [[-.88, -2.25], [.88, -2.25], [.88, 2.25], [-.88, 2.25]].map(([u, v]) => [x - fz * u - fx * v, z + fx * u - fz * v]); for (let i = 0; i < 4; i++) cp.push(...K[i], ...K[(i + 1) % 4], 0); } o.park = new Float32Array(L); }
   o.duvar = new Float32Array(cp);      // çarpışma parçaları: x0,z0,x1,z1,yüksek mi
   // ağaçlar: x,y,z,ölçek+tür*10
   const A = [];
   s.a.forEach((v, t) => { const [tur, hek, en, ar] = AGAC[t]; for (let k = 0; k < v.length; k += 2) { const x = v[k], z = v[k + 1], q = karma(x * 8, z * 8, 7); A.push(x, H(ox + x, oz + z) + .08, z, tur * 10 + hek + en + q * ar); } });
+  for (const [t, x, z, h] of s.ol) { const [tur, hek] = AGAC[t]; A.push(x, H(ox + x, oz + z) + .08, z, tur * 10 + hek + Math.min(3.95, h / AGBOY[tur])); } // boyy ölçelen agaçlar
   for (let k = 0; k < 4096; k++) for (let q = 0; q < s.o[k]; q++) { // orman ızgarası
     const cx = s.ix * 64 + (k & 63), cz = s.iz * 64 + (k >> 6), r1 = karma(cx, cz, 11 + q), r2 = karma(cx, cz, 23 + q), r3 = karma(cx, cz, 37 + q);
     const x = (k & 63) * 8 + (s.o[k] > 1 ? q * 4 + r1 * 3.6 : .6 + r1 * 6.8), z = (k >> 6) * 8 + .6 + r2 * 6.8; if (o.maske[(z | 0) * SEK + (x | 0)] === 1) continue;
-    A.push(x, H(ox + x, oz + z) + .08, z, (r3 < .74 ? 2 : r3 < .93 ? 3 : 0) * 10 + .7 + r1 * .5);
+    const t = r3 < .62 ? 2 : r3 < .84 ? 3 : 5; A.push(x, H(ox + x, oz + z) + .08, z, t * 10 + (1.4 + 2.3 * karma(cx, cz, 53 + q)) / AGBOY[t]); // genç nahallar: 1,4–3,7 m; uly agaçlar ölçeglerden gelýär
   }
   o.agac = new Float32Array(A);
   o.lamba = new Float32Array(s.l.flatMap(([x, z, t, a, e]) => [ox + x, H(ox + x, oz + z) + .1 + e, oz + z, a, t]));
   o.nokta = new Float32Array(s.n.filter(n => n[0] !== 10).concat(s.y.filter(y => y[3] < 99).map(y => [20, y[0], y[1], y[2], Math.round(y[3])])).flatMap(([t, x, z, v, e]) => [ox + x, H(ox + x, oz + z) + .1, oz + z, v, t, e])); // 20: pyýada geçelgesi
   return o;
 }
-function aktar(o) { return [o.zemin.hc, o.cizgi.hc, o.bina.hc, o.parmak.hc, o.zemin.p, o.zemin.a, o.zemin.i, o.maske, o.cizgi.p, o.cizgi.b, o.cizgi.s, o.cizgi.i, o.bina.p, o.bina.f, o.bina.a, o.bina.c, o.bina.i, o.parmak.p, o.parmak.f, o.parmak.a, o.parmak.c, o.parmak.i, o.balkon, o.klima, o.tabela, o.katD, o.katT, o.duvar, o.agac, o.lamba, o.nokta].map(a => a.buffer); }
+function aktar(o) { return [o.zemin.hc, o.cizgi.hc, o.bina.hc, o.parmak.hc, o.zemin.p, o.zemin.a, o.zemin.i, o.maske, o.cizgi.p, o.cizgi.b, o.cizgi.s, o.cizgi.i, o.bina.p, o.bina.f, o.bina.a, o.bina.c, o.bina.i, o.parmak.p, o.parmak.f, o.parmak.a, o.parmak.c, o.parmak.i, o.balkon, o.klima, o.tabela, o.katD, o.katT, o.duvar, o.agac, o.lamba, o.nokta, o.park].map(a => a.buffer); }
 
 /* ---- ufuk: yüksek binaların kaba hâli (yüklenmemiş bölgeler için) ---- */
 function ufukKur(o, X0, Z0) {

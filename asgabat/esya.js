@@ -151,7 +151,7 @@ C.alti = en => {
   return { sifirla() { n = 0; }, ekle(x, y, z, h, ex, ez, b) { if (n < en) { at[0].setXYZW(n, x, y, z, h); at[1].setXYZW(n, ex, ez, b[0], b[1]); at[2].setXYZW(n++, b[2], b[3], b[4], b[5]); } }, bitir() { q.instanceCount = n; m.visible = n > 0; for (const a of at) { a.clearUpdateRanges(); a.addUpdateRange(0, 4 * n); a.needsUpdate = true; } } };
 };
 /* gölge kutuları: yarı en, yarı boy, kaput yüksekliği, tepe, kabinin önü ve arkası */
-const golgeKutu = v => { let ust = 0, x = 0, a = 0, b = 0; for (let i = 0; i < v.length; i += 3) { ust = Math.max(ust, v[i + 1]); a = Math.min(a, v[i + 2]); b = Math.max(b, v[i + 2]); if (v[i + 1] > .3 && v[i + 1] < .62) x = Math.max(x, Math.abs(v[i])); } let c = 9, d = -9; for (let i = 0; i < v.length; i += 3) if (v[i + 1] > ust * .74) { c = Math.min(c, v[i + 2]); d = Math.max(d, v[i + 2]); } return [x, Math.max(-a, b), ust * .66, ust, c, d]; };
+const golgeKutu = C.golgeKutu = v => { let ust = 0, x = 0, a = 0, b = 0; for (let i = 0; i < v.length; i += 3) { ust = Math.max(ust, v[i + 1]); a = Math.min(a, v[i + 2]); b = Math.max(b, v[i + 2]); if (v[i + 1] > .3 && v[i + 1] < .62) x = Math.max(x, Math.abs(v[i])); } let c = 9, d = -9; for (let i = 0; i < v.length; i += 3) if (v[i + 1] > ust * .74) { c = Math.min(c, v[i + 2]); d = Math.max(d, v[i + 2]); } return [x, Math.max(-a, b), ust * .66, ust, c, d]; };
 
 /* ---- sokak eşyaları ---- */
 const BEYAZ = [.90, .90, .89], ALTIN = [.80, .62, .28], GUMUS = [.62, .64, .66], KOYU = [.18, .19, .20], CAM = [.92, .92, .86];
