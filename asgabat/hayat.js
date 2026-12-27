@@ -138,8 +138,7 @@ function musderiDog(ilk) {
   const L = GIT[tip].map(k => [k, yerSay(k)]).filter(q => q[1]).map(q => [q, uz(q[1].x, q[1].z, p.x, p.z)]).filter(q => q[1] > 650 && q[1] < 9500); if (!L.length) return; if (m1) { L.sort((a, b) => a[1] - b[1]); L.length = Math.min(L.length, 2); } a.tip = tip; const s = boyunca(rnd(), L.map(q => [q[0], Math.pow(600 + q[1], -1.5)])); a.yer = s[0]; a.v = s[1]; a.p = p; a.teklif = rnd() < .45 ? 10 : rnd() < .62 ? 15 : 20; garasyan.push(a);
 }
 function kart(m) {
-  const soz = (m.sorag ? '' : SES.yazgy(m.tip, 'sal') + ' ' + SES.yazgy(m.tip, 'y_' + m.yer) + ' ') + SES.yazgy(m.tip, m.soz), adaty = m.teklif < 20 ? 'Adaty baha 20 manat. ' : '';
-  ARAY.sor({ bas: m.v.ad, soz: '«' + soz + '»', mag: `Ýol ${ARAY.uzYaz(m.L)}. ${adaty}Müşderi ${m.teklif} manat berýär.`, sec: [['Kabul et', () => kabul(m), true], ['Ret et', () => ret(m)]] });
+  ARAY.sor({ bas: m.v.ad, soz: '«' + SES.yazgy(m.tip, m.soz) + '»', mag: `Ýol ${ARAY.uzYaz(m.L)}.${m.teklif < 20 ? ' Adaty baha 20 manat.' : ''}`, sec: [[`Kabul et: ${m.teklif} manat`, () => kabul(m), true], ['Ret et', () => ret(m)]] });
 }
 function geples(m) {
   y = HAYAT.musderi = m; m.faz = 'sor'; m.kl = 'geples'; OYUN.kilit = true; const g = m.tip; m.L = ugur(m.v); m.soz = m.teklif === 10 ? 'on' : m.teklif === 15 ? 'onbas' : 'yig'; SES.diz([[g, 'sal'], [g, 'y_' + m.yer], [g, m.soz]]); if (m.teklif < 20) m.hay = SES.uz(g, 'sal') + SES.uz(g, 'y_' + m.yer) + .4; kart(m);
@@ -201,7 +200,7 @@ let icinde = [], bekleyan = [], kerwen = [];
 HAYAT.isBasla = id => {
   const q = ISLER.find(o => o.id === id); if (!q || HAYAT.is) return; if (y) { ARAY.mesaj('Ulagda ýolagçy bar', 'Ilki ony barmaly ýerine ýetiriň.', 4); return; } if (pol && pol.faz !== 'garas') return;
   if (q.gowy && !(OYUN.arac.t.fiyat >= (FILO.bul('camry') || {}).fiyat)) { ARAY.mesaj('Bu işe gowy ulag gerek', 'Awtosalondan Toyota Camry ýa-da ondan gymmat ulag alyň.', 6); return; }
-  HAYAT.is = { id, ad: q.ad, q, no: -1, ur: 0 }; OYUN.hedefKoy(null); icinde = []; bekleyan = []; HAYAT.wagt = null; SES.diz([['tel', id]]); ARAY.mesaj('Tabşyryk: ' + q.ad, q.ne, 7); if (id !== 'm1') ileri();
+  HAYAT.is = { id, ad: q.ad, q, no: -1, ur: 0 }; OYUN.hedefKoy(null); icinde = []; bekleyan = []; HAYAT.wagt = null; ARAY.mesaj(q.ad, q.ne, 5); if (id !== 'm1') { SES.diz([['tel', id]]); ileri(); }
 };
 function ileri() {
   const w = HAYAT.is, a = w.q.adim[++w.no]; if (!a) { isGut(); return; } const v = a.yer === 'yakyn' ? a.kerwen && gyraTap(230, 620, .1, 2) || gyraTap(230, 560, .1) || HAYAT.varis('park') : yerSay(a.yer); w.a = a; w.v = v; w.bar = 0; HAYAT.wagt = a.wagt ? ugur(v) / a.wagt + 25 : null;
@@ -221,7 +220,7 @@ function isAdim(dt) {
 function isGut() { const w = HAYAT.is, n = K.is[w.id] ? w.q.pul / 2 : w.q.pul; K.is[w.id] = (K.is[w.id] || 0) + 1; HAYAT.is = null; HAYAT.wagt = null; OYUN.hedefKoy(null); ARAY.pul(n); SES.cal('varis', .7); ARAY.mesaj('Tabşyryk ýerine ýetirildi', `${w.ad}: +${manat(n)}`, 6); SES.diz([['yol', 'gut']], null, true); isT = 55; }
 function isYok(s) { ARAY.mesaj('Tabşyryk ýerine ýetmedi', s + ' Menýudan täzeden başlap bilersiňiz.', 6, true); HAYAT.isBes(); }
 HAYAT.isBes = () => { const w = HAYAT.is; if (!w) return; if (icinde.length) dusur(icinde); icinde = []; bekleyan = []; munyan = []; munF = null; HAYAT.is = null; HAYAT.wagt = null; OYUN.kilit = false; OYUN.hedefKoy(null); isT = 40; };
-let isT = 90;
+let isT = 90, sonIs = ''; // her täze tabşyryk bir gezek habar berilýär
 
 /* ---------- Oýunçynyň yzy: kerwen we polisiýa şol yz bilen gelýär (her metrde bir nokat) ---------- */
 let iz = [], izB = 0;
@@ -313,12 +312,12 @@ OYUN.kocdi = () => { iz = []; topar.clear(); gezgin = []; dusen = []; kerwen = [
 OYUN.serhet = () => ARAY.mesaj('Karta şu ýerde gutarýar', 'Yza öwrüliň.', 3);
 HAYAT.belgiler = () => { const L = []; if (bosmu()) for (const m of garasyan) if (!m.gecen) L.push({ x: m.x, z: m.z, t: 'musderi' }); if (pol && pol.faz === 'kow') L.push({ x: pol.c.x, z: pol.c.z, t: 'polis' }); return L; };
 HAYAT.kur = () => { INSAN.kur().then(() => INSAN.arkada()); FILO.yukle(FILO.bul('otobus')); FILO.yukle(FILO.bul('polis')); gezginler(0, true); basladi = true; };
-HAYAT.basla = ilk => { gezT = garT = 0; if (ilk) isT = 5; else ARAY.mesaj('Hoş geldiňiz', `Puluňyz ${manat(K.pul)}`, 4); };
+HAYAT.basla = () => { gezT = garT = 0; };
 HAYAT.adim = (dt, ham) => {
   if (!basladi) return; saat += dt; const h = OYUN.mod === 'menu' ? ham : dt; if (dt) izYaz();
   toparlar(h); gezginler(h); OYUN.yana = y && y.faz === 'sor' || munyan.length ? .5 : pol && pol.faz === 'gel' ? -.5 : 0; if (OYUN.mod !== 'menu') { musderiler(dt); isAdim(dt); const w = HAYAT.is; if (w && w.gec && dt && (w.gec[0] -= dt) <= 0) { const f = w.gec[1]; w.gec = null; f(); } polis(dt); kerwenAdim(dt); awtobuslar(dt); kameralar(dt); cyralar(saat); oturanlar(dt); }
   if (!dt) return; gurrun(dt);
   if (kms() > OYUN.nav.hiz + 14 && !(pol && pol.faz !== 'garas')) { if ((tizT += dt) > 3) { tizT = -28; SES.yol('tiz'); } } else if (tizT > 0) tizT = 0;
-  if (!HAYAT.is && !y && (isT -= dt) <= 0) { const q = ISLER.find(o => !K.is[o.id] && !(o.gowy && OYUN.arac.t.fiyat < (FILO.bul('camry') || {}).fiyat)); isT = 150; if (!q || pol && pol.faz !== 'garas' || OYUN.hedef) return; if (q.id === 'm1') HAYAT.isBasla('m1'); else { SES.diz([['yol', 'tab']], null, true); ARAY.mesaj('Täze tabşyryk: ' + q.ad, 'Menýu, Tabşyryklar bölüminden başlaň.', 6); } }
+  if (!HAYAT.is && !y && (isT -= dt) <= 0) { const q = ISLER.find(o => !K.is[o.id] && !(o.gowy && OYUN.arac.t.fiyat < (FILO.bul('camry') || {}).fiyat)); isT = 150; if (!q || q.id === sonIs || pol && pol.faz !== 'garas' || OYUN.hedef) return; sonIs = q.id; SES.diz([['yol', 'tab']], null, true); ARAY.mesaj('Täze tabşyryk: ' + q.ad, '', 4); }
 };
 })();
