@@ -8,7 +8,7 @@ const SIMGE = { alem: [-4026, 690], altynasyr: [3347, 1446], bagt: [-311, -2383]
 const VITRIN = { x: 3283, z: 2783, h: 2.25 }, CIKIS = { x: 3450, z: 2868, h: Math.PI / 2 }; // başlangyç sahnasy we ilkinji çykyş nokady
 
 /* ---------- Ýazgy (localStorage) ---------- */
-const HAT = 'asgabatSuruji', BOS = () => ({ pul: 0, ulag: ['vaz2107'], sec: 'vaz2107', belgi: null, is: {}, taksi: 0, ses: true, yer: null, saz: { masyn: 70, adam: 70, saher: 70, rul: 50, goz: 50, gaz: 50 } }); // saz: ses we duýgurlyk 0–100
+const HAT = 'asgabatSuruji', BOS = () => ({ pul: 0, ulag: ['vaz2107'], sec: 'vaz2107', belgi: null, tut: null, is: {}, taksi: 0, say: {}, ses: true, yer: null, saz: { masyn: 70, adam: 70, saher: 70, rul: 50, goz: 50, gaz: 50 } }); // saz: ses we duýgurlyk 0–100
 const K = OYUN.K = BOS(); try { Object.assign(K, JSON.parse(localStorage.getItem(HAT)) || {}); } catch { } K.saz = Object.assign(BOS().saz, K.saz);
 OYUN.sakla = () => { try { localStorage.setItem(HAT, JSON.stringify(K)); } catch { } }; OYUN.sifirdan = () => { const { saz, ses } = K; for (const k in K) delete K[k]; Object.assign(K, BOS(), { saz, ses }); OYUN.sakla(); };
 const duyg = (k, g) => Math.pow(2, (K.saz[k] - 50) / 50 * g); OYUN.duyg = duyg; // duýgurlyk: 50 adaty, g: çetlerde näçe esse (2^g)

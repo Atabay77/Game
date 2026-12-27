@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const { sar, sinir } = OYUN, K = OYUN.K, ben = OYUN.ben, C = CIZIM, T = THREE, O = [0, 0, 0, 0, 0, 0], rnd = Math.random, sec = L => L[rnd() * L.length | 0], uz = (a, b, c, d) => Math.hypot(a - c, b - d);
-const HAYAT = window.HAYAT = { is: null, musderi: null, wagt: null }, manat = ARAY.manat, kms = () => Math.abs(ben.v) * 3.6;
+const HAYAT = window.HAYAT = { is: null, musderi: null, wagt: null, kov: null }, manat = ARAY.manat, kms = () => Math.abs(ben.v) * 3.6;
 const kapi = (c, s, ar) => { const fx = -Math.sin(c.h), fz = -Math.cos(c.h), e = (c.T ? c.T.eb : Math.min(.95, OYUN.arac.t.en / 2 - .1)) + .66; return [c.x - fz * e * s + fx * ar, c.z + fx * e * s + fz * ar]; }; // ulagyň gapysynyň ýany; s 1 sag, -1 çep
 const boyunca = (o, L) => { let t = L.reduce((a, q) => a + q[1], 0) * o; for (const q of L) if ((t -= q[1]) <= 0) return q[0]; return L[0][0]; };
 
@@ -111,6 +111,7 @@ function duralgada(c, dt) {              // gapylar açylýar: düşýänler, m�
 /* ---------- Barmaly ýerler ---------- */
 const YER = { berkarar: ['Berkarar söwda merkezi', 2214, 1216], wokzal: ['Aşgabat wokzaly', 4489, -4180], uni: ['Türkmen döwlet uniwersiteti', 4208, -3145], olimp: ['Olimpiýa şäherçesi', 2587, -31], howa: ['Aşgabat howa menzili', 2375, -8420], alem: ['Älem merkezi', -4029, 1010], park: ['1-nji park', 3989, -3768], awto: ['Awtomenzil', 2272, -4519], erteki: ['Ertekiler dünýäsi', 2411, -1881], bagt: ['Bagt köşgi', -378, -2269], gulustan: ['Gülüstan bazary', 3117, -4062], teke: ['Teke bazary', 2217, -4251], paytagt: ['Paýtagt bazary', 3445, 132], metjit: ['Ärtogrul Gazy metjidi', 4741, -3100], garassyz: ['Garaşsyzlyk binasy', 3271, 2862], sirk: ['Döwlet sirki', 1872, -5480], baydak: ['Baş baýdak', 552, 1890], bitarap: ['Bitaraplyk binasy', -1013, 2385], konst: ['Konstitusiýa binasy', -2174, 1006],
   myhman: ['Oguzkent oteli', 2345, -2655], otel: ['Çandybil oteli', 2226, 2678], derman: ['Dermanhana', 1277, -4298], hassaS: ['Aşgabat şäher hassahanasy', -1198, -5743], corek: ['Çörek dükany', 4637, -3322], d1: ['Arkaç söwda merkezi', 5044, -3184], d2: ['Nurana market', 5650, -3067], d3: ['Toýly market', 5498, -2287] };
+const POLIS = [['Köpetdag etrap polisiýa bölümi', 1564, -1016], ['Bagtyýarlyk etrap polisiýa bölümi', 910, -4672], ['Polisiýa bölümi', 3535, -3690], ['Polisiýa bölümi', 3259, -85], ['Polisiýa bölümi', 4366, 371], ['Polisiýa bölümi', 2448, -6337], ['Polisiýa bölümi', 6105, -1805]];
 const HASSA = [['Kardiologiýa merkezi', 1701, -3990], ['Aşgabat şäher hassahanasy', -1198, -5743], ['A. Nyýazow adyndaky hassahana', 6431, -386], ['Fiziologiýa merkezi', 4619, -3659], ['Newrologiýa merkezi', 873, 3027]];
 const VR = new Map();
 function varis(ad, x, z) {
@@ -118,7 +119,7 @@ function varis(ad, x, z) {
 }
 HAYAT.varis = k => varis(...YER[k]); HAYAT.YER = YER; HAYAT.noktaV = varis;
 const yakyny = (L, en) => { const Q = L.map(q => [q, uz(q[1], q[2], ben.x, ben.z)]).filter(q => q[1] > en).sort((a, b) => a[1] - b[1]); return Q.length ? Q[0][0] : L[0]; };
-function yerSay(k) { if (k === 'mekdep') { const L = ((ARAY.adlar || {}).yer || []).filter(q => /Orta Mekdep/.test(q[0])).map(q => [q[0].replace(/^.*?(\d+-[a-z]+ Orta Mekdep).*$/, '$1').replace('Orta Mekdep', 'orta mekdep'), q[2], q[3]]); if (L.length) return varis(...yakyny(L, 650)); k = 'uni'; } if (k === 'hassa') return varis(...yakyny(HASSA, 700)); return varis(...YER[k]); }
+function yerSay(k) { if (k === 'mekdep') { const L = ((ARAY.adlar || {}).yer || []).filter(q => /Orta Mekdep/.test(q[0])).map(q => [q[0].replace(/^.*?(\d+-[a-z]+ Orta Mekdep).*$/, '$1').replace('Orta Mekdep', 'orta mekdep'), q[2], q[3]]); if (L.length) return varis(...yakyny(L, 650)); k = 'uni'; } if (k === 'hassa') return varis(...yakyny(HASSA, 700)); if (k === 'polis') return varis(...yakyny(POLIS, 600)); return varis(...YER[k]); }
 const ugur = v => { const b = YOL.enYakin(ben.x, ben.z, { h: ben.h, y: ben.y, r: 260, rk: 0 }), R = b && YOL.rota(b, [{ e: v.e, s: v.s }]); return R ? R.L : uz(v.x, v.z, ben.x, ben.z) * 1.3; };
 /* ýoluň gyrasyndaky boş ýer: r0..r1 aralykda, mümkin bolsa öňde */
 function* gyraAra(r0, r1, on, zl = 1, tiz) {   // tiz: diňe gysga ýoldan barylýan ýer (garşy tarap däl); her ýol gözleginden soň dynç alýar
@@ -219,8 +220,8 @@ function isAdim(dt) {
     if (a.al) mundur(bekleyan, () => { icinde = bekleyan; bekleyan = []; son(); }); else if (a.yuk) { SES.cal('gapy', .7); ARAY.mesaj(a.yuk, '', 3); w.gec = [2.2, son]; } else if (a.kerwen) { w.gec = [1, () => { kerwenGit(); son(); }]; } else { if (a.dus) dusur(icinde); icinde = []; w.gec = [1.2, son]; }
   }
 }
-function isGut() { const w = HAYAT.is, n = K.is[w.id] ? w.q.pul / 2 : w.q.pul; K.is[w.id] = (K.is[w.id] || 0) + 1; HAYAT.is = null; HAYAT.wagt = null; OYUN.hedefKoy(null); ARAY.pul(n); SES.cal('varis', .7); ARAY.mesaj('Tabşyryk ýerine ýetirildi', `${w.ad}: +${manat(n)}`, 6); SES.diz([['yol', 'gut']], null, true); isT = 55; }
-function isYok(s) { ARAY.mesaj('Tabşyryk ýerine ýetmedi', s + ' Menýudan täzeden başlap bilersiňiz.', 6, true); HAYAT.isBes(); }
+function isGut() { const w = HAYAT.is, jer = w.id === 'jer', n = K.is[w.id] ? w.q.pul / 2 : w.q.pul; if (!jer) K.is[w.id] = (K.is[w.id] || 0) + 1; HAYAT.is = null; HAYAT.wagt = null; OYUN.hedefKoy(null); ARAY.pul(n); SES.cal('varis', .7); ARAY.mesaj(jer ? 'Jerime ýapyldy' : 'Tabşyryk ýerine ýetirildi', `${w.ad}: +${manat(n)}`, 6); SES.diz([['yol', 'gut']], null, true); isT = 55; }
+function isYok(s) { ARAY.mesaj('Tabşyryk ýerine ýetmedi', s + (HAYAT.is.id === 'jer' ? ' Jerime karzda galdy.' : ' Menýudan täzeden başlap bilersiňiz.'), 6, true); HAYAT.isBes(); }
 HAYAT.isBes = () => { const w = HAYAT.is; if (!w) return; if (icinde.length) dusur(icinde); icinde = []; bekleyan = []; munyan = []; munF = null; HAYAT.is = null; HAYAT.wagt = null; OYUN.kilit = false; OYUN.hedefKoy(null); isT = 40; };
 let isT = 90, sonIs = ''; // her täze tabşyryk bir gezek habar berilýär
 
@@ -230,9 +231,17 @@ function izYaz() {
   const s = iz[iz.length - 1]; if (!s || uz(s[0], s[1], ben.x, ben.z) > 30) { iz = [[ben.x, ben.z, ben.y]]; izB = 0; return; } let d = uz(s[0], s[1], ben.x, ben.z); if (d < 1) return; const dx = (ben.x - s[0]) / d, dz = (ben.z - s[1]) / d, dy = (ben.y - s[2]) / d; for (let k = 1; k <= d; k++) iz.push([s[0] + dx * k, s[1] + dz * k, s[2] + dy * k]); if (iz.length > 1100) { iz.splice(0, 300); izB += 300; }
 }
 const izUc = () => izB + iz.length - 1, izNok = (s, o) => { const k = sinir(s - izB, 0, iz.length - 1), i = Math.min(iz.length - 2, Math.floor(k)), t = k - i, a = iz[Math.max(0, i)], b = iz[Math.max(0, i) + 1] || a; o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t; return o; };
-const pA = [0, 0, 0], pB = [0, 0, 0];
+const pA = [0, 0, 0], pB = [0, 0, 0], pC = [0, 0, 0];
 function takyp(c, ara, dt, vm) {         // yz bilen "ara" metr yzdan gelmek
   const uc = izUc(), bo = uc - c.s, hv = sinir(Math.abs(ben.v) + (bo - ara) * .5, 0, vm), v0 = c.v; c.v += sinir(hv - c.v, -8 * dt, 4.6 * dt); if (bo < ara) c.v = Math.min(c.v, Math.abs(ben.v)); c.s = Math.min(c.s + c.v * dt, uc - 4.5); koyYz(c, dt); c.fren += ((c.v < v0 - .5 * dt ? 1 : 0) - c.fren) * Math.min(1, dt * 9); return bo;
+}
+/* kowalamaca: polisiýa ilki ýetýär, soň adaty sürüji ýaly sürýär: öwrümde haýallaýar, uzyn ýolda 100 km/sag-dan çalt gidenok, 20 sekuntdan soň güýji (guy) kem-kemden azalýar */
+function yetis(p, dt) {
+  const c = p.c, uc = izUc(), bo = uc - c.s, m = Math.abs(ben.v), v0 = c.v, guy = Math.max(.4, 1 - Math.max(0, p.t - 20) / 75); if (!p.yet && (bo < 34 || p.t > 14)) p.yet = 1; izNok(c.s + 2, pA); izNok(c.s + 10, pB); izNok(c.s + 18, pC); const egri = Math.abs(sar(Math.atan2(pB[0] - pA[0], pB[1] - pA[1]) - Math.atan2(pC[0] - pB[0], pC[1] - pB[1]))) / 8;
+  const hv = Math.min(p.yet ? sinir(m + (bo - 14) * .2, 0, 28 * guy) : Math.min(42, m + 8), Math.sqrt((p.yet ? 2.4 * guy : 4) / Math.max(egri, .002))); c.v += sinir(hv - c.v, -8 * dt, (p.yet ? 2.4 * guy : 4.6) * dt); if (bo < 14) c.v = Math.min(c.v, m); c.s = Math.min(c.s + c.v * dt, uc - 4.5); koyYz(c, dt); c.fren += ((c.v < v0 - .5 * dt ? 1 : 0) - c.fren) * Math.min(1, dt * 9);
+}
+function goryarmi(c) {                   // polisiýa bilen oýunçynyň arasynda beýik diwar barmy
+  const dx = ben.x - c.x, dz = ben.z - c.z, n = Math.ceil(Math.hypot(dx, dz) / 8) || 1; let yok = false; for (let i = 0; i <= n && !yok; i++) OYUN.duvarlar(c.x + dx * i / n, c.z + dz * i / n, (ax, az, bx, bz, bey) => { if (!bey || yok) return; const ex = bx - ax, ez = bz - az, d = dx * ez - dz * ex; if (Math.abs(d) < 1e-6) return; const px = ax - c.x, pz = az - c.z, t = (px * ez - pz * ex) / d, u = (px * dz - pz * dx) / d; if (t > 0 && t < 1 && u >= 0 && u <= 1) yok = true; }); return !yok;
 }
 function koyYz(c, dt) { const g = c.T.dg / 2; izNok(c.s + g, pA); izNok(c.s - g, pB); let x = (pA[0] + pB[0]) / 2, z = (pA[1] + pB[1]) / 2, yy = (pA[2] + pB[2]) / 2; const l = uz(pA[0], pA[1], pB[0], pB[1]) || 1, h = l > .5 ? Math.atan2(-(pA[0] - pB[0]), -(pA[1] - pB[1])) : c.h; if (c.gir) { c.gir.t += dt / 2.2; const q = c.gir, k = sinir(q.t, 0, 1), s = k * k * (3 - 2 * k); x = q.x + (x - q.x) * s; z = q.z + (z - q.z) * s; yy = q.y + (yy - q.y) * s; if (k >= 1) c.gir = null; } const dh = sar(h - c.h); c.dir = sinir(dh * 6, -.5, .5); c.h = sar(c.h + dh * Math.min(1, dt * 9)); c.x = x; c.z = z; c.y = yy; c.ph = Math.atan2(pA[2] - pB[2], l); c.spin -= c.v * dt / c.T.r; }
 const kukla = (t, x, z, h, o) => { const c = Object.assign({ no: 9e5 + rnd() * 9e4 | 0, T: t, e: { rk: 0 }, yon: 1, u: 0, k: 0, x, z, h, y: OYUN.yerY(x, z), ph: 0, v: 0, ox: 0, oz: 0, spin: 0, dir: 0, fren: 0, bekle: 0, renk: [1, 1, 1], pno: 1 + rnd() * (FILO.PN - 1) | 0, kukla: 1, d: 0 }, o); YOL.A.push(c); return c; };
@@ -262,11 +271,18 @@ function radarDog() {                    // öňümizdäki ýolda agajyň yzynda
   }
   return 3;
 }
-function polSil() { if (!pol) return; YOL.sil(pol.c); pol = null; polT = 30 + rnd() * 35; cyralar(0); }
-function jerime(n, bas, gacan) {         // jerime karty
-  const al = Math.min(K.pul, n), tole = () => { ARAY.sorYap(); ARAY.pul(-al); ARAY.mesaj('Jerime tölendi: ' + manat(al), al < n ? 'Puluňyz ýetmedi, bar bolan pulyňyz alyndy.' : '', 5); SES.diz([['polis', 'ak']], () => { OYUN.kilit = false; pol && (pol.faz = 'git'); }); };
-  const kart = s => ARAY.sor({ bas: 'Ýol polisiýasy', soz: bas, mag: 'Jerime ' + manat(n), pol: true, sec: s ? [['Töle', tole, true]] : [['Töle', tole, true], ['Haýyş et', () => { if (rnd() < .3) { ARAY.sorYap(); ARAY.mesaj('Jerimesiz goýberildi', 'Ýuwaş sürüň.', 4); SES.diz([['polis', 'gec'], ['polis', 'ak']], () => { OYUN.kilit = false; pol && (pol.faz = 'git'); }); } else { SES.diz([['polis', 'yok']]); kart(1); } }]] }); kart(gacan);
+function polSil() { if (!pol) return; YOL.sil(pol.c); pol = HAYAT.kov = null; polT = 30 + rnd() * 35; cyralar(0); }
+/* Jerime karty. Pul ýetmese iki ýol bar: karza ýazdyrmak (hasap minusa düşýär, gazanç ilki karza gidýär) ýa-da polisiýa bölümine resminama eltip işläp tölemek.
+   Karz 500 manatdan geçse ulag jerime meýdançasyna äkidilýär, karz ýapylanda yzyna berilýär. */
+function jerime(n, bas, gacan) {
+  const bit = (f, s = 'ak') => SES.diz(s === 'gec' ? [['polis', 'gec'], ['polis', 'ak']] : [['polis', 'ak']], () => { OYUN.kilit = false; pol && (pol.faz = 'git'); if (f) f(); }), bos = !y && !HAYAT.is, yet = K.pul >= n;
+  const tole = () => { ARAY.sorYap(); ARAY.pul(-n); ARAY.mesaj('Jerime tölendi: ' + manat(n), '', 5); bit(); };
+  const karz = () => { ARAY.sorYap(); ARAY.pul(-n); if (bos && K.pul <= -500 && K.sec !== 'vaz2107' && !K.tut) tutul(); else ARAY.mesaj('Jerime karza ýazyldy: ' + manat(n), 'Gazanjyňyz ilki karza gidýär.', 6, true); bit(); };
+  const isle = () => { ARAY.sorYap(); ARAY.pul(-n); bit(() => { const q = { ad: 'Jerime işi', pul: n, adim: [{ yer: 'polis', yuk: 'Resminamalar gowşuryldy', wagt: 8 }] }; HAYAT.is = { id: 'jer', ad: q.ad, q, no: -1, ur: 0 }; OYUN.hedefKoy(null); ARAY.mesaj(q.ad, 'Resminamalary polisiýa bölümine eltip beriň, jerime ýapylýar.', 7); ileri(); }); };
+  const sora = () => { if (rnd() < .3) { ARAY.sorYap(); ARAY.mesaj('Jerimesiz goýberildi', 'Ýuwaş sürüň.', 4); bit(null, 'gec'); } else { SES.diz([['polis', 'yok']]); kart(1); } };
+  const kart = s => ARAY.sor({ bas: 'Ýol polisiýasy', soz: bas, mag: 'Jerime ' + manat(n) + (yet ? '' : K.pul < 0 ? '. Karzyňyz bar: ' + manat(-K.pul) : '. Puluňyz ýetmeýär: ' + manat(K.pul)), pol: true, sec: yet ? [['Töle', tole, true], ...s ? [] : [['Haýyş et', sora]]] : [...bos && K.pul - n < -1000 && K.sec === 'vaz2107' ? [] : [['Karza ýaz', karz]], ...bos ? [['Işläp töle', isle]] : []] }); kart(gacan);
 }
+async function tutul() { const t = FILO.bul(K.sec); K.tut = K.sec; K.sec = 'vaz2107'; OYUN.sakla(); ARAY.gara(true); await new Promise(f => setTimeout(f, 450)); await OYUN.ulagSec('vaz2107'); FILO.belgim(K.belgi); ARAY.gara(false); ARAY.mesaj(t.isim + ' jerime meýdançasyna äkidildi', 'Karzy ýapsaňyz, yzyna berilýär.', 8, true); }
 function polis(dt) {
   if (!pol) { if (dt && (polT -= dt) <= 0) { polT = 5; if (OYUN.mod === 'oyun' && !OYUN.kilit && !(HAYAT.is && HAYAT.is.no < 1) && !(y && y.faz !== 'yol')) radarDog(); } return; }
   const p = pol, a = p.a, c = p.c, d = uz(p.X, p.Z, ben.x, ben.z), rx = ben.x - p.X, rz = ben.z - p.Z, on = rx * p.dx + rz * p.dz, yn = rx * -p.dz + rz * p.dx, v = kms(); a.t += dt; c.d = uz(c.x, c.z, ben.x, ben.z);
@@ -285,22 +301,30 @@ function polis(dt) {
   }
   if (p.faz === 'git') { const q = kapi(c, -1, .35); if (p.gutdi) { if (c.d > 110) polSil(); return; } if (git(a, q[0], q[1], 1.5, dt)) p.gutdi = 1; else ciz(a); if (d > 160 && c.d > 160) polSil(); return; }
   if (p.faz === 'kow') {
-    if (!dt) return; p.t += dt; const bo = takyp(c, 8, dt, 43), m = uz(c.x, c.z, ben.x, ben.z); SES.cevre.siren = .75 * Math.max(.12, 1 - m / 260); p.sesT -= dt; if (p.sesT <= 0 && m < 90 && !SES.gurle()) { p.sesT = 9; SES.diz([['polis', p.t % 2 < 1 ? 'kov' : 'kov2']]); }
-    if (Math.abs(ben.v) < 2.2 && m < 26) { if ((p.dur = (p.dur || 0) + dt) > 1.1) { p.faz = 'gel'; p.kow = 1; p.soz = 0; c.sabit = 1; c.v = 0; OYUN.kilit = true; const q = kapi(c, -1, .4); a.x = q[0]; a.z = q[1]; a.ox = a.oz = 0; } } else p.dur = 0;
-    if (m > 300 || bo > 420) { if ((p.uzT = (p.uzT || 0) + dt) > 5) { ARAY.mesaj('Polisiýadan sypdyňyz', 'Tizligi peseldip sürüň.', 5); polSil(); polT = 90; } } else p.uzT = 0;
+    if (!dt) return; p.t += dt; yetis(p, dt); const m = uz(c.x, c.z, ben.x, ben.z); SES.cevre.siren = .75 * Math.max(.12, 1 - m / 260); p.sesT -= dt; if (p.sesT <= 0 && m < 90 && !SES.gurle()) { p.sesT = 9; SES.diz([['polis', p.t % 2 < 1 ? 'kov' : 'kov2']]); }
+    if (Math.abs(ben.v) < 2.2 && m < 26) { if ((p.dur = (p.dur || 0) + dt) > 1.8) { HAYAT.kov = null; p.faz = 'gel'; p.kow = 1; p.soz = 0; c.sabit = 1; c.v = 0; OYUN.kilit = true; const q = kapi(c, -1, .4); a.x = q[0]; a.z = q[1]; a.ox = a.oz = 0; } } else p.dur = 0;
+    if ((p.gorT -= dt) <= 0) { p.gorT = .25; p.gor = m < 140 && goryarmi(c); } p.uzT = p.t > 6 && (m > 140 || !p.gor && m > 35) ? p.uzT + dt : Math.max(0, p.uzT - 2 * dt);
+    if (p.faz === 'kow') HAYAT.kov = p.uzT > 0 ? `Polisiýa sizi görenok: ${Math.ceil(4 - p.uzT)}` : `Polisiýa: ${Math.round(m / 5) * 5} m`; if (p.uzT > 4) { ARAY.mesaj('Polisiýadan sypdyňyz', 'Tizligi peseldip sürüň.', 5); SES.cal('varis', .5); K.say.syp = (K.say.syp || 0) + 1; OYUN.sakla(); polSil(); polT = 90; }
   }
 }
-function kowala(p) { const c = p.c; p.faz = 'kow'; p.t = 0; p.sesT = .5; c.sabit = 0; let en = 1e9, s = izUc(); for (let k = Math.max(0, iz.length - 400); k < iz.length; k++) { const m = uz(iz[k][0], iz[k][1], c.x, c.z); if (m < en) { en = m; s = izB + k; } } c.s = s + 6; c.v = 9; c.gir = { x: c.x, y: c.y, z: c.z, t: 0 }; ARAY.mesaj('Polisiýa sizi kowalaýar!', 'Saklansaňyz jerime 300 manat.', 6, true); }
+function kowala(p) { const c = p.c; p.faz = 'kow'; p.t = p.gorT = p.uzT = 0; p.gor = true; p.sesT = .5; c.sabit = 0; let en = 1e9, s = izUc(); for (let k = Math.max(0, iz.length - 400); k < iz.length; k++) { const m = uz(iz[k][0], iz[k][1], c.x, c.z); if (m < en) { en = m; s = izB + k; } } c.s = s + 6; c.v = 9; c.gir = { x: c.x, y: c.y, z: c.z, t: 0 }; ARAY.mesaj('Polisiýa sizi kowalaýar!', 'Saklansaňyz jerime 300 manat. Daşlaşyň ýa-da jaýlaryň arasynda gizleniň.', 7, true); }
 /* gyzyl-gök ýanýan çyra */
 function cyralar(saat) {
   const ac = pol && (pol.faz === 'kow' || pol.faz === 'sakla' || pol.faz === 'gel' && pol.kow); if (!ac) { if (isyk) isyk.forEach(m => { m.visible = false; }); return; }
   if (!isyk) { const k = document.createElement('canvas'); k.width = k.height = 64; const g = k.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.2, '#fffc'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(k), geo = new T.PlaneGeometry(1, 1); isyk = [0xff2418, 0x2a5bff].map(renk => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ map: t, color: renk, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); m.frustumCulled = false; m.renderOrder = 31; C.sahne.add(m); return m; }); }
   const c = pol.c, w = Math.floor(saat * 7) % 4; isyk.forEach((m, i) => { const v = (w >> 1) === i ? w % 2 ? 1.3 : 2.2 : .25, s = i ? .42 : -.42; m.visible = true; m.position.set(c.x + Math.cos(c.h) * s, c.y + c.T.yuk + .08, c.z - Math.sin(c.h) * s); m.quaternion.copy(C.kam.quaternion); m.scale.set(v, v, 1); });
 }
-/* ýoldaky tizlik kameralary */
+/* Ýoldaky tizlik kameralary: sütündäkiler we ýoluň üstündäki pürsdäkiler. Ulag kameranyň deňinden geçende tizligi ölçenýär */
+const kmr = new Map();
 function kameralar(dt) {
-  if (!dt) return; kes.gor -= dt; kes.bek -= dt; const v = kms(), h = OYUN.nav.hiz; if (v < h + 6 || Math.abs(ben.kot) > 2 || pol && pol.faz !== 'garas') return; const fx = -Math.sin(ben.h), fz = -Math.cos(ben.h);
-  for (const q of yak) { if (q.t !== 11) continue; const d = uz(q.x, q.z, ben.x, ben.z), on = (q.x - ben.x) * fx + (q.z - ben.z) * fz; if (on > 60 && on < 210 && on / d > .9 && kes.gor <= 0) { if (SES.yol('radar')) kes.gor = 45; } if (d < 24 && v > h + 11 && kes.bek <= 0) { kes.bek = 40; const n = Math.min(K.pul, 50); ARAY.pul(-n); ARAY.mesaj('Kamera: tizlik aşyldy', `${Math.round(v)} km/sag, çäk ${h}. Jerime ${manat(n)}.`, 5, true); } }
+  if (!dt) return; kes.gor -= dt; kes.bek -= dt; if (pol && pol.faz !== 'garas' || Math.abs(ben.kot) > 2) return; const v = kms(), h = OYUN.nav.hiz, fx = -Math.sin(ben.h), fz = -Math.cos(ben.h);
+  const bak1 = c => {
+    const X = ben.x - c.x, Z = ben.z - c.z, on = X * c.dx + Z * c.dz, yn = Math.abs(Z * c.dx - X * c.dz), ug = fx * c.dx + fz * c.dz, ilk = c.on; c.on = on; if (Math.abs(ug) < .7 || yn > c.ini) return; const kal = -on * Math.sign(ug * ben.v || 1);
+    if (kal > 60 && kal < 210 && v > h + 6 && kes.gor <= 0 && SES.yol('radar')) kes.gor = 45;
+    if (ilk === undefined || ilk * on > 0 || Math.abs(on - ilk) > 15 || v <= h + 9 || kes.bek > 0) return; kes.bek = 12; const n = JERIME(v - h); ARAY.pul(-n); ARAY.yalpyldy(); SES.cal('gapy', .5, 2.4); ARAY.mesaj('Kamera: tizlik aşyldy', `${Math.round(v)} km/sag, çäk ${h}. Jerime ${manat(n)}.`, 6, true);
+  };
+  for (const q of yak) { if (q.t !== 11) continue; let c = kmr.get(q.k); if (c === undefined) { const b = YOL.enYakin(q.x, q.z, { r: 40, rk: 2 }); c = null; if (b) { YOL.yolda(b.e, 1, b.s, 0, O); c = { x: O[0], z: O[1], dx: O[2], dz: O[3], ini: b.e.w / 2 + 24 }; } kmr.set(q.k, c); } if (c) bak1(c); }
+  for (const c of SUS.purs) bak1(c);
 }
 
 /* ---------- Belli ýerleriň gysgaça gürrüňi: erkin sürende bir gezek ---------- */
@@ -310,7 +334,7 @@ function gurrun(dt) { if ((gurT -= dt) > 0) return; gurT = 1.2; if (y || HAYAT.i
 /* ---------- Aýlaw ---------- */
 let saat = 0, tizT = 0, basladi = false;
 OYUN.carpdy = (v, c) => { if (y && y.faz === 'yol' && v > 2.4) y.ur = 1; const w = HAYAT.is; if (w && w.q.seresap && w.no > 0 && v > 2.4) { w.ur++; ARAY.mesaj('Seresap boluň', `Ulagda çagalar bar. Duýduryş ${Math.min(3, w.ur)}/3`, 4, true); } if (c && c === (pol && pol.c) && pol.faz === 'garas' && v > 2) { pol.vy = pol.hiz + 25; pol.faz = 'sakla'; pol.t = 0; SES.diz([['polis', 'sakla']]); } };
-OYUN.kocdi = () => { iz = []; topar.clear(); gezgin = []; dusen = []; kerwen = []; if (pol) { pol = null; polT = 30; cyralar(0); } if (y && (y.faz === 'sor' || y.faz === 'mun')) { ARAY.sorYap(); y = HAYAT.musderi = null; munyan = []; OYUN.kilit = false; } yakT = 0; if (HAYAT.is && HAYAT.is.id === 'm4') HAYAT.isBes(); };
+OYUN.kocdi = () => { iz = []; topar.clear(); gezgin = []; dusen = []; kerwen = []; if (pol) { pol = HAYAT.kov = null; polT = 30; cyralar(0); } if (y && (y.faz === 'sor' || y.faz === 'mun')) { ARAY.sorYap(); y = HAYAT.musderi = null; munyan = []; OYUN.kilit = false; } yakT = 0; if (HAYAT.is && HAYAT.is.id === 'm4') HAYAT.isBes(); };
 OYUN.serhet = () => ARAY.mesaj('Karta şu ýerde gutarýar', 'Yza öwrüliň.', 3);
 HAYAT.belgiler = () => { const L = []; if (bosmu()) for (const m of garasyan) if (!m.gecen) L.push({ x: m.x, z: m.z, t: 'musderi' }); if (pol && pol.faz === 'kow') L.push({ x: pol.c.x, z: pol.c.z, t: 'polis' }); return L; };
 HAYAT.kur = () => { INSAN.kur().then(() => INSAN.arkada()); FILO.yukle(FILO.bul('otobus')); FILO.yukle(FILO.bul('polis')); gezginler(0, true); basladi = true; };

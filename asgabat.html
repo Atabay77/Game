@@ -49,6 +49,7 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 #target span{font-size:.82em;overflow:hidden;text-overflow:ellipsis}
 #wagt{font-size:1.25em}
 #pul{position:absolute;right:calc(3.1em + var(--sr));top:calc(.95em + var(--st));font:800 1.2em/1 var(--dar)}
+#pul.karz,#mpul.karz,#spul.karz{color:#ff9a8f}
 #toast{max-width:26em;background:#14181b4d;border-radius:.9em;padding:.14em .9em .2em;text-align:center;font-size:.86em;line-height:1.25}
 #toast b{font-size:1.04em}#toast span:not(:empty)::before{content:' · '}
 #toast.duyd{background:#d3222c8c}
@@ -115,13 +116,14 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 #uly .ust{position:absolute;right:calc(.8em + var(--sr));top:calc(.7em + var(--st));z-index:1}
 #uly #git{position:absolute;left:50%;bottom:calc(1em + var(--sb));transform:translateX(-50%);box-shadow:0 .2em .8em #0005;background:var(--sary);color:var(--gara)}
 #gara{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:4}
+#yalp{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
 @media(prefers-reduced-motion:reduce){#cak.as{animation:none;background:#ffd0d0}#gara{transition:none}}
 </style>
 </head>
 <body>
 <div id="kok">
 <canvas id="c" aria-label="Sürüş sahnasy"></canvas>
-<div id="gara"></div>
+<div id="gara"></div><div id="yalp"></div>
 
 <section id="start">
   <h1>Aşgabat sürüjisi</h1>

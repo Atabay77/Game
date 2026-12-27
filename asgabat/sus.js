@@ -3,7 +3,7 @@
    Tekiz ýazgynyň burçy a: ýüzi (sin a, cos a) tarapa. Küme burçy h: öňi (-sin h, -cos h). */
 (function () {
 'use strict';
-const T = THREE, C = CIZIM, S = SEHIR, SUS = window.SUS = {}, O = [0, 0, 0, 0, 0, 0], PI = Math.PI, hs = (x, z, k) => S.karma(Math.round(x * 4), Math.round(z * 4), k);
+const T = THREE, C = CIZIM, S = SEHIR, SUS = window.SUS = { purs: [] }, O = [0, 0, 0, 0, 0, 0], PI = Math.PI, hs = (x, z, k) => S.karma(Math.round(x * 4), Math.round(z * 4), k);
 const sar = a => Math.atan2(Math.sin(a), Math.cos(a));
 const YAZY = 'Inter,"Noto Sans",Arial,sans-serif';
 
@@ -331,7 +331,7 @@ function* goz(x, z) { // golaýdaky hemme zady täzeden ýygna; iş kadrlara bö
       if (q.pano) { const by = q.L.length * .60, Y = q.y + 4.42 - by / 2; K.pano.ekle(q.x, q.y - .03, q.z, a); tagta(q.x - q.dx * .10, Y, q.z - q.dz * .10, q.L, 1, 2.75, by); for (const s of [-.78, .78]) E.push(q.x + rx * s, q.z + rz * s, .2, q.y); continue; }
       const y = pursCiz(q); for (const [L, s, pl] of q.T) tagta(q.P1[0] + q.ux * (s - q.R) - q.dx * .56, y + .10, q.P1[1] + q.uz * (s - q.R) - q.dz * .56, L, pl, pl ? 3.4 : 3.4, pl ? L.length * .66 : L.length > 1 ? 2.7 : 2.1); }
     for (const q of e.led || []) { if (Math.hypot(q.x - x, q.z - z) > 430) continue; const y = pursCiz(q), a = Math.atan2(-q.dx, -q.dz); for (const [s, yon, t, i] of q.B) { const A = yon > 0 ? a : a + PI, k = yon * .70, X = q.P1[0] + q.ux * (s - q.R) - q.dx * k, Z_ = q.P1[1] + q.uz * (s - q.R) - q.dz * k, n = [Math.sin(A) * .19, Math.cos(A) * .19]; (t === 'u' ? K.ledu : K.ledk).ekle(X, y, Z_, A); if (t === 'u') P5.ekle(X + n[0], y, Z_ + n[1], A, ledUz(i), 7.16, 1.52, 0, .6); else P5.ekle(X + n[0], y, Z_ + n[1], A, ledKv(i), 1.46, 1.46, 0, .5); } } }
-  for (const k in K) K[k].bitir(); for (const k in hey) hey[k].bitir(); for (const p of [P1, P2, P3, P4, P5, SUS.mh]) p.bitir(); agacSil(); SUS.engel = E; if (C.engelLamba) { C.engelLamba.push(...E); } return hakyky;
+  SUS.purs = LU.flatMap(e => e.led || []); for (const k in K) K[k].bitir(); for (const k in hey) hey[k].bitir(); for (const p of [P1, P2, P3, P4, P5, SUS.mh]) p.bitir(); agacSil(); SUS.engel = E; if (C.engelLamba) { C.engelLamba.push(...E); } return hakyky;
 }
 SUS.adim = (dt, x, z) => {
   if (!K || !(adlar = ARAY.adlar)) return; A1.isle(3); A2.isle(1); if (C.sek.size !== sekN) { sekN = C.sek.size; kirli = true; } if (dizim) { const t = performance.now(); let r; do r = dizim.next(); while (!r.done && performance.now() - t < 1); if (r.done) { dizim = null; if (!r.value) kirli = true; } return; }
