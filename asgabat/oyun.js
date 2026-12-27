@@ -8,9 +8,10 @@ const SIMGE = { alem: [-4026, 690], altynasyr: [3347, 1446], bagt: [-311, -2383]
 const VITRIN = { x: 3283, z: 2783, h: 2.25 }, CIKIS = { x: 3450, z: 2868, h: Math.PI / 2 }; // başlangyç sahnasy we ilkinji çykyş nokady
 
 /* ---------- Ýazgy (localStorage) ---------- */
-const HAT = 'asgabatSuruji', BOS = () => ({ pul: 0, ulag: ['vaz2107'], sec: 'vaz2107', belgi: null, is: {}, taksi: 0, ses: true, yer: null });
-const K = OYUN.K = BOS(); try { Object.assign(K, JSON.parse(localStorage.getItem(HAT)) || {}); } catch { }
-OYUN.sakla = () => { try { localStorage.setItem(HAT, JSON.stringify(K)); } catch { } }; OYUN.sifirdan = () => { for (const k in K) delete K[k]; Object.assign(K, BOS()); OYUN.sakla(); };
+const HAT = 'asgabatSuruji', BOS = () => ({ pul: 0, ulag: ['vaz2107'], sec: 'vaz2107', belgi: null, is: {}, taksi: 0, ses: true, yer: null, saz: { masyn: 70, adam: 70, saher: 70, rul: 50, goz: 50, gaz: 50, hil: 0 } }); // saz: ses we duýgurlyk 0–100; hil: surat hili (0 awto)
+const K = OYUN.K = BOS(); try { Object.assign(K, JSON.parse(localStorage.getItem(HAT)) || {}); } catch { } K.saz = Object.assign(BOS().saz, K.saz);
+OYUN.sakla = () => { try { localStorage.setItem(HAT, JSON.stringify(K)); } catch { } }; OYUN.sifirdan = () => { const { saz, ses } = K; for (const k in K) delete K[k]; Object.assign(K, BOS(), { saz, ses }); OYUN.sakla(); };
+const duyg = (k, g) => Math.pow(2, (K.saz[k] - 50) / 50 * g); OYUN.duyg = duyg; // duýgurlyk: 50 adaty, g: çetlerde näçe esse (2^g)
 
 /* ---------- Ekran köki: telefonda oýun hemişe ýatyk ---------- */
 const kok = $('kok'), kaba = matchMedia('(pointer:coarse)'); let W = 1280, H = 720, dik = false;
@@ -111,9 +112,9 @@ function adim(dt, cp) {
   /* pedallar: duran maşynda tormoz basylyp durulsa yza gidýär */
   let gz = 0, fr = 0; if (!ac) fr = 1; else if (Fr) { if (f > .4 || Gz) { fr = 1; ben.geriT = 0; } else if (ben.geri || (ben.geriT += dt) > .22) { ben.geri = true; gz = 1; } else fr = 1; } else { ben.geriT = 0; if (Gz) { if (f < -.5) fr = 1; else { ben.geri = false; gz = 1; } } }
   if (yokYer && m > 2) { fr = 1; gz = 0; } // öňdäki karta entek ýüklenmedi
-  ben.gaz += (gz - ben.gaz) * Math.min(1, dt * (gz > ben.gaz ? 5 : 11)); ben.frn += (fr - ben.frn) * Math.min(1, dt * (fr > ben.frn ? 9 : 15));
+  const dg = duyg('gaz', 1.2); ben.gaz += (gz - ben.gaz) * Math.min(1, dt * (gz > ben.gaz ? 5 * dg : 11)); ben.frn += (fr - ben.frn) * Math.min(1, dt * (fr > ben.frn ? 9 * dg : 15));
   /* rul: tizlik artdygyça burç kiçelýär; typanda garşy rul */
-  const lim = Math.min(.62, Math.atan(P.L * mu * 8.4 / (m * m + .6)) + .05), bt = m > 5 && !ben.geri ? Math.atan2(l, m) : 0, hd = yon * lim - Math.sign(bt) * Math.max(0, Math.abs(bt) - .05) * .7, hz = (yon ? ben.don * yon < -.02 ? 2.2 : 1 : 1.7) * (.25 + lim * 2.2) * dt; ben.don += sinir(hd - ben.don, -hz, hz);
+  const lim = Math.min(.62, Math.atan(P.L * mu * 8.4 / (m * m + .6)) + .05), bt = m > 5 && !ben.geri ? Math.atan2(l, m) : 0, hd = yon * Math.min(.66, lim * (1 + (duyg('rul', .75) - 1) * Math.min(1, m / 12))) - Math.sign(bt) * Math.max(0, Math.abs(bt) - .05) * .7, hz = (yon ? ben.don * yon < -.02 ? 2.2 : 1 : 1.7) * (.25 + lim * 2.2) * (yon ? duyg('rul', 1.7) : 1) * dt; ben.don += sinir(hd - ben.don, -hz, hz);
   const sd = Math.sin(ben.don), cd = Math.cos(ben.don), lf = l - P.a * w, lr = l + P.b * w, yF = lf * cd + f * sd, xF = Math.abs(f * cd - lf * sd), Nf = Math.max(1.2, (G * P.b - ben.ax * P.hc) / P.L) * mu, Nr = Math.max(1.2, (G * P.a + ben.ax * P.hc) / P.L) * mu * 1.05;
   /* hereketlendiriji we awtomat dişli */
   let d = ben.vites; const D = P.d, vm = P.vm; if (ben.disT > 0) ben.disT -= dt; else if (!ben.geri) { if (d < D.length - 1 && m > D[d] * vm * (.60 + .34 * ben.gaz)) { d++; ben.disT = .17; } else if (d > 1 && m < D[d - 1] * vm * (.40 + .28 * ben.gaz)) { d--; ben.disT = .12; } } ben.vites = d;
@@ -232,12 +233,19 @@ function yolaKoy() { const b = YOL.enYakin(ben.x, ben.z, { h: ben.h, y: ben.y, r
 function cykys() { const b = YOL.enYakin(CIKIS.x, CIKIS.z, { h: CIKIS.h, rk: 4 }), o = [0, 0, 0, 0]; YOL.yolda(b.e, 1, b.s, YOL.seritYan(b.e, YOL.seritSay(b.e) - 1), o); koy(o[0], o[1], Math.atan2(-o[2], -o[3]), o[4]); }
 
 /* ---------- Çyzgy aýlawy ---------- */
-const agacM = [1e9, 0]; let son = 0, birik = 0, cift = false, akT = 0, kareN = 0, kareT = 0, iyi = 0, basamak = 0, kaybol = false; OYUN.olcum = { fps: 0 };
+const agacM = [1e9, 0]; let son = 0, birik = 0, cift = false, akT = 0, kaybol = false; OYUN.olcum = { fps: 0 };
 function boyut() { olc(); const r = C.r; r.setPixelRatio(oran); r.setSize(W, H, false); C.kam.aspect = W / H; C.kam.updateProjectionMatrix(); if (OYUN.boyutla) OYUN.boyutla(); }
-function uyarla(ham) {                   // haýal enjamda çözgüdi, soň jikme-jikligi azalt
-  if (ham > .5 || document.hidden) return; kareN++; kareT += ham; if (kareT < 2) return; const fps = OYUN.olcum.fps = kareN / kareT; kareN = kareT = 0;
-  if (fps < 34) { iyi = 0; if (oran > .66) { oran = Math.max(.65, oran - (oran > 1 ? .25 : .15)); boyut(); } else if (basamak < 2) { basamak++; C.kalite.yaricap = Math.max(420, C.kalite.yaricap - 160); C.kalite.trafik = Math.max(12, C.kalite.trafik - 6); } }
-  else if (fps > 56 && oran < C.kalite.dpr) { if (++iyi > 5) { iyi = 0; oran = Math.min(C.kalite.dpr, oran + .15); boyut(); } } else iyi = 0;
+/* Surat hili: her ekran nokadyna düşýän çyzgy nokady. 0 awto: C.kalite.dpr-den başlaýar */
+const HIL = [0, 1.15, 1.6, 2.2, 3.2], ekrOran = v => Math.min(devicePixelRatio || 1, v), cozgut = v => { oran = v; boyut(); };
+OYUN.hil = () => { UY.syn = null; cozgut(ekrOran(HIL[K.saz.hil] || C.kalite.dpr)); }; OYUN.hilYaz = () => 'Häzir: ' + $('c').width + ' × ' + $('c').height + (OYUN.olcum.fps ? ' · ' + Math.round(OYUN.olcum.fps) + ' kadr/sek' : '');
+/* Awto: haýal bolsa ilki çözgüdi azajyk peselt; tizlenmese sebäp ekran kartynda däl: çözgüdi yzyna gaýtar, aralygy we ulaglary azalt */
+const UY = { L: [], t: 0, iyi: 0, bas: 0, syn: null, tavan: 9, cpu: false };
+function uyarla(ham) {
+  if (ham > 3 || document.hidden) return; UY.L.push(ham); if ((UY.t += ham) < 2 || UY.L.length < 3) return; UY.L.sort((a, b) => a - b); const fps = OYUN.olcum.fps = 1 / UY.L[UY.L.length >> 1], q = C.kalite, az = ekrOran(q.az); UY.L = []; UY.t = 0; if (mod === 'dur') return;
+  const yenilt = () => { UY.bas++; q.yaricap = Math.max(420, q.yaricap - 130); q.trafik = Math.max(12, q.trafik - 5); }, awto = !K.saz.hil, s = UY.syn; UY.syn = null;
+  if (awto && s && fps < s.fps * 1.07) { UY.cpu = true; cozgut(s.oran); if (UY.bas < 3) yenilt(); return; }
+  if (fps < 27) { UY.iyi = 0; if (awto && !UY.cpu && oran > az + .02) { UY.syn = { oran, fps }; UY.tavan = oran - .1; cozgut(Math.max(az, oran * Math.max(.78, Math.sqrt(fps / 31)))); } else if (UY.bas < 3) yenilt(); else if (awto && fps < 20 && oran > 1) cozgut(Math.max(1, oran - .2)); }
+  else if (awto && fps > 47 && oran < ekrOran(Math.min(q.ust, UY.tavan)) - .05) { if (++UY.iyi > 3) { UY.iyi = 0; cozgut(Math.min(ekrOran(Math.min(q.ust, UY.tavan)), oran + .2)); } } else UY.iyi = 0;
 }
 function kare(simdi) { requestAnimationFrame(kare); if (kaybol) return; const ham = (simdi - son) / 1000; son = simdi; ilerlet(Math.min(.1, Math.max(0, ham))); ciz(); uyarla(ham); }
 function ilerlet(dt) {
@@ -258,7 +266,7 @@ for (const [k, g, s] of [['arac', () => arac], ['mod', () => mod, v => { mod = v
 /* ---------- Kurmak ---------- */
 const bekle = t => new Promise(o => setTimeout(o, t)), ara = () => new Promise(o => requestAnimationFrame(() => setTimeout(o, 0)));
 OYUN.kur = async kalite => {
-  Object.assign(C.kalite, kalite); oran = Math.min(devicePixelRatio || 1, C.kalite.dpr); C.AY = C.kalite.agac;
+  Object.assign(C.kalite, kalite); oran = ekrOran(HIL[K.saz.hil] || C.kalite.dpr); C.AY = C.kalite.agac;
   const J = ad => INDIR(`veri/${ad}.json`, 'json'), D = ad => INDIR(`doku/${ad}.webp`, 'blob').then(b => C.resim(ad, b));
   const [arazi, gok, yol, agac, zr, zn, ig, ia, cr, cn] = await Promise.all([...['arazi', 'gok', 'yol', 'agac'].map(J), ...['zemin_r', 'zemin_n', 'gok', 'agac', 'cephe_r', 'cephe_n'].map(D)]);
   S.araziKur(arazi); const tuval = $('c'); C.kur(tuval, gok); tuval.addEventListener('webglcontextlost', e => { e.preventDefault(); kaybol = true; window.HATA_GOSTER('Ekran kartynyň ýady doldy', 'Sahypany täzeden açyň: oýun ýeňil sazlamalar bilen başlar.'); }); boyut(); addEventListener('resize', boyut); kaba.addEventListener('change', boyut);

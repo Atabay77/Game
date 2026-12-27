@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const T = THREE, S = SEHIR, KOK = 'asgabat/';
-const C = window.CIZIM = { kalite: { golge: 2048, doku: 1024, yaricap: 1050, dpr: 1.5, kabartma: true } };
+const C = window.CIZIM = { kalite: { golge: 2048, yaricap: 1050, dpr: 1.5 } };
 
 /* ---- ortak uniform'lar ---- */
 const G = C.G = {
