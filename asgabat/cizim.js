@@ -139,7 +139,7 @@ const M = C.M = {};
 C.zeminMalzeme = (renk, nor) => {
   // sınıf: asfalt, kaldırım, çim, kuru toprak, toprak, beton, su, saha, bordür   (katman, 1/ölçek, kabartma, parlaklık)
   const SN = [[0, 1 / 3.1, 1, .5], [1, 1 / 2.6, 1, .22], [2, 1 / 2.7, 1.1, 0], [3, 1 / 3.6, 1, 0], [3, 1 / 4.2, .9, 0], [4, 1 / 3, .7, .15], [5, .2, 0, 1], [5, 1 / 2.2, .5, .1], [5, 1 / 1.3, .3, .2], [2, 1 / 1.9, 1.4, 0]].map(a => new T.Vector4(...a));
-  const TN = [[.72, .735, .70], [1.04, 1.02, 1], [.70, .80, .68], [.80, .77, .70], [1, 1, 1], [1.05, 1.04, 1.02], [.2, .9, 1], [.34, .60, .95], [2.05, 2.0, 1.9], [.55, .72, .5]].map(a => new T.Vector3(...a));
+  const TN = [[.72, .735, .70], [1.04, 1.02, 1], [.70, .74, .98], [.80, .77, .70], [1, 1, 1], [1.05, 1.04, 1.02], [.2, .9, 1], [.34, .60, .95], [2.05, 2.0, 1.9], [.55, .72, .5]].map(a => new T.Vector3(...a));
   M.zemin = yama(new T.MeshLambertMaterial(), {
     ad: 'zemin', u: { tR: { value: renk }, tN: { value: nor }, SN: { value: SN }, TN: { value: TN } },
     vPar: 'attribute vec4 a; flat varying int vS; varying vec3 vN2;', vNor: 'vec3 objectNormal = a.xyz; vS = int(a.w*127.+.5); vN2 = a.xyz;',
@@ -175,12 +175,16 @@ C.cizgiMalzeme = () => {
   M.cizgi = yama(new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), {
     ad: 'cizgi', vPar: 'attribute vec4 b; attribute float s; varying vec3 vC; flat varying int vT;',
     vNor: 'vec3 objectNormal = vec3(0.,1.,0.);',
-    vPos: `int tp = int(b.w*127.+.5); vT = tp; float hw = tp==4 ? 2. : tp==5 ? .22 : tp==2 ? .27 : .075; vec3 wp = (modelMatrix*vec4(position,1.)).xyz; float ds = distance(wp, cameraPosition);
+    vPos: `int tp = int(b.w*127.+.5); vT = tp; float hw = tp>5 ? 1. : tp==4 ? 2. : tp==5 ? .22 : tp==2 ? .27 : .075; vec3 wp = (modelMatrix*vec4(position,1.)).xyz; float ds = distance(wp, cameraPosition);
       float w = hw + ds*.0011; vC = vec3((b.z*127./126. > 0. ? 1. : -1.)*w, s, hw); vec3 transformed = position + vec3(b.x,0.,b.y)*(b.z > 0. ? w : -w); transformed.y += ds*.00012;`,
     fPar: 'varying vec3 vC; flat varying int vT;',
     fRenk: `
       float px = max(fwidth(vC.x), 1e-4), py = max(fwidth(vC.y), 1e-4), al;
-      if (vT == 2) { float d = abs(abs(vC.x) - .18); al = clamp((.075 - d) / px + .5, 0., 1.) * min(1., .15 / px); }
+      if (vT > 5) { // şerit okları: 6 düz, 7 sol, 8 sağ, 9 düz+sol, 10 düz+sağ
+        int k = vT - 6; bool dz = k == 0 || k > 2; float d = min(.085 - abs(vC.x), min(vC.y, (dz ? 3.3 : 2.4) - vC.y)); if (dz) d = max(d, min(vC.y - 3.1, (5. - vC.y) * .22 - abs(vC.x)));
+        if (k > 0) { vec2 q = vec2((k == 1 || k == 3 ? -.8 : .8) * vC.x, vC.y - (dz ? 1.2 : 2.28)); float u = (q.x + q.y) * .707, v = abs(q.y - q.x) * .707; d = max(d, max(min(.085 - v, min(u, .5 - u)), min(u - .4, (1.1 - u) * .42 - v))); }
+        al = clamp(d / max(fwidth(d), 1e-4) + .5, 0., 1.) * (1. - smoothstep(.9, 2.4, py)); }
+      else if (vT == 2) { float d = abs(abs(vC.x) - .18); al = clamp((.075 - d) / px + .5, 0., 1.) * min(1., .15 / px); }
       else al = clamp((vC.z - abs(vC.x)) / px + .5, 0., 1.) * min(1., 2. * vC.z / px);
       if (vT == 0) { float m = abs(mod(vC.y, 9.) - 1.5); al *= mix(clamp((1.5 - m) / py + .5, 0., 1.), .333, smoothstep(2., 6., py)); }
       else if (vT == 3) { float m = abs(mod(vC.y, 7.5) - 1.5); al *= mix(clamp((1.5 - m) / py + .5, 0., 1.), .4, smoothstep(2., 5., py)); }
@@ -211,7 +215,7 @@ C.cepheMalzeme = (renk, nor) => {
       vec4 g1 = texture2D(gGur, vec2(vF.x + vDunya.x * .3 + vDunya.z * .3, vF.y) / 23.);
       if (vK < 8) {
         vec2 p = vF / (vK == 2 || vK == 3 || vK == 6 ? 4.2 : 3.6); r = texture(tR, vec3(p.x, -p.y, float(vK))).rgb; if (cUz < 90.) { nt = texture(tN, vec3(p.x, -p.y, float(vK))).xyz * 2. - 1.; nt.xy *= 1. - smoothstep(50., 90., cUz); }
-        r *= tn * (1. + (g1.r - .5) * (vK < 2 ? .16 : .24)); cMt = vK < 2 ? .5 : vK == 4 ? 1. : 0.;
+        r *= tn * (1. + (g1.r - .5) * (vK < 2 ? .16 : .24)); if (vK == 0) r = min(r * vec3(1.13, 1.145, 1.17), vec3(.95)); cMt = vK < 2 ? .5 : vK == 4 ? 1. : 0.;
       }
       else if (vK == 8) { float w = abs(fract(vF.x * 2.2) - .5) * 2., q = clamp(1. - fwidth(vF.x * 2.2) * 1.2, 0., 1.); r = tn * mix(.93, .70 + .36 * smoothstep(.0, .3, w), q) * (.84 + .3 * g1.r); }
       else if (vK == 9) { vec4 g = texture2D(gGur, vF * .8), h = texture2D(gGur, vF * .13); vec4 y = texture2D(gGur, vF * 2.7); r = (vR.g < .6 ? vec3(.029, .018, .014) : vec3(.027, .050, .021)) * (.45 + 1.3 * g.b * g.r + .5 * h.r) * mix(.62 + .76 * y.b, 1., smoothstep(12., 45., cUz)); cN = normalize(N + (vec3(y.r, y.g, y.b) - .5) * (1. - smoothstep(20., 70., cUz)) * 1.1); }

@@ -205,7 +205,8 @@ function kenarBelgi(e) {
   if (e.tek && e.rk >= 3 && e.L > 40 && (Y.K[e.a] || []).some(i => { const f = Y.E[i]; return f !== e && !f.bag && (f.ad !== e.ad || f.gobek); })) {
     const w = e.w / 2, bak = (u, k) => { YOL.yolda(e, 1, u, -w - k, O); return OYUN.sektorBul(O[0], O[1]) ? OYUN.asfalt(O[0], O[1]) ? 1 : 0 : 2; };
     for (let u = 1; u < Math.min(42, e.L * .5); u += .8) { const q = bak(u, .8); if (q === 2) return; if (q || bak(u + 1, .8) || bak(u + 1, 1.3)) continue; let g = 1.3; while (g < 7 && bak(u + 1, g) === 0) g += .3; if (g < 7) { YOL.yolda(e, 1, u + .9, -w - g / 2, O); if (!cyraVar(O[0], O[1], .6)) { L.push([O[0], OYUN.yerY(O[0], O[1]), O[1], Math.atan2(-O[2], -O[3]), B.sag, e.i % 3 ? B.gyzyl : B.sary]); agacAl(O[0], O[1], 1.9); agacAl(O[0] - O[2] * 2, O[1] - O[3] * 2, 1.6); } } break; }
-  } e.lev = L;
+  }
+  for (const q of BURUN) { if (q.e === undefined) { const b = YOL.enYakin(q[0], q[1], { r: 70, rk: 3 }); q.e = b ? b.e.i : -1; } if (q.e === e.i) { if (!OYUN.sektorBul(q[0], q[1])) return; L.push([q[0], OYUN.yerY(q[0], q[1]), q[1], q[2], q[3], q[4]]); agacAl(q[0], q[1], 1.9); } } e.lev = L;
 }
 /* çatrykda nirä: göni, çepe, saga köçe atlary */
 function ugurlar(e, yon) {
@@ -215,6 +216,8 @@ function ugurlar(e, yon) {
   /* uzak ýerler: Mary gündogarda, Gökdepe we Türkmenbaşy günbatarda, howa menzili demirgazykda */ const dx = o1[2], dz = o1[3], x = o1[0], z = o1[1], g = L.find(q => q[0] === 0); if (g && e.rk > 4) { if (dx > .72 && x > 1200) L.unshift([0, 'Mary', 'g']); else if (dx < -.72 && x < 1800) L.unshift([0, 'Gökdepe', 'g']); else if (dz < -.6 && z < -4300 && x > 1500) L.unshift([0, 'Aeroport', 'u']); else if (dz > .6 && z < -4300) L.unshift([0, 'Şäher merkezi']); } if (e.ad === 'Arçabil şaýoly' && x > 1200 && L.length < 4) { const s = L.findIndex(q => q[0] === (dx > 0 ? -1 : 1) || q[0] === 2); if (s >= 0) L.splice(s, 0, [dx > 0 ? -1 : 1, 'Şäher merkezi']); } return L;
 }
 /* suratlardan okalan hakyky tagtalar: [x, z, h ugry, hatarlar] */
+/* suratdan: Berkararyň girelgesindäki adajygyň burnundaky belgi [x, z, ugur, belgi, aşagy] */
+const BURUN = [[1946.3, 1313.9, Math.atan2(-.82, -.57), B.sag, B.sary]];
 const HAKYKY = [[2033, 837, -1.742, [[-1, 'Şäher merkezi'], [-1, 'Olimpiýa şäherjigi'], [-1, 'Buz köşgi'], [0, 'Garaşsyzlyk binasy'], [1, 'Milli muzeý'], [1, 'Arçabil', 'g'], [1, 'Türkmenbaşy', 'y']]]];
 /* her uly çatrykdan yza ýöräp tagtanyň ornuny tap: kenar no -> [[yon, u, L]] */
 let TAG = null;

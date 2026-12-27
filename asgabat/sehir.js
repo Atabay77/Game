@@ -205,7 +205,7 @@ function cizgiler(ox, oz, M, Z, D, K) {
     }
   };
   for (let c = 0; c < 4; c++) for (const r of M[c]) cizgi(r, c, 0);
-  for (const [x, z, a, w] of Z) { const dx = -Math.sin(a), dz = Math.cos(a), h = w / 2 - .25; cizgi([x - dx * h, z - dz * h, x + dx * h, z + dz * h], 4, 0); }
+  for (const [x, z, a, w] of Z) { if (w > 99) { const c = Math.cos(a) * 2.5, s = Math.sin(a) * 2.5; cizgi([x - c, z - s, x + c, z + s], Math.round(w) - 94, 0); continue; } const dx = -Math.sin(a), dz = Math.cos(a), h = w / 2 - .25; cizgi([x - dx * h, z - dz * h, x + dx * h, z + dz * h], 4, 0); }
   for (const [x, z, a, w, yon] of D) {
     const dx = -Math.sin(a), dz = Math.cos(a), h = w / 2 - .3, lo = yon < 0 ? .2 : -h, hi = yon > 0 ? -.2 : h;
     cizgi([x + dx * lo, z + dz * lo, x + dx * hi, z + dz * hi], 5, 0);
@@ -349,7 +349,7 @@ function sektorKur(s, X0, Z0) {
   }
   o.agac = new Float32Array(A);
   o.lamba = new Float32Array(s.l.flatMap(([x, z, t, a, e]) => [ox + x, H(ox + x, oz + z) + .1 + e, oz + z, a, t]));
-  o.nokta = new Float32Array(s.n.filter(n => n[0] !== 10).concat(s.y.map(y => [20, y[0], y[1], y[2], Math.round(y[3])])).flatMap(([t, x, z, v, e]) => [ox + x, H(ox + x, oz + z) + .1, oz + z, v, t, e])); // 20: pyýada geçelgesi
+  o.nokta = new Float32Array(s.n.filter(n => n[0] !== 10).concat(s.y.filter(y => y[3] < 99).map(y => [20, y[0], y[1], y[2], Math.round(y[3])])).flatMap(([t, x, z, v, e]) => [ox + x, H(ox + x, oz + z) + .1, oz + z, v, t, e])); // 20: pyýada geçelgesi
   return o;
 }
 function aktar(o) { return [o.zemin.p, o.zemin.a, o.zemin.i, o.maske, o.cizgi.p, o.cizgi.b, o.cizgi.s, o.cizgi.i, o.bina.p, o.bina.f, o.bina.a, o.bina.c, o.bina.i, o.parmak.p, o.parmak.f, o.parmak.a, o.parmak.c, o.parmak.i, o.balkon, o.klima, o.tabela, o.katD, o.katT, o.duvar, o.agac, o.lamba, o.nokta].map(a => a.buffer); }
