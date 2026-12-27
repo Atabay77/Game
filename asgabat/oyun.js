@@ -63,9 +63,10 @@ function zeminY(x, z, y) {
 }
 
 /* ---------- Simge yapılar ---------- */
+for (const ad in C.ANIT) SIMGE[ad] = [...C.ANIT[ad], 1500];
 const simgeD = new Map(), simgeK = new Map(), simgeA = new Map(); // ad -> durum, göz -> parçalar, ad -> ağlar
 function simgeIndir(ad) {
-  simgeD.set(ad, 'iniyor'); return INDIR(`veri/s_${ad}.json`, 'json').then(v => {
+  simgeD.set(ad, 'iniyor'); return (C.ANIT[ad] ? C.anitKur(ad) : INDIR(`veri/s_${ad}.json`, 'json')).then(v => {
     const o = C.simgeEkle(v), k = o.kes; for (let i = 0; i < k.length; i += 4) for (let a = Math.floor((Math.min(k[i], k[i + 2]) - 1.2) / 16); a <= Math.floor((Math.max(k[i], k[i + 2]) + 1.2) / 16); a++) for (let b = Math.floor((Math.min(k[i + 1], k[i + 3]) - 1.2) / 16); b <= Math.floor((Math.max(k[i + 1], k[i + 3]) + 1.2) / 16); b++) { const q = a * 8192 + b; (simgeK.get(q) || simgeK.set(q, []).get(q)).push(k[i], k[i + 1], k[i + 2], k[i + 3]); }
     if (ad === 'baydak') C.buyukBayrak(o.x, o.y, o.z); simgeA.set(ad, o.ag); simgeD.set(ad, 'var');
   }, () => simgeD.set(ad, performance.now() + 8000));

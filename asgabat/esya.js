@@ -120,7 +120,7 @@ C.arabaKur = (veri, tur) => { // tur: 'ana' tek araç, yoksa filo
 };
 /* simge yapı: tek ağ, iki gölge kademesine de girer */
 C.simgeEkle = veri => {
-  const P = SEHIR.agCoz(veri)[0], g = C.model(P), [x, z] = veri.yer, y = SEHIR.H(x, z); if (!M.simge) M.simge = C.pbr({}); g.computeBoundingSphere();
+  const P = veri.P || SEHIR.agCoz(veri)[0], g = C.model(P), [x, z] = veri.yer, y = SEHIR.H(x, z) + (veri.yuk || 0); if (!M.simge) M.simge = C.pbr({}); g.computeBoundingSphere();
   const ag = [[C.sahne, M.simge], [C.golge, DM.duz], [C.golgeU, DM.duz]].map(([s, m]) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.updateMatrix(); o.matrixAutoUpdate = false; s.add(o); return o; }); C.uzakGolgeBoz();
   // çarpışma: ağın yarım metre yükseklikteki kesiti
   const kes = [], v = P.v, I = P.i, h = .5; for (let k = 0; k < I.length; k += 3) { const q = []; for (let e = 0; e < 3; e++) { const a = 3 * I[k + e], b = 3 * I[k + (e + 1) % 3], ya = v[a + 1] - h, yb = v[b + 1] - h; if (ya > 0 !== yb > 0) { const t = ya / (ya - yb); q.push(x + v[a] + (v[b] - v[a]) * t, z + v[a + 2] + (v[b + 2] - v[a + 2]) * t); } } if (q.length === 4 && Math.hypot(q[2] - q[0], q[3] - q[1]) > .02) kes.push(...q); }
@@ -204,6 +204,7 @@ C.esyaGuncelle = (x, z) => {
     const l = s.lamba; for (let i = 0; i < l.length; i += 5) { const dx = l[i] - x, dz = l[i + 2] - z, d = Math.hypot(dx, dz), t = l[i + 4], a = -l[i + 3]; if (d > (t === 0 ? 330 : 900) * kq) continue; const y = l[i + 1]; if (d < 40) C.engelLamba.push(l[i], l[i + 2], t === 0 ? .24 : t > 3 ? .26 : .16, y); (t > 3 ? d < 46 ? C.direkKume(t) : d < 300 ? C.direkKume(t, 1) : E[t & 1 ? 'u2u' : 'u1u'] : E[(d < 42 ? ['f', 'u1', 'u2', 'k'] : ['fu', 'u1u', 'u2u', 'ku'])[t]]).ekle(l[i], y, l[i + 2], a); }
     const p = s.nokta; for (let i = 0; i < p.length; i += 6) { const d = Math.hypot(p[i] - x, p[i + 2] - z), t = p[i + 4]; if (d < 40 && t === 0) C.engelLamba.push(p[i], p[i + 2], .16, p[i + 1]); if (d < 40 && t === 2) for (const k of [-2.1, 0, 2.1]) C.engelLamba.push(p[i] - Math.sin(p[i + 3]) * k, p[i + 2] + Math.cos(p[i + 3]) * k, 1.05, p[i + 1]); if (t === 0 && d < 420 && nb < 120 && p[i + 3] < 60) { E.direk.ekle(p[i], p[i + 1], p[i + 2], 0); E.bez.a.setXYZW(nb++, p[i], p[i + 1], p[i + 2], 0); } else if (t === 1 && d < 420 && ns < 300) E.su.a.setXYZW(ns++, p[i], p[i + 1] - .15, p[i + 2], 2.2 + 2.6 * SEHIR.karma(p[i], p[i + 2], 3)); else if (t === 2 && d < 420) E.durak.ekle(p[i], p[i + 1], p[i + 2], -p[i + 3] - Math.PI / 2); }
   }
+  for (const f of C.fiskiEk || []) if (ns < 300 && Math.hypot(f[0] - x, f[2] - z) < 420) E.su.a.setXYZW(ns++, f[0], f[1], f[2], f[3]);
   L.forEach(k => E[k].bitir()); C.direkler.forEach(k => k.bitir()); E.bez.q.instanceCount = nb; E.bez.a.needsUpdate = true; E.su.q.instanceCount = ns; E.su.a.needsUpdate = true;
 };
 })();
