@@ -192,7 +192,7 @@ function goy(L, e, yon, u, hucre, ters, asak) { // ters 1: çepde, garşydan gel
   const w = e.w / 2 + .85; for (let k = 0; k < 5; k++) { YOL.yolda(e, yon, u, (ters ? -1 : 1) * (w + k * .55), O); const x = O[0], z = O[1]; if (!OYUN.sektorBul(x, z)) return -1; if (OYUN.asfalt(x, z)) continue; if (OYUN.temas(x, z, .25)) return 0; const a = ters === 1 ? Math.atan2(O[2], O[3]) : Math.atan2(-O[2], -O[3]); L.push([x, OYUN.yerY(x, z), z, a, hucre, asak]); return 1; } return 0;
 }
 function kenarBelgi(e) {
-  const Y = YOL.Y, L = [], isik = (v, yon) => { for (const q of Y.isik.values()) if (q.e === e.i && (yon > 0) === !!q.uc) return true; return false; }; if (e.kot || e.gobek || e.bag || e.rk < 1) { e.lev = L; return; }
+  const Y = YOL.Y, L = [], isik = (v, yon) => { for (const q of Y.isik.values()) if (q.e === e.i && (yon > 0) === !!q.uc) return true; return false; }; if (e.kot || e.gobek || e.bag || e.rk < 1) { if (burunlar(e, L)) e.lev = L; return; }
   for (const yon of e.tek ? [1] : [1, -1]) {
     const v = yon > 0 ? e.b : e.a, b = yon > 0 ? e.a : e.b, Dg = (Y.K[v] || []).map(i => Y.E[i]).filter(f => f !== e), enb = Dg.reduce((m, f) => Math.max(m, f.rk), 0), c = isik(v, yon), H = [];
     if (e.rk >= 3 && e.L > 130 && (Y.K[b] || []).length > 2 && (e.rk > 4 || e.i % 2)) H.push([Math.min(24, e.L * .2), B[e.hiz] === undefined ? B[60] : B[e.hiz]]);
@@ -206,8 +206,10 @@ function kenarBelgi(e) {
     const w = e.w / 2, bak = (u, k) => { YOL.yolda(e, 1, u, -w - k, O); return OYUN.sektorBul(O[0], O[1]) ? OYUN.asfalt(O[0], O[1]) ? 1 : 0 : 2; };
     for (let u = 1; u < Math.min(42, e.L * .5); u += .8) { const q = bak(u, .8); if (q === 2) return; if (q || bak(u + 1, .8) || bak(u + 1, 1.3)) continue; let g = 1.3; while (g < 7 && bak(u + 1, g) === 0) g += .3; if (g < 7) { YOL.yolda(e, 1, u + .9, -w - g / 2, O); if (!cyraVar(O[0], O[1], .6)) { L.push([O[0], OYUN.yerY(O[0], O[1]), O[1], Math.atan2(-O[2], -O[3]), B.sag, e.i % 3 ? B.gyzyl : B.sary]); agacAl(O[0], O[1], 1.9); agacAl(O[0] - O[2] * 2, O[1] - O[3] * 2, 1.6); } } break; }
   }
-  for (const q of BURUN) { if (q.e === undefined) { const b = YOL.enYakin(q[0], q[1], { r: 70, rk: 3 }); q.e = b ? b.e.i : -1; } if (q.e === e.i) { if (!OYUN.sektorBul(q[0], q[1])) return; L.push([q[0], OYUN.yerY(q[0], q[1]), q[1], q[2], q[3], q[4]]); agacAl(q[0], q[1], 1.9); } } e.lev = L;
+  if (burunlar(e, L)) e.lev = L;
 }
+/* suratdan alnan ada burunlary; sektor entek ýok bolsa false: soň ýene synanyşylýar */
+function burunlar(e, L) { for (const q of BURUN) { if (q.e === undefined) { const b = YOL.enYakin(q[0], q[1], { r: 70, rk: 3 }); q.e = b ? b.e.i : -1; } if (q.e === e.i) { if (!OYUN.sektorBul(q[0], q[1])) return false; L.push([q[0], OYUN.yerY(q[0], q[1]), q[1], q[2], q[3], q[4]]); agacAl(q[0], q[1], 1.9); } } return true; }
 /* çatrykda nirä: göni, çepe, saga köçe atlary */
 function ugurlar(e, yon) {
   const Y = YOL.Y, v0 = yon > 0 ? e.b : e.a, o = [0, 0, 0, 0, 0, 0], en = {}; YOL.yolda(e, yon, e.L - 1, 0, o); const o1 = o.slice(), h0 = Math.atan2(o[3], o[2]), q = [[v0, 0]], gor = new Set([v0]);
@@ -217,7 +219,7 @@ function ugurlar(e, yon) {
 }
 /* suratlardan okalan hakyky tagtalar: [x, z, h ugry, hatarlar] */
 /* suratdan: Berkararyň girelgesindäki adajygyň burnundaky belgi [x, z, ugur, belgi, aşagy] */
-const BURUN = [[1946.3, 1313.9, Math.atan2(-.82, -.57), B.sag, B.sary]];
+const BURUN = [[1946.3, 1313.9, Math.atan2(-.82, -.57), B.sag, B.sary], [3825.6, -586.7, Math.atan2(-.89, -.45), B.iki, B.gyzyl]];
 const HAKYKY = [[2033, 837, -1.742, [[-1, 'Şäher merkezi'], [-1, 'Olimpiýa şäherjigi'], [-1, 'Buz köşgi'], [0, 'Garaşsyzlyk binasy'], [1, 'Milli muzeý'], [1, 'Arçabil', 'g'], [1, 'Türkmenbaşy', 'y']]]];
 /* her uly çatrykdan yza ýöräp tagtanyň ornuny tap: kenar no -> [[yon, u, L]] */
 let TAG = null;
