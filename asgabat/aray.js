@@ -29,7 +29,7 @@ function gosterge() {
   const v = Math.round(Math.abs(ben.v) * 3.6), h = nav.hiz; yaz('speed', String(v)); yaz('vites', ben.geri ? 'R' : String(ben.vites)); yaz('cak', String(h)); $('cak').classList.toggle('as', v > h + 9); yaz('street', nav.sokak); gizle('street', !nav.sokak); pulYaz('pul');
   const d = OYUN.hedef; gizle('target', !d); if (d) {
     const R = nav.R, q = Math.hypot(d.x - ben.x, d.z - ben.z), n = R && R.donus.find(q => q.s1 > nav.s - 3), kal = R ? Math.max(q, R.L - nav.s) : q, yk = n && n.s - nav.s < 1500 && q > 60, ay = yk && n.s1 - n.s > 18;
-    yaz('tname', yk ? uzYaz(Math.max(0, n.s - nav.s)) + (n.ad ? ' · ' + n.ad : ay ? ' · Aýlaw' : '') : d.ad); yaz('tdist', yk ? `${d.ad}, ${uzYaz(kal)}` : q < (d.r || 12) + 25 ? 'Şu ýerde saklaň' : uzYaz(kal)); $('arrow').setAttribute('d', okCiz(yk ? n.a : null));
+    yaz('tname', yk ? uzYaz(Math.max(0, n.s - nav.s)) + (n.ad ? ' · ' + n.ad : ay ? ' · Aýlaw' : '') : d.ad); yaz('tdist', yk ? `${uzYaz(kal)} · ${d.ad}` : q < (d.r || 12) + 25 ? 'Şu ýerde saklaň' : uzYaz(kal)); $('arrow').setAttribute('d', okCiz(yk ? n.a : null));
   }
   const kov = window.HAYAT && HAYAT.kov, w = window.HAYAT ? HAYAT.wagt : null; gizle('wagt', !kov && (w === null || w === undefined)); if (kov) yaz('wagt', kov); else if (w !== null && w !== undefined) yaz('wagt', `${Math.floor(Math.max(0, w) / 60)}:${String(Math.floor(Math.max(0, w) % 60)).padStart(2, '0')}`); harita();
 }

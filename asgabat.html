@@ -39,7 +39,7 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 #hud .yazgy,#orta{color:#fff;text-shadow:0 .06em .35em #000c,0 0 .12em #0009;pointer-events:none}
 #sol{position:absolute;left:calc(.8em + var(--sl));top:calc(.7em + var(--st));width:7.8em}
 #map{display:block;width:100%;aspect-ratio:7/5;border-radius:.6em;cursor:pointer}
-#street{margin-top:.25em;font:700 .9em/1.15 var(--dar)}
+#street{margin-top:.25em;font:700 .95em/1.15 var(--dar);white-space:nowrap}
 /* Ýokarda orta: ugur, wagt, habar — kiçi we dury, biri-biriniň aşagynda */
 #orta{position:absolute;left:50%;top:calc(.5em + var(--st));transform:translateX(-50%);max-width:60%;display:flex;flex-direction:column;align-items:center;gap:.25em;pointer-events:none}
 #target{max-width:100%;background:#14181b4d;border-radius:1em;padding:.12em .8em .16em .4em;display:flex;align-items:center;gap:.35em;white-space:nowrap}
@@ -69,11 +69,11 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 #pads button.on{background:#ffffffd9;color:var(--gara)}
 #pads svg{width:2.4em;height:2.4em;pointer-events:none}
 #L{left:calc(1em + var(--sl))}#R{left:calc(7em + var(--sl))}
-#pads #G,#pads #B{border-radius:.7em;width:4.6em;font-size:1em}
-#pads #G{right:calc(1em + var(--sr));height:6em}#pads #B{right:calc(6.2em + var(--sr));height:4.6em}
-#pads #E{right:calc(11.4em + var(--sr));width:2.8em;height:2.8em}#pads #S{right:calc(11.4em + var(--sr));width:2.8em;height:2.8em;bottom:calc(4.4em + var(--sb))}
+#pads #G,#pads #B{border-radius:.8em;height:6.6em;font-size:1em}
+#pads #G{right:calc(1em + var(--sr));width:4.8em}#pads #B{right:calc(6.2em + var(--sr));width:6.8em}
+#pads #E,#pads #S{right:calc(13.4em + var(--sr));width:2.8em;height:2.8em}#pads #S{bottom:calc(4.4em + var(--sb))}
 #pads #E svg,#pads #S svg{width:1.6em;height:1.6em}
-#pads #G b,#pads #B b{font-size:.85em}
+#pads #G b{font-size:.95em}#pads #B b{font-size:1.15em}
 #kok.sycan #pads,#hud.kartly #pads{display:none}
 #kok.nol #hud>*{opacity:0}
 
