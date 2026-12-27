@@ -121,21 +121,21 @@ const yakyny = (L, en) => { const Q = L.map(q => [q, uz(q[1], q[2], ben.x, ben.z
 function yerSay(k) { if (k === 'mekdep') { const L = ((ARAY.adlar || {}).yer || []).filter(q => /Orta Mekdep/.test(q[0])).map(q => [q[0].replace(/^.*?(\d+-[a-z]+ Orta Mekdep).*$/, '$1').replace('Orta Mekdep', 'orta mekdep'), q[2], q[3]]); if (L.length) return varis(...yakyny(L, 650)); k = 'uni'; } if (k === 'hassa') return varis(...yakyny(HASSA, 700)); return varis(...YER[k]); }
 const ugur = v => { const b = YOL.enYakin(ben.x, ben.z, { h: ben.h, y: ben.y, r: 260, rk: 0 }), R = b && YOL.rota(b, [{ e: v.e, s: v.s }]); return R ? R.L : uz(v.x, v.z, ben.x, ben.z) * 1.3; };
 /* ýoluň gyrasyndaky boş ýer: r0..r1 aralykda, mümkin bolsa öňde */
-function gyraTap(r0, r1, on, zl = 1) {
-  const L = [], fx = -Math.sin(ben.h), fz = -Math.cos(ben.h); YOL.yakin(ben.x, ben.z, r1, e => { if (e.rk >= 2 && e.rk < 6 && !e.kot && e.L > 46 && !e.gobek && !e.bag && YOL.seritSay(e) >= zl) L.push(e); });
-  for (let d = 0; d < 26 && L.length; d++) { const e = sec(L), yon = e.tek || rnd() < .5 ? 1 : -1, u = 18 + rnd() * (e.L - 36); YOL.yolda(e, yon, u, e.w / 2 + .95, O); const x = O[0], z = O[1], m = uz(x, z, ben.x, ben.z); if (m < r0 || m > r1 || d < 15 && ((x - ben.x) * fx + (z - ben.z) * fz) / m < on || d < 9 && O[2] * fx + O[3] * fz < .2) continue; if (!OYUN.sektorBul(x, z) || !bos(x, z, .5)) continue; return { x, z, dx: O[2], dz: O[3], e, yon, s: yon > 0 ? u : e.L - u, h: Math.atan2(O[2] * .8 - O[3] * .6, O[3] * .8 + O[2] * .6), kot: 0 }; }
+function gyraTap(r0, r1, on, zl = 1, tiz) {   // tiz: diňe gysga ýoldan barylýan ýer (garşy tarap däl)
+  const L = [], fx = -Math.sin(ben.h), fz = -Math.cos(ben.h); YOL.yakin(ben.x, ben.z, r1, e => { if (e.rk >= 2 && e.rk < 6 && (tiz || !e.kot) && e.L > 46 && !e.gobek && !e.bag && YOL.seritSay(e) >= zl) L.push(e); });
+  for (let d = 0; d < 26 && L.length; d++) { const e = sec(L), yon = e.tek || rnd() < .5 ? 1 : -1, u = 18 + rnd() * (e.L - 36); YOL.yolda(e, yon, u, e.w / 2 + .95, O); const x = O[0], z = O[1], m = uz(x, z, ben.x, ben.z); if (m < r0 || m > r1 || e.kot && Math.abs(O[4]) > .02 || d < 15 && ((x - ben.x) * fx + (z - ben.z) * fz) / m < on || d < 9 && O[2] * fx + O[3] * fz < .2) continue; if (!OYUN.sektorBul(x, z) || !bos(x, z, .5)) continue; const p = { x, z, dx: O[2], dz: O[3], e, yon, s: yon > 0 ? u : e.L - u, h: Math.atan2(O[2] * .8 - O[3] * .6, O[3] * .8 + O[2] * .6), kot: 0 }; if ((tiz || d < 18) && ugur(p) > m * 1.4 + 80) continue; return p; }
   return null;
 }
 
 /* ---------- Müşderiler ---------- */
 const MOD = { yigit: ['talyp', 'erkek', 'erkek2'], gyz: ['talypgyz', 'gyz'], ayal: ['ayal', 'ene'], yasuly: ['yasuly'] };
 const GIT = { yigit: ['berkarar', 'wokzal', 'uni', 'olimp', 'howa', 'alem', 'park', 'awto'], gyz: ['berkarar', 'uni', 'park', 'erteki', 'bagt', 'gulustan', 'wokzal', 'howa'], ayal: ['gulustan', 'teke', 'mekdep', 'hassa', 'berkarar', 'paytagt', 'wokzal', 'erteki'], yasuly: ['teke', 'metjit', 'hassa', 'wokzal', 'garassyz', 'gulustan', 'sirk', 'awto'] };
-let garasyan = [], garT = 0, y = null, dusen = []; // y: häzirki ýolagçy
+let garasyan = [], garT = 0, tapSan = 0, y = null, dusen = []; // y: häzirki ýolagçy
 const bosmu = () => !y && !HAYAT.is || !y && HAYAT.is && HAYAT.is.id === 'm1';
 function musderiDog(ilk) {
-  const p = gyraTap(ilk ? 70 : 130, ilk ? 190 : 400, .3); if (!p || garasyan.some(m => uz(m.x, m.z, p.x, p.z) < 110)) return; const tip = boyunca(rnd(), [['yigit', 3], ['gyz', 3], ['ayal', 3], ['yasuly', 2]]), a = adam(sec(MOD[tip]), p.x, p.z, p.h, 'el');
-  /* ýakyn ýerler köpräk: ýol gaty uzak bolmasyn */
-  const L = GIT[tip].map(k => [k, yerSay(k)]).filter(q => q[1]).map(q => [q, uz(q[1].x, q[1].z, p.x, p.z)]).filter(q => q[1] > 650 && q[1] < 9500); if (!L.length) return; a.tip = tip; const s = boyunca(rnd(), L.map(q => [q[0], 1 / (900 + q[1])])); a.yer = s[0]; a.v = s[1]; a.p = p; a.teklif = rnd() < .45 ? 10 : rnd() < .62 ? 15 : 20; garasyan.push(a);
+  if (ilk && tapSan > 3) ilk = false; const p = gyraTap(ilk ? 70 : 130, ilk ? 190 : 400, .3, 1, true); tapSan = p ? 0 : tapSan + 1; if (!p || garasyan.some(m => uz(m.x, m.z, p.x, p.z) < 110)) return; const m1 = !K.is.m1, tip = boyunca(rnd(), [['yigit', 3], ['gyz', 3], ['ayal', 3], ['yasuly', m1 ? 0 : 2]]), a = adam(sec(MOD[tip]), p.x, p.z, p.h, 'el');
+  /* ýakyn ýerler köpräk: ýol gaty uzak bolmasyn; ilkinji müşderi iň ýakyn iki ýeriň birine barýar */
+  const L = GIT[tip].map(k => [k, yerSay(k)]).filter(q => q[1]).map(q => [q, uz(q[1].x, q[1].z, p.x, p.z)]).filter(q => q[1] > 650 && q[1] < 9500); if (!L.length) return; if (m1) { L.sort((a, b) => a[1] - b[1]); L.length = Math.min(L.length, 2); } a.tip = tip; const s = boyunca(rnd(), L.map(q => [q[0], Math.pow(600 + q[1], -1.5)])); a.yer = s[0]; a.v = s[1]; a.p = p; a.teklif = rnd() < .45 ? 10 : rnd() < .62 ? 15 : 20; garasyan.push(a);
 }
 function kart(m) {
   const soz = (m.sorag ? '' : SES.yazgy(m.tip, 'sal') + ' ' + SES.yazgy(m.tip, 'y_' + m.yer) + ' ') + SES.yazgy(m.tip, m.soz), adaty = m.teklif < 20 ? 'Adaty baha 20 manat. ' : '';

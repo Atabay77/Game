@@ -183,7 +183,7 @@ function tagtaTap() {
 function kenarTagta(e) {
   e.tag = []; if (!TAG) tagtaTap(); for (const [yon, u0, L] of TAG.get(e.i) || []) for (const du of [0, 9, -9, 18]) { /* ayaklar iki gyrada; çepde ýer ýok bolsa diňe sagda */
     const u = u0 + du, P = [null, null]; if (u < 6 || u > e.L - 6) continue;
-    for (const s of [-1, 1]) for (let k = e.w / 2 + 1; k < e.w / 2 + 7; k += .5) { YOL.yolda(e, yon, u, s * k, O); if (!OYUN.sektorBul(O[0], O[1])) { e.tag = undefined; return; } if (OYUN.asfalt(O[0], O[1])) continue; if (!OYUN.temas(O[0], O[1], .35)) P[(s + 1) / 2] = [O[0], O[1]]; break; }
+    for (const s of [-1, 1]) for (let k = e.w / 2 + 1; k < e.w / 2 + 7; k += .5) { YOL.yolda(e, yon, u, s * k, O); if (!OYUN.sektorBul(O[0], O[1])) { e.tag = undefined; return; } if (OYUN.asfalt(O[0], O[1])) continue; const x = O[0], z = O[1]; YOL.yolda(e, yon, u, s * (k - .8), O); if (OYUN.asfalt(O[0], O[1])) continue; if (!OYUN.temas(x, z, .35)) P[(s + 1) / 2] = [x, z]; break; }
     if (!P[1]) continue; YOL.yolda(e, yon, u, 0, O); const dx = O[2], dz = O[3], tek = !P[0]; if (tek) P[0] = [P[1][0] + dz * 7, P[1][1] - dx * 7]; const X = (P[0][0] + P[1][0]) / 2, Z_ = (P[0][1] + P[1][1]) / 2, ini = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]);
     e.tag.push({ P, L, x: X, z: Z_, dx, dz, ini, y: Math.max(OYUN.yerY(P[1][0], P[1][1]), S.H(X, Z_)), k: tek ? .42 : e.tek ? .5 : .74, ayak: tek ? [P[1]] : P, ka: L.map(q => q.join('')).join('|') }); break;
   }

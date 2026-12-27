@@ -157,7 +157,7 @@ function binalar(ox, oz, L, CP, dis_, kaba) {
       const bol = b.s < 2 && nk > 5 ? (V & 1 ? 4 : 3) : b.s === 2 && nk > 4 ? Math.ceil(nk / 2) : nk; // silmeler arası kat sayısı
       if (govde) for (const w of W) for (const e of w.Z) { const X = e.x + e.dx * e.l, Z = e.z + e.dz * e.l, k = ev || b.s === 3 ? 3 : 4, tt = ev || b.s === 3 ? [150, 146, 140] : [255, 255, 255]; kare(kose(e.x, alt, e.z, e.na[0], 0, e.na[1], k, tt, 150, e.s % 200, 0), kose(X, alt, Z, e.nc[0], 0, e.nc[1], k, tt, 150, e.s % 200 + e.l, 0), kose(X, y0, Z, e.nc[0], 0, e.nc[1], k, tt, 200, e.s % 200 + e.l, y0 - alt), kose(e.x, y0, e.z, e.na[0], 0, e.na[1], k, tt, 200, e.s % 200, y0 - alt)); }
       let ana = null; if (govde && !ev && b.s !== 3) for (const w of W) if (w.duz && w.top > 11 && (!ana || w.top * (w.yol < 40 ? 2.2 : 1) > ana.top * (ana.yol < 40 ? 2.2 : 1))) ana = w;
-      const portikli = ana && !var_ && !sanayi && (b.s === 2 ? al > 420 : [2, 3, 4, 5, 7, 11, 12, 17].includes(tur) && al > 260);
+      const portikli = ana && !var_ && !sanayi && (b.s === 2 ? al > 420 : [2, 3, 4, 5, 7, 11, 12, 17].includes(tur) && al > 260) && ![-1, -.5, 0, .5, 1].some(q => [1, 3.5, 5.9].some(d => { const e = ana.Z[0], s = ana.top / 2 + q * Math.min(ana.top * .25, b.s === 2 ? 9.5 : 7); return asf(e.x + e.dx * s + e.nx * d, e.z + e.dz * s + e.nz * d); }));
       /* bir satır: gözleri birleştirerek çiz */
       const satir = (w, ya, yb, n, sec, sd, ao0) => {
         const nb = w.top < 1.7 ? 0 : Math.max(1, Math.round(w.top / st.B)), g = nb ? w.top / nb : w.top; let i = 0;

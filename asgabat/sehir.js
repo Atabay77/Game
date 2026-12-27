@@ -317,7 +317,7 @@ function sektorKur(s, X0, Z0) {
   s.a.forEach((v, t) => { for (let k = 0; k < v.length; k += 2) { const x = v[k], z = v[k + 1], q = karma(x * 8, z * 8, 7); A.push(x, H(ox + x, oz + z) + .08, z, (t > 4 ? (t - 5) * 10 + 5 : t * 10) + .75 + q * .55); } }); // 5, 6: sütüni hekli köçe agajy (ölçegine 5 goşulýar)
   for (let k = 0; k < 4096; k++) for (let q = 0; q < s.o[k]; q++) { // orman ızgarası
     const cx = s.ix * 64 + (k & 63), cz = s.iz * 64 + (k >> 6), r1 = karma(cx, cz, 11 + q), r2 = karma(cx, cz, 23 + q), r3 = karma(cx, cz, 37 + q);
-    const x = (k & 63) * 8 + (s.o[k] > 1 ? q * 4 + r1 * 3.6 : .6 + r1 * 6.8), z = (k >> 6) * 8 + .6 + r2 * 6.8;
+    const x = (k & 63) * 8 + (s.o[k] > 1 ? q * 4 + r1 * 3.6 : .6 + r1 * 6.8), z = (k >> 6) * 8 + .6 + r2 * 6.8; if (o.maske[(z | 0) * SEK + (x | 0)] === 1) continue;
     A.push(x, H(ox + x, oz + z) + .08, z, (r3 < .74 ? 2 : r3 < .93 ? 3 : 0) * 10 + .7 + r1 * .5);
   }
   o.agac = new Float32Array(A);
