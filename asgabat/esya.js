@@ -199,11 +199,11 @@ C.esyaKur = () => {
 };
 let eM = [1e9, 0]; C.esyaBoz = () => { eM = [1e9, 0]; };
 C.esyaGuncelle = (x, z) => {
-  if (Math.hypot(x - eM[0], z - eM[1]) < 14 || !C.E) return; eM = [x, z]; const E = C.E, kq = C.kalite.yaricap / 1050, L = ['u1', 'u2', 'f', 'k', 'u1u', 'u2u', 'fu', 'ku', 'durak', 'direk']; L.forEach(k => E[k].sifirla()); C.engelLamba = window.SUS && SUS.engel ? SUS.engel.slice() : []; let nb = 0, ns = 0;
+  if (Math.hypot(x - eM[0], z - eM[1]) < 14 || !C.E) return; eM = [x, z]; const E = C.E, kq = C.kalite.yaricap / 1050, L = ['u1', 'u2', 'f', 'k', 'u1u', 'u2u', 'fu', 'ku', 'durak', 'direk']; L.forEach(k => E[k].sifirla()); C.direkler.forEach(k => k.sifirla()); C.engelLamba = window.SUS && SUS.engel ? SUS.engel.slice() : []; let nb = 0, ns = 0;
   for (const s of C.sek.values()) {
-    const l = s.lamba; for (let i = 0; i < l.length; i += 5) { const dx = l[i] - x, dz = l[i + 2] - z, d = Math.hypot(dx, dz), t = l[i + 4], a = -l[i + 3]; if (d > (t === 0 ? 330 : 900) * kq) continue; const y = l[i + 1]; if (d < 40) C.engelLamba.push(l[i], l[i + 2], t === 0 ? .24 : .16, y); const k = d < 42 ? ['f', 'u1', 'u2', 'k'][t] : ['fu', 'u1u', 'u2u', 'ku'][t]; E[k].ekle(l[i], y, l[i + 2], a); }
+    const l = s.lamba; for (let i = 0; i < l.length; i += 5) { const dx = l[i] - x, dz = l[i + 2] - z, d = Math.hypot(dx, dz), t = l[i + 4], a = -l[i + 3]; if (d > (t === 0 ? 330 : 900) * kq) continue; const y = l[i + 1]; if (d < 40) C.engelLamba.push(l[i], l[i + 2], t === 0 ? .24 : t > 3 ? .26 : .16, y); (t > 3 ? d < 46 ? C.direkKume(t) : d < 300 ? C.direkKume(t, 1) : E[t & 1 ? 'u2u' : 'u1u'] : E[(d < 42 ? ['f', 'u1', 'u2', 'k'] : ['fu', 'u1u', 'u2u', 'ku'])[t]]).ekle(l[i], y, l[i + 2], a); }
     const p = s.nokta; for (let i = 0; i < p.length; i += 6) { const d = Math.hypot(p[i] - x, p[i + 2] - z), t = p[i + 4]; if (d < 40 && t === 0) C.engelLamba.push(p[i], p[i + 2], .16, p[i + 1]); if (d < 40 && t === 2) for (const k of [-2.1, 0, 2.1]) C.engelLamba.push(p[i] - Math.sin(p[i + 3]) * k, p[i + 2] + Math.cos(p[i + 3]) * k, 1.05, p[i + 1]); if (t === 0 && d < 420 && nb < 120 && p[i + 3] < 60) { E.direk.ekle(p[i], p[i + 1], p[i + 2], 0); E.bez.a.setXYZW(nb++, p[i], p[i + 1], p[i + 2], 0); } else if (t === 1 && d < 420 && ns < 300) E.su.a.setXYZW(ns++, p[i], p[i + 1] - .15, p[i + 2], 2.2 + 2.6 * SEHIR.karma(p[i], p[i + 2], 3)); else if (t === 2 && d < 420) E.durak.ekle(p[i], p[i + 1], p[i + 2], -p[i + 3] - Math.PI / 2); }
   }
-  L.forEach(k => E[k].bitir()); E.bez.q.instanceCount = nb; E.bez.a.needsUpdate = true; E.su.q.instanceCount = ns; E.su.a.needsUpdate = true;
+  L.forEach(k => E[k].bitir()); C.direkler.forEach(k => k.bitir()); E.bez.q.instanceCount = nb; E.bez.a.needsUpdate = true; E.su.q.instanceCount = ns; E.su.a.needsUpdate = true;
 };
 })();

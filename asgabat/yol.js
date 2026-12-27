@@ -33,7 +33,7 @@ function yer(e, s, yan, o) {
 const seritEni = e => e.rk >= 2 ? 3.55 : 3.2;
 const seritSay = e => e.tek ? e.serit : Math.max(1, e.serit >> 1);
 /* gidiş yönüne göre sağdaki kayma; k = 0 en soldaki şerit */
-const seritYan = (e, k) => e.tek ? (k + .5 - e.serit / 2) * seritEni(e) : e.serit < 2 ? Math.max(0, Math.min(1.5, e.w / 2 - 1.15)) : (k + .5) * seritEni(e);
+const seritYan = (e, k) => e.sol !== undefined ? -e.sol + (k + .5) * (e.sol + e.w / 2) / e.serit : e.tek ? (k + .5 - e.serit / 2) * seritEni(e) : e.serit < 2 ? Math.max(0, Math.min(1.5, e.w / 2 - 1.15)) : (k + .5) * seritEni(e);
 /* seyahat yönüyle nokta: yon 1 a→b, -1 b→a; u = gidilen uzaklık */
 function yolda(e, yon, u, yan, o) { yer(e, yon > 0 ? u : e.L - u, yan * yon, o); o[2] *= yon; o[3] *= yon; o[5] *= yon; return o; }
 
@@ -116,7 +116,7 @@ function kesim(e, uc) {                  // kavşakta kenarın bırakıldığı 
 /* bölünen ýol iki taraplaýyn ýola birleşýän ujunda çep zolaklar garşy akymyň üstüne düşýär: şol ujda rugsat berlen iň çep zolak */
 const dar = new Map();
 function goni(e) {                       // garşy ugurly goňşy ýol ýakyn bolsa: onuň üstüne düşýän çep zolaklaryň sany
-  if (e.psol !== undefined) return e.psol; let D = 99; const p = [0, 0, 0, 0, 0, 0], ad = Math.max(20, e.L / 40);
+  if (e.psol !== undefined) return e.psol; if (e.sol !== undefined) return e.psol = 0; let D = 99; const p = [0, 0, 0, 0, 0, 0], ad = Math.max(20, e.L / 40);
   for (let s = e.L > 70 ? 32 : e.L / 2; s < e.L - (e.L > 70 ? 32 : 0); s += ad) { yer(e, s, 0, p); const b = enYakin(p[0], p[1], { r: 12, rk: 2, h: Math.atan2(p[2], p[3]) }); if (b && b.e !== e && b.e.tek && !b.e.kot === !e.kot) D = Math.min(D, b.d); }
   return e.psol = Math.max(0, Math.min(e.serit - 1, Math.ceil((e.serit - 1) / 2 - (D / 2 - 1.05) / seritEni(e) - 1e-6)));
 }

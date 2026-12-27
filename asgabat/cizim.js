@@ -139,24 +139,25 @@ const M = C.M = {};
 C.zeminMalzeme = (renk, nor) => {
   // sınıf: asfalt, kaldırım, çim, kuru toprak, toprak, beton, su, saha, bordür   (katman, 1/ölçek, kabartma, parlaklık)
   const SN = [[0, 1 / 3.1, 1, .5], [1, 1 / 2.6, 1, .22], [2, 1 / 2.7, 1.1, 0], [3, 1 / 3.6, 1, 0], [3, 1 / 4.2, .9, 0], [4, 1 / 3, .7, .15], [5, .2, 0, 1], [5, 1 / 2.2, .5, .1], [5, 1 / 1.3, .3, .2], [2, 1 / 1.9, 1.4, 0]].map(a => new T.Vector4(...a));
-  const TN = [[1, 1, 1.02], [1.04, 1.02, 1], [.92, 1.14, .86], [.80, .77, .70], [1, 1, 1], [1.05, 1.04, 1.02], [.2, .9, 1], [.34, .60, .95], [2.05, 2.0, 1.9], [.55, .72, .5]].map(a => new T.Vector3(...a));
+  const TN = [[1.13, 1.14, 1.07], [1.04, 1.02, 1], [.76, .92, .70], [.80, .77, .70], [1, 1, 1], [1.05, 1.04, 1.02], [.2, .9, 1], [.34, .60, .95], [2.05, 2.0, 1.9], [.55, .72, .5]].map(a => new T.Vector3(...a));
   M.zemin = yama(new T.MeshLambertMaterial(), {
     ad: 'zemin', u: { tR: { value: renk }, tN: { value: nor }, SN: { value: SN }, TN: { value: TN } },
     vPar: 'attribute vec4 a; flat varying int vS; varying vec3 vN2;', vNor: 'vec3 objectNormal = a.xyz; vS = int(a.w*127.+.5); vN2 = a.xyz;',
     fTanim: 'precision highp sampler2DArray;',
     fPar: 'uniform sampler2DArray tR; uniform sampler2DArray tN; uniform vec4 SN[10]; uniform vec3 TN[10]; flat varying int vS; varying vec3 vN2; float gUz;',
     fRenk: `
-      vec4 sn = SN[vS]; vec2 q = vec2(vDunya.x, -vDunya.z); gUz = distance(vDunya, cameraPosition);
+      vec4 sn = SN[vS]; vec2 q = vS == 8 && abs(vN2.y) < .5 ? vec2(vN2.x * vDunya.z - vN2.z * vDunya.x, vDunya.y) : vec2(vDunya.x, -vDunya.z); gUz = distance(vDunya, cameraPosition);
       vec4 g1 = texture2D(gGur, q / 173.), g2 = texture2D(gGur, q / 29.);
       vec3 r1 = texture(tR, vec3(q * sn.y, sn.x)).rgb, r2 = texture(tR, vec3(mat2(.8, .6, -.6, .8) * q * sn.y * .37, sn.x)).rgb;
       vec3 r = mix(r1, r2, .38) * TN[vS]; float mk = (g1.r - .5) * .55 + (g2.g - .5) * .45;
-      if (vS == 0) r *= 1. + mk * .75 - .22 * smoothstep(.60, .72, g2.r);
+      if (vS == 0) r *= 1. + mk * .34 - .07 * smoothstep(.60, .72, g2.r);
       else if (vS == 2) r = mix(r, r * vec3(1.9, 1.35, 1.2), smoothstep(.50, .74, g1.g * .6 + g2.r * .4)) * (1. + mk * .5);
       else if (vS == 6) r = vec3(.02, .16, .19);
       else if (vS == 9) { vec2 c = vDunya.xz / .17, ic = floor(c), fc = fract(c) - .5; float h = texture2D(gGur, (ic + .5) / 256.).b, h2 = texture2D(gGur, (ic + 37.5) / 256.).b, t = texture2D(gGur, vDunya.xz / 47.).r + .05 * (g2.r - .5) + .03 * (h2 - .5); vec3 fl = t < .40 ? vec3(.60, .03, .03) : t < .47 ? vec3(.74, .70, .62) : t < .535 ? vec3(.62, .05, .05) : t < .60 ? vec3(.78, .47, .04) : t < .67 ? vec3(.70, .20, .32) : vec3(.36, .16, .46);
         float m = length(fc - (vec2(h2, h) - .5) * .5), f = (1. - smoothstep(.20, .36, m)) * step(.34, h), uz2 = smoothstep(.05, .16, fwidth(vDunya.x) + fwidth(vDunya.z)); r = mix(r * .62 * (1.15 - .5 * smoothstep(.2, .6, m)), fl * (.6 + .6 * h2), mix(f, .30 + .16 * g1.g, uz2)); }
       else r *= 1. + mk * .6;
       if (vS == 5) r = mix(r, vec3(.40, .37, .335), .6);
+      if (vS == 8 && abs(vN2.y) < .5) { float fx = fwidth(q.x); r *= .86 - .45 * clamp((.007 - abs(fract(q.x) - .5)) / max(fx, .002) + .5, 0., 1.) * min(1., .014 / max(fx, .002)); } // bordür taşlarının derzi
       diffuseColor.rgb = r;`,
     fNor: `
       if (vS == 6) { vec2 w = vec2(vDunya.x, vDunya.z); vec2 n1 = texture2D(gGur, w * .11 + gZaman * .013).rg + texture2D(gGur, w.yx * .17 - gZaman * .017).gr - 1.; normal = normalize((viewMatrix * vec4(normalize(vec3(n1.x * .32, 1., n1.y * .32)), 0.)).xyz); }
@@ -213,7 +214,7 @@ C.cepheMalzeme = (renk, nor) => {
         r *= tn * (1. + (g1.r - .5) * (vK < 2 ? .16 : .24)); cMt = vK < 2 ? .5 : vK == 4 ? 1. : 0.;
       }
       else if (vK == 8) { float w = abs(fract(vF.x * 2.2) - .5) * 2., q = clamp(1. - fwidth(vF.x * 2.2) * 1.2, 0., 1.); r = tn * mix(.93, .70 + .36 * smoothstep(.0, .3, w), q) * (.84 + .3 * g1.r); }
-      else if (vK == 9) { vec4 g = texture2D(gGur, vF * .8), h = texture2D(gGur, vF * .13); r = vec3(.045, .085, .025) * (.45 + 1.3 * g.b * g.r + .5 * h.r); }
+      else if (vK == 9) { vec4 g = texture2D(gGur, vF * .8), h = texture2D(gGur, vF * .13); vec4 y = texture2D(gGur, vF * 2.7); r = (vR.g < .6 ? vec3(.029, .018, .014) : vec3(.027, .050, .021)) * (.45 + 1.3 * g.b * g.r + .5 * h.r) * mix(.62 + .76 * y.b, 1., smoothstep(12., 45., cUz)); cN = normalize(N + (vec3(y.r, y.g, y.b) - .5) * (1. - smoothstep(20., 70., cUz)) * 1.1); }
       else if (vK == 10) r = tn;
       else r = tn * (.72 + .4 * texture2D(gGur, vDunya.xz * .04).r) * .82;
       vec3 Tg = normalize(vec3(N.z, 0., -N.x) + vec3(1e-5, 0., 0.)); int tp = int(vG.y + .5);
@@ -279,6 +280,13 @@ C.cepheMalzeme = (renk, nor) => {
       if (vK == 0) { float per = 1. / 6., w = fw.x / per, x = abs(fract(vF.x / per) - .5), cb = clamp((.10 - x) / max(w, .001) + .5, 0., 1.); cb = mix(cb, .20, smoothstep(.5, 1.1, w));
         float yl = max(clamp((.12 - vF.y) / fw.y + .5, 0., 1.), max(clamp((.03 - abs(vF.y - 1.55)) / fw.y + .5, 0., 1.) * min(1., .06 / fw.y), clamp((.025 - abs(vF.y - .32)) / fw.y + .5, 0., 1.) * min(1., .05 / fw.y)));
         float dk = clamp((.05 - abs(fract(vF.x / 3.) - .5) * 3.) / fw.x + .5, 0., 1.) * min(1., .1 / fw.x); ka = 1. - (1. - cb) * (1. - yl) * (1. - dk); diffuseColor.rgb = vec3(.60, .60, .585); }
+      else if (vK == 2) { ka = 1.; diffuseColor.rgb = vec3(.56, .58, .59) * (.90 + .10 * smoothstep(.012, .03, abs(fract(vF.x / 4.) - .5) * 4.)); }
+      else if (vK == 3) { ka = clamp((.06 - abs(fract(vF.x * .5) - .5) * 2.) / fw.x + .5, 0., 1.) * min(1., .12 / fw.x); diffuseColor.rgb = vec3(.48, .50, .51); }
+      else if (vK == 4) { // ak-altın süslü parmaklık: çerçeve, iç içe altın halkalar, direkler
+        float f = max(fw.x, fw.y), y = vF.y - .24, ux = (fract(vF.x / .46) - .5) * .46, rl = max(clamp((.030 - abs(y - .86)) / f + .5, 0., 1.), clamp((.024 - abs(y - .10)) / f + .5, 0., 1.)) * min(1., .055 / f), h1 = abs(length(vec2(ux, y - .48)) - .27), h2 = abs(length(vec2(abs(ux) - .23, y - .48)) - .27), hl = clamp((.020 - min(h1, h2)) / f + .5, 0., 1.) * min(1., .04 / f), go = clamp((.055 - length(vec2(ux, y - .48))) / f + .5, 0., 1.), dk = clamp((.055 - abs(fract(vF.x / 2.76) - .5) * 2.76) / f + .5, 0., 1.) * min(1., .11 / f);
+        ka = max(max(max(rl, hl), max(go, dk)), smoothstep(.06, .30, f) * .42); diffuseColor.rgb = mix(vec3(.80, .80, .78), vec3(.72, .47, .13), clamp(max(hl, go) - max(rl, dk), 0., 1.) + smoothstep(.06, .30, f) * .35); }
+      else if (vK == 5) { float f = max(fw.x, fw.y), y = vF.y, bx = abs(fract(vF.x / .15) - .5) * .15, cb = clamp((.011 - bx) / fw.x + .5, 0., 1.) * min(1., .024 / fw.x) * step(.12, y) * step(y, .86), rl = max(max(clamp((.030 - abs(y - 1.08)) / f + .5, 0., 1.), clamp((.018 - abs(y - .86)) / f + .5, 0., 1.)), clamp((.018 - abs(y - .12)) / f + .5, 0., 1.)) * min(1., .045 / f), hx = (fract(vF.x / .30) - .5) * .30, hl = clamp((.012 - abs(length(vec2(hx, y - .97)) - .085)) / f + .5, 0., 1.) * min(1., .03 / f), dk = clamp((.035 - abs(fract(vF.x / 2.4) - .5) * 2.4) / f + .5, 0., 1.) * min(1., .07 / f);
+        ka = max(max(max(cb, rl), max(hl, dk)), smoothstep(.05, .2, f) * .26); diffuseColor.rgb = vec3(.70, .71, .71); }
       else { float f = max(fw.x, fw.y), ux = fract(vF.x / 1.2) * 1.2, y = vF.y; float cp = min(abs(ux - .6 - (y - .36) * 1.1), abs(ux - .6 + (y - .36) * 1.1)); vec2 o = vec2(ux - .6, y - .36); float hl = abs(length(o) - .17); float s = max(clamp((.022 - min(cp, hl)) / f + .5, 0., 1.) * min(1., .05 / f), max(clamp((.03 - abs(y - .68)) / f + .5, 0., 1.), clamp((.02 - abs(y - .05)) / f + .5, 0., 1.)) * min(1., .06 / f)); float dk = clamp((.045 - abs(ux - .6 + .6 * sign(.6 - ux))) / f + .5, 0., 1.) * min(1., .09 / f); ka = max(max(s, dk), smoothstep(.12, .35, f) * .34); diffuseColor.rgb = vec3(.80, .81, .80); }
       if (ka < .06) discard; diffuseColor.a = ka; diffuseColor.rgb *= vR.a * vR.a; }`, fNor: 'normal = normalize((viewMatrix * vec4(normalize(vN2) * (gl_FrontFacing ? 1. : -1.), 0.)).xyz);' });
   // ufuk: yüklü sektörlerde gizlenir
@@ -461,7 +469,7 @@ function agacEkle(s, sonra) {
 }
 C.agacYakin = (x, z) => {                // yakındaki ağaçları gerçek ağ listesine topla
   if (!C.yakinAgac) return; const n = C.yakinAgac.map(() => 0), R = C.AY; C.engelAgac = [];
-  for (const s of C.sek.values()) { if (Math.abs(x - s.cx) > 256 + R || Math.abs(z - s.cz) > 256 + R) continue; const a = s.agac, lx = x - s.ox, lz = z - s.oz; for (let i = 0; i < a.length; i += 4) { const dx = a[i] - lx, dz = a[i + 2] - lz; if (dx * dx + dz * dz > R * R) continue; const t = Math.floor(a[i + 3] / 10), k = C.yakinAgac[t]; if (t !== 4) C.engelAgac.push(s.ox + a[i], s.oz + a[i + 2]); if (n[t] < 160) { k.a.array.set([s.ox + a[i], a[i + 1], s.oz + a[i + 2], a[i + 3]], 4 * n[t]++); } } }
+  for (const s of C.sek.values()) { if (Math.abs(x - s.cx) > 256 + R || Math.abs(z - s.cz) > 256 + R) continue; const a = s.agac, lx = x - s.ox, lz = z - s.oz; for (let i = 0; i < a.length; i += 4) { const dx = a[i] - lx, dz = a[i + 2] - lz; if (dx * dx + dz * dz > R * R) continue; const t = Math.floor(a[i + 3] / 10), k = C.yakinAgac[t]; if (t !== 4 && t !== 7) C.engelAgac.push(s.ox + a[i], s.oz + a[i + 2]); if (n[t] < 160) { k.a.array.set([s.ox + a[i], a[i + 1], s.oz + a[i + 2], a[i + 3]], 4 * n[t]++); } } }
   C.yakinAgac.forEach((k, t) => { k.q.instanceCount = n[t]; k.a.needsUpdate = true; }); G.gMerkez.value.set(x, 0, z);
 };
 })();
