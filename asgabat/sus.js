@@ -214,6 +214,8 @@ function ugurlar(e, yon) {
   const L = [], iki = en[-1] && en[1] && en[-1][0] === en[1][0]; if (en[0]) L.push([0, en[0][0]]); if (iki) L.push([2, en[1][0]]); else for (const t of [-1, 1]) if (en[t] && !(en[0] && en[0][0] === en[t][0])) L.push([t, en[t][0]]); if (!(L.length > 1 || L.length && L[0][0])) return null; for (const q of L) q[1] = GYSGA[q[1]] || q[1];
   /* uzak ýerler: Mary gündogarda, Gökdepe we Türkmenbaşy günbatarda, howa menzili demirgazykda */ const dx = o1[2], dz = o1[3], x = o1[0], z = o1[1], g = L.find(q => q[0] === 0); if (g && e.rk > 4) { if (dx > .72 && x > 1200) L.unshift([0, 'Mary', 'g']); else if (dx < -.72 && x < 1800) L.unshift([0, 'Gökdepe', 'g']); else if (dz < -.6 && z < -4300 && x > 1500) L.unshift([0, 'Aeroport', 'u']); else if (dz > .6 && z < -4300) L.unshift([0, 'Şäher merkezi']); } if (e.ad === 'Arçabil şaýoly' && x > 1200 && L.length < 4) { const s = L.findIndex(q => q[0] === (dx > 0 ? -1 : 1) || q[0] === 2); if (s >= 0) L.splice(s, 0, [dx > 0 ? -1 : 1, 'Şäher merkezi']); } return L;
 }
+/* suratlardan okalan hakyky tagtalar: [x, z, h ugry, hatarlar] */
+const HAKYKY = [[2033, 837, -1.742, [[-1, 'Şäher merkezi'], [-1, 'Olimpiýa şäherjigi'], [-1, 'Buz köşgi'], [0, 'Garaşsyzlyk binasy'], [1, 'Milli muzeý'], [1, 'Arçabil', 'g'], [1, 'Türkmenbaşy', 'y']]]];
 /* her uly çatrykdan yza ýöräp tagtanyň ornuny tap: kenar no -> [[yon, u, L]] */
 let TAG = null;
 function tagtaTap() {
@@ -227,6 +229,8 @@ function tagtaTap() {
     }
     if (yer && yer[0].w > 6) { const n = yer[0].i; (TAG.get(n) || TAG.set(n, []).get(n)).push([yer[1], yer[2], L]); }
   }
+  for (const [x, z, h, L] of HAKYKY) { const ux = -Math.sin(h), uz = -Math.cos(h); let en = null; for (const [i, A] of TAG) for (let k = A.length - 1; k >= 0; k--) { YOL.yolda(Y.E[i], A[k][0], A[k][1], 0, o); if (Math.hypot(o[0] - x, o[1] - z) < 170 && o[2] * ux + o[3] * uz > .8) A.splice(k, 1); } /* golaýdaky çak edilen tagta aýrylýar */
+    YOL.yakin(x, z, 40, e => { if (e.gobek || e.bag || e.kot || e.rk < 4) return; for (const y of e.tek ? [1] : [1, -1]) for (let u = 4; u < e.L - 4; u += 4) { YOL.yolda(e, y, u, 0, o); const d = Math.hypot(o[0] - x, o[1] - z); if (o[2] * ux + o[3] * uz > .8 && (!en || d < en[3])) en = [e, y, u, d]; } }); if (en) (TAG.get(en[0].i) || TAG.set(en[0].i, []).get(en[0].i)).push([en[1], en[2], L]); }
 }
 /* Gözenekli ak pürs (portal): sag aýak, orta zolakdaky goldaw, iki tarapy hem örtýän bolsa garşy tarapdaky aýak.
    Netije: {P0 çep uç, P1 sag uç, A: aýaklar [[x, z, orta?]], h, ini, …}; undefined – sektor entek ýok, null – ýer ýok */

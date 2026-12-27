@@ -38,6 +38,7 @@ tip('ZPE', 1.6, 1.35, 3.3, .3, 4.4, 1, 0, 2, .28, 0, .14, 0);
 tip('OGI', 3.0, .1, 4.0, .9, 4.6, 5, 0, 3, .3, 1, 0, 3);
 tip('KUC', .8, 1.5, 2.6, .2, 3.2, 1, 0, 1, 0, 0, .1, 0);
 tip('YUK', 2.7, .1, 3.0, .7, 3.6, 5, 0, 2, .28, 1, .14, 0);
+tip('BNT', 1.8, 1.25, 3.2, .16, 3.9, 8, 0, 1, 0, 0, 0, 2); // uzyn aýna zolagy
 
 function Ag() {
   let cap = 12000, nv = 0, P = new Float32Array(3 * cap), A = new Int8Array(4 * cap), C = new Uint8Array(4 * cap), F = new Int16Array(4 * cap);
@@ -56,7 +57,7 @@ const AK = [[250, 249, 246], [247, 245, 240], [252, 249, 242], [244, 244, 243]],
 const PANEL = [[236, 212, 142], [240, 226, 196], [240, 238, 230], [232, 214, 170], [226, 210, 184], [214, 214, 208], [238, 220, 160]];
 const EV = [[246, 242, 234], [240, 226, 204], [232, 214, 184], [214, 224, 226], [226, 232, 212], [238, 212, 194], [228, 216, 202]];
 const CATI = [[128, 128, 126], [128, 70, 58], [138, 138, 134], [84, 108, 92], [150, 146, 138], [116, 94, 78], [92, 108, 126]]; // çoğu gri şifer, kalanı solgun boyalı sac
-const STIL = [{ F: 3.2, B: 3.4, G: 4.4, m: 0 }, { F: 3.2, B: 3.4, G: 4.4, m: 1 }, { F: 3.9, B: 3.6, G: 4.6, m: 0 }, { F: 2.9, B: 3.2, G: 3.0, m: 2 }, { F: 3.1, B: 3.3, G: 3.1, m: 2 }, { F: 3.6, B: 3.6, G: 3.6, m: 0 }, { F: 3.9, B: 3.6, G: 3.9, m: 0 }, { F: 3.6, B: 3.6, G: 0, m: 0 }, { F: 3.6, B: 3.6, G: 0, m: 0 }];
+const STIL = [{ F: 3.2, B: 3.4, G: 4.4, m: 0 }, { F: 3.2, B: 3.4, G: 4.4, m: 1 }, { F: 3.9, B: 3.6, G: 4.6, m: 0 }, { F: 2.9, B: 3.2, G: 3.0, m: 2 }, { F: 3.1, B: 3.3, G: 3.1, m: 2 }, { F: 3.6, B: 3.6, G: 3.6, m: 0 }, { F: 3.9, B: 3.6, G: 3.9, m: 0 }, { F: 3.6, B: 3.6, G: 0, m: 0 }, { F: 3.6, B: 3.6, G: 0, m: 0 }, { F: 3.9, B: 1.9, G: 4.6, m: 0 }];
 const KONUT = [['PEN', 'LOC', 'PEN', 'CAM', 'PEN', 'LOC'], ['PEN', 'PEN', 'CAM', 'PEN', 'LOC', 'LOC'], ['LOC', 'PEN', 'PEN', 'CAM', 'CAM', 'PEN'], ['PEN', 'BAL', 'PEN', 'PEN', 'CAM', 'PEN'], ['KEM', 'PEN', 'LOC', 'PEN', 'KEM', 'CAM'], ['PEN', 'PEN', 'LOC', 'PEN', 'BAL', 'PEN']];
 const SOVYET = [['SPE', 'SLO', 'SLO', 'SPE'], ['SPE', 'YUV', 'SPE', 'SME'], ['SPE', 'SPE', 'SLO', 'SPE'], ['SPE', 'SLO', 'SPE', 'SLO', 'SME']];
 
@@ -144,7 +145,7 @@ function binalar(ox, oz, L, CP, dis_, kaba) {
         let s = 0; Z.forEach((e, q) => { e.s = s; s += e.l; const o = Z[q - 1], g = Z[q + 1], yn = o => { if (!o) return [e.nx, e.nz]; const ax = e.nx + o.nx, az = e.nz + o.nz, l = Math.hypot(ax, az) || 1; return [ax / l, az / l]; }; e.na = yn(o); e.nc = yn(g); }); W.push({ Z, top, duz: Z.length === 1 }); }
     }
     if (kaba) {                         // ufuk: duvar başına bir dörtgen
-      const tp = b.k === 2 || b.s === 8 ? 0 : [T.PEN, T.PEN, T.OFI, T.SPE, T.EVP, T.OKU, T.PER][b.s], K = Math.max(1, Math.round(yh / TIP[tp][4]));
+      const tp = b.k === 2 || b.s === 8 ? 0 : [T.PEN, T.PEN, T.OFI, T.SPE, T.EVP, T.OKU, T.PER, 0, 0, T.BNT][b.s], K = Math.max(1, Math.round(yh / TIP[tp][4]));
       for (const w of W) { const n = Math.max(1, Math.round(w.top / st.B)), g = w.top / n; for (const e of w.Z) { const X = e.x + e.dx * e.l, Z = e.z + e.dz * e.l, kt = w.top < 2 ? 0 : tp, h = tp ? K * TIP[tp][4] : yh, sd = tp + 32 * (b.c % 900); kare(kose(e.x, y0, e.z, e.na[0], 0, e.na[1], mal, t, 200, e.s % 200, 0, g, kt ? sd : 0), kose(X, y0, Z, e.nc[0], 0, e.nc[1], mal, t, 200, e.s % 200 + e.l, 0, g, kt ? sd : 0), kose(X, y1, Z, e.nc[0], 0, e.nc[1], mal, t, 255, e.s % 200 + e.l, h, g, kt ? sd : 0), kose(e.x, y1, e.z, e.na[0], 0, e.na[1], mal, t, 255, e.s % 200, h, g, kt ? sd : 0)); } }
     } else {
       /* yola bakan duvar ve dükkânlar */
@@ -153,7 +154,7 @@ function binalar(ox, oz, L, CP, dis_, kaba) {
       const buyuk = tur === 16 || tur === 18 || (tur === 1 && al > 500), sd0 = (b.c * 7 + (dis[0] * 3 | 0)) % 900, govde = b.k < 2 && b.h0 < 1;
       const zem = govde && (b.s < 4 ? yh > st.G + 2 : (var_ || buyuk) && yh > 2.8) , G = zem ? (b.s >= 4 && yh < st.G * 1.5 ? yh : st.G) : 0;
       const korn = b.k < 2 && b.s !== 3 && !ev && yh > 6 && !sanayi, par = ev ? 0 : b.k === 2 ? .35 : b.s === 3 ? .55 : yh > 8 ? 1.0 : .5;
-      const kh = yh - G - (korn && b.s < 3 ? .5 : 0), F = b.s === 5 && (tur === 16 || tur === 12 || tur === 17) && yh > 9 ? 7.8 : st.F, nk = b.k === 2 ? 0 : Math.max(G && kh < 1.5 ? 0 : 1, Math.round(kh / F)), yk = y0 + G, yt = y1;
+      const kh = yh - G - (korn && b.s < 3 ? .5 : 0), F = b.s === 5 && (tur === 16 || tur === 12 || tur === 17) && yh > 9 ? 7.8 : b.s === 9 && b.h1 > 37.5 ? 4.65 : st.F, nk = b.k === 2 ? 0 : Math.max(G && kh < 1.5 ? 0 : 1, Math.round(kh / F)), yk = y0 + G, yt = y1;
       const bol = b.s < 2 && nk > 5 ? (V & 1 ? 4 : 3) : b.s === 2 && nk > 4 ? Math.ceil(nk / 2) : nk; // silmeler arası kat sayısı
       if (govde) for (const w of W) for (const e of w.Z) { const X = e.x + e.dx * e.l, Z = e.z + e.dz * e.l, k = ev || b.s === 3 ? 3 : 4, tt = ev || b.s === 3 ? [150, 146, 140] : [255, 255, 255]; kare(kose(e.x, alt, e.z, e.na[0], 0, e.na[1], k, tt, 150, e.s % 200, 0), kose(X, alt, Z, e.nc[0], 0, e.nc[1], k, tt, 150, e.s % 200 + e.l, 0), kose(X, y0, Z, e.nc[0], 0, e.nc[1], k, tt, 200, e.s % 200 + e.l, y0 - alt), kose(e.x, y0, e.z, e.na[0], 0, e.na[1], k, tt, 200, e.s % 200, y0 - alt)); }
       let ana = null; if (govde && !ev && b.s !== 3) for (const w of W) if (w.duz && w.top > 11 && (!ana || w.top * (w.yol < 40 ? 2.2 : 1) > ana.top * (ana.yol < 40 ? 2.2 : 1))) ana = w;
@@ -183,7 +184,7 @@ function binalar(ox, oz, L, CP, dis_, kaba) {
         else if (b.s === 3) { const D_ = SOVYET[nk > 6 ? (V & 1) + (V & 2) : (V & 1) * 2]; ust = (i, n) => kisa || n < 4 ? (n === 2 && (b.c & 16) ? T.SPE : i === (n >> 1) && b.c & 8 ? T.SPE : 0) : T[kirp(D_, i)]; zm = (i, n) => kisa || n < 4 ? 0 : !bakar && i % 5 === 2 ? T.SGI : T.SZE; }
         else if (ev) { ust = (i, n) => karma(i + n * 7, b.c, sd0) < .72 && w.top > 2.4 ? T.EVP : 0; zm = ust; if (bakar && !var_) { const o = ust; ust = (i, n) => i === (n >> 1) ? T.EKA : o(i, n); } }
         else if (b.s === 5) { const o = F > 7 ? (b.c & 1 ? T.KMB : T.BUY) : T.OKU; ust = (i, n) => al < 60 ? (i === 0 ? T.EKA : T.EVP) : buyuk ? (n < 3 ? 0 : i % 3 === 1 ? o : 0) : o; zm = buyuk ? (i, n) => bakar || w.top > 20 ? T.DUK : 0 : ust; if (w === ana && !buyuk && !portikli) { const p = ust; w.kapi = (i, n) => i === (n >> 1) ? T.YUK : p(i, n); } }
-        else if (b.s === 6) { ust = () => T.PER; zm = ust; } else { ust = () => 0; zm = ust; }
+        else if (b.s === 6) { ust = () => T.PER; zm = ust; } else if (b.s === 9) { ust = () => T.BNT; zm = () => T.PER; } else { ust = () => 0; zm = ust; }
         if (b.k === 2 || (parca && yh < 2.2)) ust = () => 0;
         let y = y0;
         if (zem) { satir(w, y, y + G, 1, (i, n) => duk(i) ? T.DUK : zm(i, n), sd0 + 5, 195); y += G; }

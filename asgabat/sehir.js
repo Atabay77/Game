@@ -242,7 +242,7 @@ function citYeni(ox, oz, tip, r, m, pm, CP) {
     if (tip !== 6) return;
   }
   const AK_ = [255, 255, 255], duz = (kod, y0, y1, yan, ny) => { for (let i = 0; i + 1 < K.length; i++) { const v = (k, y, a, w) => pm.kose(k[0] + k[2] * a, k[5] + y, k[1] + k[3] * a, k[2] * (ny || 1), w || 0, k[3] * (ny || 1), kod, AK_, 255, w === undefined ? k[4] : k[4], y); if (K[i + 1][4] < K[i][4]) continue; pm.kare(v(K[i], y0, yan), v(K[i + 1], y0, yan), v(K[i + 1], y1, yan), v(K[i], y1, yan)); } };
-  if (tip === 6) duz(4, .24, 1.16, 0); else if (tip === 7) duz(5, 0, 1.12, 0);
+  if (tip === 6) duz(4, .24, 1.16, 0); else if (tip === 7) duz(5, 0, 1.12, 0); else if (tip === 9) duz(6, 0, 1.12, 0);
   else if (tip === 5) { duz(3, 0, .74, 0);
     for (const y of [1, -1]) for (let j = 0; j + 1 < BARIYER.length; j++) { const [a, h] = BARIYER[j], [b, g] = BARIYER[j + 1], l = Math.hypot(b - a, g - h), ny = (h - g) / l, nh = (b - a) / l; for (let i = 0; i + 1 < K.length; i++) { const p = K[i], q = K[i + 1]; if (q[4] < p[4]) continue; const v = (k, w, e) => pm.kose(k[0] + k[2] * w * y, k[5] + e, k[1] + k[3] * w * y, k[2] * ny * y, nh, k[3] * ny * y, 2, AK_, 255, k[4], e); const V = [v(p, a, h), v(q, a, h), v(q, b, g), v(p, b, g)]; if (y > 0) pm.kare(V[0], V[1], V[2], V[3]); else pm.kare(V[1], V[0], V[3], V[2]); } } }
 }

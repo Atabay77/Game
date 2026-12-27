@@ -139,7 +139,7 @@ const M = C.M = {};
 C.zeminMalzeme = (renk, nor) => {
   // sınıf: asfalt, kaldırım, çim, kuru toprak, toprak, beton, su, saha, bordür   (katman, 1/ölçek, kabartma, parlaklık)
   const SN = [[0, 1 / 3.1, 1, .5], [1, 1 / 2.6, 1, .22], [2, 1 / 2.7, 1.1, 0], [3, 1 / 3.6, 1, 0], [3, 1 / 4.2, .9, 0], [4, 1 / 3, .7, .15], [5, .2, 0, 1], [5, 1 / 2.2, .5, .1], [5, 1 / 1.3, .3, .2], [2, 1 / 1.9, 1.4, 0]].map(a => new T.Vector4(...a));
-  const TN = [[1.13, 1.14, 1.07], [1.04, 1.02, 1], [.76, .92, .70], [.80, .77, .70], [1, 1, 1], [1.05, 1.04, 1.02], [.2, .9, 1], [.34, .60, .95], [2.05, 2.0, 1.9], [.55, .72, .5]].map(a => new T.Vector3(...a));
+  const TN = [[.72, .735, .70], [1.04, 1.02, 1], [.70, .80, .68], [.80, .77, .70], [1, 1, 1], [1.05, 1.04, 1.02], [.2, .9, 1], [.34, .60, .95], [2.05, 2.0, 1.9], [.55, .72, .5]].map(a => new T.Vector3(...a));
   M.zemin = yama(new T.MeshLambertMaterial(), {
     ad: 'zemin', u: { tR: { value: renk }, tN: { value: nor }, SN: { value: SN }, TN: { value: TN } },
     vPar: 'attribute vec4 a; flat varying int vS; varying vec3 vN2;', vNor: 'vec3 objectNormal = a.xyz; vS = int(a.w*127.+.5); vN2 = a.xyz;',
@@ -150,7 +150,7 @@ C.zeminMalzeme = (renk, nor) => {
       vec4 g1 = texture2D(gGur, q / 173.), g2 = texture2D(gGur, q / 29.);
       vec3 r1 = texture(tR, vec3(q * sn.y, sn.x)).rgb, r2 = texture(tR, vec3(mat2(.8, .6, -.6, .8) * q * sn.y * .37, sn.x)).rgb;
       vec3 r = mix(r1, r2, .38) * TN[vS]; float mk = (g1.r - .5) * .55 + (g2.g - .5) * .45;
-      if (vS == 0) r *= 1. + mk * .34 - .07 * smoothstep(.60, .72, g2.r);
+      if (vS == 0) r *= 1. + mk * .22 - .05 * smoothstep(.60, .72, g2.r);
       else if (vS == 2) r = mix(r, r * vec3(1.9, 1.35, 1.2), smoothstep(.50, .74, g1.g * .6 + g2.r * .4)) * (1. + mk * .5);
       else if (vS == 6) r = vec3(.02, .16, .19);
       else if (vS == 9) { vec2 c = vDunya.xz / .17, ic = floor(c), fc = fract(c) - .5; float h = texture2D(gGur, (ic + .5) / 256.).b, h2 = texture2D(gGur, (ic + 37.5) / 256.).b, t = texture2D(gGur, vDunya.xz / 47.).r + .05 * (g2.r - .5) + .03 * (h2 - .5); vec3 fl = t < .40 ? vec3(.60, .03, .03) : t < .47 ? vec3(.74, .70, .62) : t < .535 ? vec3(.62, .05, .05) : t < .60 ? vec3(.78, .47, .04) : t < .67 ? vec3(.70, .20, .32) : vec3(.36, .16, .46);
@@ -232,13 +232,13 @@ C.cepheMalzeme = (renk, nor) => {
         }
         if (ka > .004) {
           vec3 V = normalize(vDunya - cameraPosition); vec3 vt = vec3(dot(V, Tg), V.y, max(-dot(V, N), .07)); vec2 e = vt.xy / vt.z, qc = clamp(q, rc.xy + .012, rc.zw - .012); e += vec2(1e-5);
-          vec2 tt = (mix(rc.xy, rc.zw, step(0., e)) - qc) / e; if ((e.y < 0. && aa) || (e.y > 0. && ua)) tt.y = 1e3;
+          vec2 tt = (mix(rc.xy, rc.zw, step(0., e)) - qc) / e; if ((e.y < 0. && aa) || (e.y > 0. && ua)) tt.y = 1e3; if (ce == 8.) tt.x = 1e3;
           float t = min(d, min(tt.x, tt.y)); int yz = t >= d - 1e-4 ? 0 : tt.x < tt.y ? 1 : 2; vec2 h = qc + e * t; vec3 ni = N;
           if (yz == 1) ni = Tg * -sign(e.x); else if (yz == 2) ni = vec3(0., -sign(e.y), 0.);
           if (b.z > 0. && yak && kemer(h, rc, b.z) > .004) { float lo = 0., hi = t; for (int i = 0; i < 6; i++) { float m = (lo + hi) * .5; if (kemer(qc + e * m, rc, b.z) > 0.) hi = m; else lo = m; } t = lo; h = qc + e * t; float R = (rc.z - rc.x) * .5; vec2 cm = vec2((rc.x + rc.z) * .5, b.z > 1.5 ? (rc.y + rc.w) * .5 : rc.w - R), nn = normalize(cm - h); if (b.z < 1.5 && h.y < cm.y) nn = vec2(-sign(e.x), 0.); ni = Tg * nn.x + vec3(0., nn.y, 0.); yz = 3; }
           vec3 lt = vec3(dot(gGunes, Tg), gGunes.y, dot(gGunes, N)); float sh = 0.;
-          if (lt.z > .015) { vec2 s = h + lt.xy / lt.z * t; float ic = min(s.x - rc.x, rc.z - s.x); if (!aa) ic = min(ic, s.y - rc.y); if (!ua) ic = min(ic, rc.w - s.y); if (b.z > 0.) ic = min(ic, -kemer(s, rc, b.z)); float yu = .015 + t * .025 + f1 * .5; sh = smoothstep(-yu, yu, ic); }
-          vec2 uu = h - rc.xy, sz = rc.zw - rc.xy; float ke = min(uu.x, sz.x - uu.x); if (!ua) ke = min(ke, sz.y - uu.y); float gol = yz == 0 ? .50 + .50 * smoothstep(0., d * .9 + .05, ke) : 1. - .48 * clamp(t / max(d, .35), 0., 1.);
+          if (lt.z > .015) { vec2 s = h + lt.xy / lt.z * t; float ic = ce == 8. ? 1e3 : min(s.x - rc.x, rc.z - s.x); if (!aa) ic = min(ic, s.y - rc.y); if (!ua) ic = min(ic, rc.w - s.y); if (b.z > 0.) ic = min(ic, -kemer(s, rc, b.z)); float yu = .015 + t * .025 + f1 * .5; sh = smoothstep(-yu, yu, ic); }
+          vec2 uu = h - rc.xy, sz = rc.zw - rc.xy; if (ce == 8.) uu.x = mod(uu.x, sz.x); float ke = min(uu.x, sz.x - uu.x); if (!ua) ke = min(ke, sz.y - uu.y); float gol = yz == 0 ? .50 + .50 * smoothstep(0., d * .9 + .05, ke) : 1. - .48 * clamp(t / max(d, .35), 0., 1.);
           vec3 al = r * .96, cr = cercR(c.w), cm = camR(c.y); float cam = 0.;
           if (yz == 0) {
             float kw = sz.x / b.w, mx = abs(uu.x - kw * floor(uu.x / kw + .5)), my = c.x > 0. ? abs(uu.y - sz.y * (1. - c.x)) : 9., mk = min(uu.y, sz.y - uu.y), ci = .05; vec2 hi = h + e * .20;
@@ -257,7 +257,7 @@ C.cepheMalzeme = (renk, nor) => {
             else if (ce == 5.) { float cu = uu.y > sz.y * (1. - c.x) && c.x > 0. ? 1. : 0.; vec3 kr = c.y < 1.5 ? cm : vec3(.16, .085, .045) * (.75 + .5 * texture2D(gGur, vec2(h.x * .9, h.y * .06)).r); float pn = 0.; if (c.y > 1.5) { vec2 pk = vec2(fract(uu.x / kw), fract(uu.y / max(.9, sz.y * .33))); pn = smoothstep(.10, .13, min(min(pk.x, 1. - pk.x), min(pk.y, 1. - pk.y) * .9)); kr *= .8 + .3 * pn; } float c5 = 1. - smoothstep(.05 - .5 * f1, .05 + .5 * f1, min(min(mx, my), min(uu.y, sz.y - uu.y))); al = mix(cu > .5 ? cm : kr, cr, c5); cam = (cu > .5 || c.y < 1.5 ? 1. : .06) * (1. - c5); if (abs(abs(uu.x - sz.x * .5) - .12) < .02 && abs(uu.y - 1.05) < .16) { al = vec3(.7, .55, .25); cam = .2; } }
             else if (ce == 6.) { float y = fract(uu.y / sz.y * 4.); float ya = smoothstep(.30, .36, y) * smoothstep(1., .94, y); al = mix(r * .9, vec3(.03), ya); cam = 0.; }
             else if (ce == 7.) { al = vec3(.48, .50, .51) * (.80 + .22 * sin(h.y * 55.) * (1. - smoothstep(.02, .08, f1))); }
-            else if (ce == 8.) { float cf = 1. - smoothstep(.03 - .5 * f1, .03 + .5 * f1, min(min(uu.x, sz.x - uu.x), min(min(uu.y, sz.y - uu.y), abs(uu.y - .95)))); cf *= min(1., .06 / f1 + .1); al = mix(uu.y < .95 ? cm * 1.8 + .012 : cm, cr, cf); cam = 1. - cf; }
+            else if (ce == 8.) { float cf = 1. - smoothstep(.03 - .5 * f1, .03 + .5 * f1, min(min(uu.x, sz.x - uu.x), min(min(uu.y, sz.y - uu.y), rc.y < .01 ? abs(uu.y - .95) : 9.))); cf *= min(1., .06 / f1 + .1); al = mix(uu.y < .95 && rc.y < .01 ? cm * 1.8 + .012 : cm, cr, cf); cam = 1. - cf; }
           }
           r = mix(r, al, ka); cN = normalize(mix(cN, ni, ka) + N * .001); cSh = mix(1., sh, ka); cG = cam * ka; ao *= mix(1., gol, ka); cMt *= 1. - ka;
           if (d < .01) { cSh = 1.; }
@@ -287,6 +287,9 @@ C.cepheMalzeme = (renk, nor) => {
         ka = max(max(max(rl, hl), max(go, dk)), smoothstep(.06, .30, f) * .42); diffuseColor.rgb = mix(vec3(.80, .80, .78), vec3(.72, .47, .13), clamp(max(hl, go) - max(rl, dk), 0., 1.) + smoothstep(.06, .30, f) * .35); }
       else if (vK == 5) { float f = max(fw.x, fw.y), y = vF.y, bx = abs(fract(vF.x / .15) - .5) * .15, cb = clamp((.011 - bx) / fw.x + .5, 0., 1.) * min(1., .024 / fw.x) * step(.12, y) * step(y, .86), rl = max(max(clamp((.030 - abs(y - 1.08)) / f + .5, 0., 1.), clamp((.018 - abs(y - .86)) / f + .5, 0., 1.)), clamp((.018 - abs(y - .12)) / f + .5, 0., 1.)) * min(1., .045 / f), hx = (fract(vF.x / .30) - .5) * .30, hl = clamp((.012 - abs(length(vec2(hx, y - .97)) - .085)) / f + .5, 0., 1.) * min(1., .03 / f), dk = clamp((.035 - abs(fract(vF.x / 2.4) - .5) * 2.4) / f + .5, 0., 1.) * min(1., .07 / f);
         ka = max(max(max(cb, rl), max(hl, dk)), smoothstep(.05, .2, f) * .26); diffuseColor.rgb = vec3(.70, .71, .71); }
+      else if (vK == 6) { // altyn günli germew: 2,1 m tagta, ortasynda gün, iki gapdalynda inçe polatlar
+        float f = max(fw.x, fw.y), y = vF.y, ux = (fract(vF.x / 2.1) - .5) * 2.1, ax = abs(ux), r = length(vec2(ux, y - .52)), rl = max(max(clamp((.030 - abs(y - .97)) / f + .5, 0., 1.), clamp((.016 - abs(y - .82)) / f + .5, 0., 1.)), clamp((.024 - abs(y - .20)) / f + .5, 0., 1.)) * min(1., .055 / f), kc = min(min(abs(y - .36), abs(y - .52)), abs(y - .68)), cb = clamp((.013 - kc) / f + .5, 0., 1.) * step(.30, ax) * min(1., .03 / f), dk = clamp((.045 - abs(ax - 1.05)) / f + .5, 0., 1.) * min(1., .09 / f) * step(y, 1.10), kr = clamp((.05 - length(vec2(ax - .66, y - .52))) / f + .5, 0., 1.), an = atan(y - .52, ux), go = clamp((.215 + .045 * step(0., sin(an * 16.)) - r) / f + .5, 0., 1.);
+        dk = max(dk, clamp((.055 - length(vec2(ax - 1.05, y - 1.08))) / f + .5, 0., 1.)); ka = max(max(max(rl, cb), max(dk, kr)), max(go, smoothstep(.06, .30, f) * .40)); diffuseColor.rgb = mix(vec3(.74, .75, .74), vec3(.80, .66, .40) * (.72 + .28 * smoothstep(.02, .05, abs(r - .13))), clamp(max(go, kr) - max(rl, dk) * step(.26, r), 0., 1.) + smoothstep(.06, .30, f) * .25); }
       else { float f = max(fw.x, fw.y), ux = fract(vF.x / 1.2) * 1.2, y = vF.y; float cp = min(abs(ux - .6 - (y - .36) * 1.1), abs(ux - .6 + (y - .36) * 1.1)); vec2 o = vec2(ux - .6, y - .36); float hl = abs(length(o) - .17); float s = max(clamp((.022 - min(cp, hl)) / f + .5, 0., 1.) * min(1., .05 / f), max(clamp((.03 - abs(y - .68)) / f + .5, 0., 1.), clamp((.02 - abs(y - .05)) / f + .5, 0., 1.)) * min(1., .06 / f)); float dk = clamp((.045 - abs(ux - .6 + .6 * sign(.6 - ux))) / f + .5, 0., 1.) * min(1., .09 / f); ka = max(max(s, dk), smoothstep(.12, .35, f) * .34); diffuseColor.rgb = vec3(.80, .81, .80); }
       if (ka < .06) discard; diffuseColor.a = ka; diffuseColor.rgb *= vR.a * vR.a; }`, fNor: 'normal = normalize((viewMatrix * vec4(normalize(vN2) * (gl_FrontFacing ? 1. : -1.), 0.)).xyz);' });
   // ufuk: yüklü sektörlerde gizlenir
@@ -440,7 +443,7 @@ C.agacKur = (parca, img) => {
     ad: 'kart', u, fTanim: 'varying float vKr;\n#define GOLGE_KAY gGunes * vKr', vPar: `varying float vKr; attribute vec4 inst; uniform vec3 OL[${n}]; uniform vec3 gMerkez; uniform float AY; varying vec2 vIU; varying vec3 vSg; varying vec3 vOn; varying float vTon; varying float vHek; const bool isOrtho = false;`, vNor: 'vec3 objectNormal = vec3(0.,1.,0.);', vPos: kartV + ' vHek = hek > .5 ? transformed.y - inst.y : 9.; vKr = L.x * ol * 1.15; vSg = sg; vOn = bak; vTon = fract(aci * 9.1);',
     fPar: 'uniform sampler2D tI; uniform sampler2D tI2; varying vec2 vIU; varying vec3 vSg; varying vec3 vOn; varying float vTon; varying float vHek; vec3 kN;',
     fRenk: `vec4 k = texture2D(tI, vIU); vec2 pd = fwidth(vIU * vec2(${W}., ${HH}.)); float ek = 1. + .35 * max(0., log2(max(pd.x, pd.y))), ka = k.a * ek; ka = clamp((ka - .42) / max(fwidth(ka), .15) + .5, 0., 1.); if (ka < .1) discard; diffuseColor.a = ka;
-      vec4 k2 = texture2D(tI2, vIU); vec3 nn = k2.rgb / max(k2.a, .01) * 2. - 1.; kN = normalize(normalize(vSg * nn.x + vec3(0., 1., 0.) * nn.y + vOn * nn.z) + gGunes * .5); vec3 kr = k.rgb / max(k.a, .01); diffuseColor.rgb = kr * kr * mix(vec3(.86, .90, .80), vec3(1.25, 1.14, 1.0), vTon); if (vHek < 1.2) diffuseColor.rgb = vec3(.62, .61, .57);`,
+      vec4 k2 = texture2D(tI2, vIU); vec3 nn = k2.rgb / max(k2.a, .01) * 2. - 1.; kN = normalize(normalize(vSg * nn.x + vec3(0., 1., 0.) * nn.y + vOn * nn.z) + gGunes * .5); vec3 kr = k.rgb / max(k.a, .01); diffuseColor.rgb = kr * kr * mix(vec3(.60, .56, .66), vec3(.88, .74, .80), vTon); if (vHek < 1.2) diffuseColor.rgb = vec3(.62, .61, .57);`,
     fNor: 'normal = normalize((viewMatrix * vec4(kN, 0.)).xyz);',
     fSon: '{ vec3 vd = normalize(vDunya - cameraPosition); float g = max(dot(vd, gGunes), 0.); outgoingLight += diffuseColor.rgb * gE * .3183 * ((g * g * .55 + .06) * gGolge + .2 * (1. - gGolge)); }'
   });
@@ -453,7 +456,7 @@ C.agacKur = (parca, img) => {
     ad: 'agac', fTanim: '#define GOLGE_KAY gGunes * .3', u: { tA: { value: tex } }, vPar: 'attribute vec4 inst; attribute vec4 c; varying vec2 vAU; varying vec2 vAo; varying vec3 vWN; varying float vTon; varying float vHek;', vNor: govV + ' vec3 objectNormal = dn * normal; vWN = objectNormal;',
     vPos: 'vec3 pp = position; float sl = sin(gZaman * 1.3 + inst.x * .21 + position.y * .6) * .012 + sin(gZaman * 3.1 + position.x * 2.3 + inst.z) * .006; pp.xz += sl * position.y * c.a; vec3 transformed = dn * (pp * vec3(gen, 1., gen)) * ol + inst.xyz; vAU = uv; vAo = vec2(c.r, c.a); vTon = fract(aci * 9.1); vHek = hek > .5 ? position.y * ol : 9.;',
     fPar: 'uniform sampler2D tA; varying vec2 vAU; varying vec2 vAo; varying vec3 vWN; varying float vTon; varying float vHek;',
-    fRenk: 'vec4 k = texture2D(tA, vAU); vec2 pd = fwidth(vAU * 1024.); float ka = k.a * (1. + .3 * max(0., log2(max(pd.x, pd.y)))); ka = clamp((ka - .45) / max(fwidth(ka), .1) + .5, 0., 1.); if (ka < .1) discard; diffuseColor.a = ka; diffuseColor.rgb = k.rgb * vAo.x * mix(vec3(.86, .90, .80), vec3(1.25, 1.14, 1.0), vTon); if (vHek < 1.2 && vAo.y < .25) diffuseColor.rgb = vec3(.66, .65, .61) * vAo.x * (.72 + 1.1 * dot(k.rgb, vec3(.33)));',
+    fRenk: 'vec4 k = texture2D(tA, vAU); vec2 pd = fwidth(vAU * 1024.); float ka = k.a * (1. + .3 * max(0., log2(max(pd.x, pd.y)))); ka = clamp((ka - .45) / max(fwidth(ka), .1) + .5, 0., 1.); if (ka < .1) discard; diffuseColor.a = ka; diffuseColor.rgb = k.rgb * vAo.x * mix(vec3(.60, .56, .66), vec3(.88, .74, .80), vTon); if (vHek < 1.2 && vAo.y < .25) diffuseColor.rgb = vec3(.66, .65, .61) * vAo.x * (.72 + 1.1 * dot(k.rgb, vec3(.33)));',
     fNor: 'normal = normalize((viewMatrix * vec4(normalize(vWN) + gGunes * .5 * vAo.y, 0.)).xyz);',
     fSon: '{ vec3 vd = normalize(vDunya - cameraPosition); float g = max(dot(vd, gGunes), 0.); outgoingLight += diffuseColor.rgb * gE * .3183 * ((g * g * .55 + .06) * gGolge + .2 * (1. - gGolge)) * vAo.y; }'
   });

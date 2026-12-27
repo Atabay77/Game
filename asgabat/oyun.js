@@ -204,12 +204,12 @@ function kamera(dt) {
   if (k.view && k.view.enabled) k.clearViewOffset(); const v = Math.hypot(ben.vx, ben.vz), s = sakin ? 0 : ben.sars; ben.sars *= Math.exp(-dt * 7);
   if (bak.ic) {                          // sürüjiniň gözünden
     const g = GOZ[t.ad] || KABIN.goz(t) || (arac.ic ? [-.36, t.yuk * .795, .12] : [0, t.yuk * .80, t.on * .40]), o = arac.o; _o.set(g[0] - ben.yat * .5, g[1] + s * .02 * Math.sin(saat * 60), g[2] + ben.dal * .8).applyMatrix4(o.matrix); uzak(k, .08); k.position.copy(_o);
-    k.rotation.set(o.rotation.x * .7 + bak.p - .05, ben.h + bak.y + ben.don * .10, o.rotation.z * .6, 'YXZ'); const f = 62 + (sakin ? 0 : v * .12); if (Math.abs(k.fov - f) > .04) { k.fov = f; k.updateProjectionMatrix(); } kamH = ben.h; k.updateMatrixWorld(); return;
+    k.rotation.set(o.rotation.x * .7 + bak.p - .05, ben.h + bak.y + ben.don * .10, o.rotation.z * .6, 'YXZ'); const f = 54 + (sakin ? 0 : v * .12); if (Math.abs(k.fov - f) > .04) { k.fov = f; k.updateProjectionMatrix(); } kamH = ben.h; k.updateMatrixWorld(); return;
   }
-  let hedef = ben.h; if (ben.v > 4) hedef += sinir(sar(Math.atan2(-ben.vx, -ben.vz) - ben.h), -.6, .6) * .35; kamH += sar(hedef - kamH) * Math.min(1, dt * 4.6); yan += ((OYUN.yana || 0) - yan) * Math.min(1, dt * 3); const a = kamH + bak.y + yan, d0 = 5.7 + buy + v * .03 - sinir(ben.ax, -6, 6) * .05, yk = 1.0 + t.yuk * .62 + v * .010 + Math.max(0, -bak.p) * 0, sx = Math.sin(a), sz = Math.cos(a); let d = d0 * Math.cos(sinir(bak.p, -.2, 1.1));
+  let hedef = ben.h; if (ben.v > 4) hedef += sinir(sar(Math.atan2(-ben.vx, -ben.vz) - ben.h), -.6, .6) * .35; kamH += sar(hedef - kamH) * Math.min(1, dt * 4.6); yan += ((OYUN.yana || 0) - yan) * Math.min(1, dt * 3); const a = kamH + bak.y + yan, d0 = 6.7 + buy * 1.15 + v * .03 - sinir(ben.ax, -6, 6) * .05, yk = 1.0 + t.yuk * .62 + v * .010 + Math.max(0, -bak.p) * 0, sx = Math.sin(a), sz = Math.cos(a); let d = d0 * Math.cos(sinir(bak.p, -.2, 1.1));
   const e = engelli(ben.x, ben.z, ben.x + sx * (d + .7), ben.z + sz * (d + .7)); if (e < 1) d = Math.max(2.2, e * (d + .7) - .7); kamD = d < kamD || bak.tut ? d : kamD + (d - kamD) * Math.min(1, dt * 3);
   const x = ben.x + sx * kamD, z = ben.z + sz * kamD, y = ben.y + yk + Math.sin(sinir(bak.p, -.2, 1.1)) * d0; uzak(k, .35); k.position.set(x + (Math.random() - .5) * s * .16, Math.max(y, zeminY(x, z, ben.y + 1.5) + .7) + (Math.random() - .5) * s * .16, z); const ile = 8 * Math.max(0, Math.cos(bak.y)); k.lookAt(ben.x - Math.sin(kamH + yan) * ile, ben.y + 1.05, ben.z - Math.cos(kamH + yan) * ile);
-  const fov = 54 + (sakin ? 0 : v * .20); if (Math.abs(k.fov - fov) > .04) { k.fov = fov; k.updateProjectionMatrix(); } k.updateMatrixWorld();
+  const fov = 47 + (sakin ? 0 : v * .18); if (Math.abs(k.fov - fov) > .04) { k.fov = fov; k.updateProjectionMatrix(); } k.updateMatrixWorld();
 }
 
 /* ---------- Barmaly ýer: ýagtylyk we ýol görkeziji ---------- */

@@ -87,9 +87,9 @@ const Z = {
 };
 
 /* ---------- Ýazgylar ---------- */
-const YAZGY = ['AŞGABAT', 'DEMIR ÝOL', 'WOKZALY', 'AŞGABAT HALKARA HOWA MENZILI', 'Berkarar', 'BERKARAR', 'GÜLÜSTAN BAZARY', 'TÜRKMEN DÖWLET SIRKI', 'AŞGABAT SEÝILGÄHI', 'TÜRKMENISTAN', 'TÜRKMENDEMIRÝOLLARY'], YUV = [];
+const YAZGY = ['AŞGABAT', 'DEMIR ÝOL', 'WOKZALY', 'AŞGABAT HALKARA HOWA MENZILI', 'Berkarar', 'BERKARAR', 'GÜLÜSTAN BAZARY', 'TÜRKMEN DÖWLET SIRKI', 'AŞGABAT SEÝILGÄHI', 'TÜRKMENISTAN', 'TÜRKMENDEMIRÝOLLARY', 'Söwda we dynç alyş merkezi'], YUV = [];
 function yazgyDoku(oran) {
-  const c = tuval(1024, 1100), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; YAZGY.forEach((s, i) => { const y = i * 100 + 50; let b = 78; const f = i === 4 ? 'italic 700' : '800', k = i === 4 ? '"Brush Script MT","Segoe Script",Georgia,serif' : 'Inter,"Noto Sans",Arial,sans-serif', W = Math.min(1016, 92 * oran[i]); do g.font = `${f} ${b}px ${k}`; while (g.measureText(s).width > W - 10 && (b -= 2) > 20); if (i < 9) { g.lineWidth = 7; g.strokeStyle = '#6d4c12'; g.strokeText(s, 512, y + 1); g.fillStyle = '#c9983a'; } else g.fillStyle = i === 9 ? '#1d6b3c' : '#f3f3ee'; g.fillText(s, 512, y); YUV[i] = [(512 - W / 2) / 1024, (y - 47) / 1100, W / 1024, 94 / 1100]; }); return doku(c);
+  const c = tuval(1024, 1200), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; YAZGY.forEach((s, i) => { const y = i * 100 + 50; let b = 78; const e = i === 4 || i === 11, f = e ? 'italic 700' : '800', k = e ? '"Brush Script MT","Segoe Script",Georgia,serif' : 'Inter,"Noto Sans",Arial,sans-serif', W = Math.min(1016, 92 * oran[i]); do g.font = `${f} ${b}px ${k}`; while (g.measureText(s).width > W - 10 && (b -= 2) > 20); if (i < 9) { g.lineWidth = 7; g.strokeStyle = '#6d4c12'; g.strokeText(s, 512, y + 1); g.fillStyle = '#c9983a'; } else g.fillStyle = i === 9 ? '#1d6b3c' : i === 11 ? '#0f7a55' : '#f3f3ee'; g.fillText(s, 512, y); YUV[i] = [(512 - W / 2) / 1024, (y - 47) / 1200, W / 1024, 94 / 1200]; }); return doku(c);
 }
 
 /* ---------- Şaglawuk: akýan suw perdeleri ---------- */
