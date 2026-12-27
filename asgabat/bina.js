@@ -234,5 +234,5 @@ function binalar(ox, oz, L, CP, dis_, kaba) {
   }
   D.M = M; return M;
 }
-kok.BINA = { T, TIP, STIL, Ag, binalar };
+kok.BINA = { T, TIP, STIL, Ag, binalar, GOZ: [3.4, 3.38, 3.38, 3.38, 3.38, 3.38, 3.59, 3.19, 3.19, 3.17, 3.31, 3.38, 3.6, 3.57, 3.42, 3.38, 3.38, 3.59, 3.19, 3.2, 3.4, 3.17, 3.69, 3.61, 3.36, 3.38, 3.61, 4.03, 3.62, 1.9] }; // GOZ: her pencere türünün karosu bu aralık genişliğine göre pişirildi (m)
 })(typeof self !== 'undefined' ? self : globalThis);

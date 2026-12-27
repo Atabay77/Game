@@ -51,32 +51,30 @@ const VP = `attribute vec3 kb; attribute vec3 kw; attribute vec4 iP; attribute v
   void adam(out vec3 p, out vec3 n) { int r = int(iQ.x + .5); vec4 a = vec4(0.), b = vec4(0.), c = vec4(0.); for (int i = 0; i < 3; i++) { float w = kw[i]; if (w > 0.) { int k = int(kb[i] + .5) * 3; a += texelFetch(tK, ivec2(k, r), 0) * w; b += texelFetch(tK, ivec2(k + 1, r), 0) * w; c += texelFetch(tK, ivec2(k + 2, r), 0) * w; } }
     vec4 q = vec4(position, 1.); p = vec3(dot(a, q), dot(b, q), dot(c, q)) * iQ.y; n = vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)); float e = cos(iP.w), s = sin(iP.w); mat3 Y = mat3(e, 0., -s, 0., 1., 0., s, 0., e); p = Y * p + iP.xyz; n = normalize(Y * n); }`;
 const TIP = { talypgyz: { k: 1 }, okgyz: { k: 1, c: 1 }, ayal: { k: 1, renk: [[.62, .10, .16], [.10, .34, .52], [.42, .12, .44], [.08, .42, .34], [.70, .32, .10], [.16, .18, .48]] }, gyz: { k: 1, renk: [[.86, .30, .42], [.20, .52, .62], [.72, .60, .30], [.52, .30, .62]] }, ene: { k: 1, renk: [[.34, .20, .22], [.20, .26, .30], [.36, .28, .18]] }, talyp: {}, okoglan: { c: 1 }, erkek: { renk: [[1, 1, 1], [.62, .74, .92], [.86, .82, .74], [.72, .78, .74]] }, erkek2: { renk: [[1, 1, 1], [.50, .62, .80], [.40, .42, .48], [.78, .66, .58]] }, yasuly: {}, erkek3: {}, polis: {} };
-const AK = [1, 1, 1]; let hepsi = [];
-function kume(parca, en, mal, gm) {
+const AK = [1, 1, 1]; let hepsi = [], yer = null; const eg = [0, 0];
+function kume(parca, en, mal) {
   const P = parca[0], K = parca[1], q = new T.InstancedBufferGeometry(); q.setAttribute('position', new T.BufferAttribute(P.v, 3)); q.setAttribute('normal', new T.BufferAttribute(P.n, 3, true)); q.setAttribute('uv', new T.BufferAttribute(P.uv, 2)); q.setIndex(new T.BufferAttribute(P.i, 1));
   q.setAttribute('kb', new T.BufferAttribute(Uint8Array.from(K.v, Math.round), 3)); const w = new Uint8Array(K.v.length); for (let i = 0; i < K.c.length / 4; i++) for (let j = 0; j < 3; j++) w[3 * i + j] = K.c[4 * i + j]; q.setAttribute('kw', new T.BufferAttribute(w, 3, true));
-  const at = ['iP', 'iQ', 'iR'].map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(4 * en), 4); a.setUsage(T.DynamicDrawUsage); q.setAttribute(k, a); return a; }); q.instanceCount = 0; const L = [];
-  const kat = (m, s) => { const o = new T.Mesh(q, m); o.frustumCulled = false; o.matrixAutoUpdate = false; s.add(o); L.push(o); }; if (mal) kat(mal, C.sahne); if (gm) kat(gm, C.golge);
-  let n = 0; return { sifirla() { n = 0; }, ekle(x, y, z, a, r, s, t) { if (n >= en) return; at[0].setXYZW(n, x, y, z, a); at[1].setXYZW(n, r, s, 0, 0); at[2].setXYZW(n, t[0], t[1], t[2], 0); n++; }, bitir() { q.instanceCount = n; for (const o of L) o.visible = n > 0; if (n) for (const a of at) { a.clearUpdateRanges(); a.addUpdateRange(0, 4 * n); a.needsUpdate = true; } } };
+  const at = ['iP', 'iQ', 'iR'].map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(4 * en), 4); a.setUsage(T.DynamicDrawUsage); q.setAttribute(k, a); return a; }); q.instanceCount = 0; const o = new T.Mesh(q, mal); o.frustumCulled = false; o.matrixAutoUpdate = false; C.sahne.add(o);
+  let n = 0; return { sifirla() { n = 0; }, ekle(x, y, z, a, r, s, t) { if (n >= en) return; at[0].setXYZW(n, x, y, z, a); at[1].setXYZW(n, r, s, 0, 0); at[2].setXYZW(n, t[0], t[1], t[2], 0); n++; }, bitir() { q.instanceCount = n; o.visible = n > 0; if (n) for (const a of at) { a.clearUpdateRanges(); a.addUpdateRange(0, 4 * n); a.needsUpdate = true; } } };
 }
 async function yukle(ad) {
   const t = TIP[ad]; if (t.soz) return t.soz; return t.soz = (async () => {
     const [v, img] = await Promise.all([INDIR(`veri/insan_${ad}.json`, 'json'), INDIR(`doku/insan_${ad}.webp`, 'blob').then(b => C.resim(ad, b))]), P = S.agCoz(v), tex = C.duzDoku(img, true); tex.flipY = false;
-    const u = { tK: { value: pisir(v.ek, !!t.k) }, tD: { value: tex } }, mal = C.yama(new T.MeshLambertMaterial(), { ad: 'adam', u, vPar: VP, vNor: 'vec3 pp, objectNormal; adam(pp, objectNormal); vU = uv; vT = iR.rgb;', vPos: 'vec3 transformed = pp;', fPar: 'uniform sampler2D tD; varying vec2 vU; varying vec3 vT;', fRenk: 'vec4 d_ = texture2D(tD, vU); diffuseColor.rgb = d_.rgb * mix(vec3(1.), vT, clamp((1. - d_.a) * 2.22, 0., 1.));' });
-    const gm = new T.ShaderMaterial({ uniforms: u, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, vertexShader: VP + '\nvoid main(){ vec3 p, n; adam(p, n); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }' });
-    t.yakin = kume(P.slice(0, 2), 14, mal); t.uzak = kume(P.slice(2, 4), 30, mal); t.golge = kume(P.slice(2, 4), 20, null, gm); t.var = true; hepsi.push(t);
+    const u = { tK: { value: pisir(v.ek, !!t.k) }, tD: { value: tex } }, mal = C.yama({}, { ad: 'adam', u, vPar: VP, vNor: 'vec3 pp, objectNormal; adam(pp, objectNormal); vU = uv; vT = iR.rgb;', vPos: 'vec3 transformed = pp;', fPar: 'uniform sampler2D tD; varying vec2 vU; varying vec3 vT;', fRenk: 'vec4 d_ = texture2D(tD, vU); diffuseColor.rgb = d_.rgb * mix(vec3(1.), vT, clamp((1. - d_.a) * 2.22, 0., 1.));' });
+    t.yakin = kume(P.slice(0, 2), 14, mal); t.uzak = kume(P.slice(2, 4), 30, mal); t.var = true; hepsi.push(t);
   })().catch(h => { t.soz = null; console.warn(h); });
 }
 const kon = new T.Vector3(), don = new T.Vector3();
 window.INSAN = {
   TIP, KLIP, yukle, kur: () => Promise.all(['erkek', 'ayal', 'talypgyz', 'talyp', 'polis'].map(yukle)), arkada: async () => { for (const a in TIP) { await yukle(a); await new Promise(o => setTimeout(o, 300)); } },
-  sifirla() { for (const t of hepsi) { t.yakin.sifirla(); t.uzak.sifirla(); t.golge.sifirla(); } kon.copy(C.kam.position); C.kam.getWorldDirection(don); },
+  sifirla() { for (const t of hepsi) { t.yakin.sifirla(); t.uzak.sifirla(); } if (!yer) yer = C.alti(60); yer.sifirla(); kon.copy(C.kam.position); C.kam.getWorldDirection(don); },
   /* ad, yer, yön (motor yönü h), klip, geçen süre (sn; yürürken yol/adım), renk no, boy */
-  ekle(ad, x, y, z, h, klip, s, renk = 0, boy = 1) {
+  ekle(ad, x, y, z, h, klip, s, renk = 0, boy = 1, y0 = false) { // y0: ulagyň içinde, ýere kölege düşmeýär
     const t = TIP[ad]; if (!t.var) { yukle(ad); return; } const dx = x - kon.x, dz = z - kon.z, m = Math.hypot(dx, dz); if (m > 170) return; const k = SIRA[klip] || SIRA.dur, f = s / k[2], r = k[0] + Math.floor((f - Math.floor(f)) * k[1]) % k[1], c = t.renk ? t.renk[renk % t.renk.length] : AK, a = h + Math.PI;
-    if (m < 45) t.golge.ekle(x, y, z, a, r, boy, c); if (!INSAN.elemesiz && m > 4 && dx * don.x + dz * don.z < m * .25) return; (m < (C.kalite.adam || 26) ? t.yakin : t.uzak).ekle(x, y, z, a, r, boy, c);
+    if (m < 60 && !y0) { const e = klip.startsWith('otur') ? .74 : 1; S.egim(x, z, eg); yer.ekle(x, y, z, h, eg[0], eg[1], [.21, .13, 1.4 * boy * e, 1.7 * boy * e, -.1, .1]); } if (!INSAN.elemesiz && m > 4 && dx * don.x + dz * don.z < m * .25) return; (m < (C.kalite.adam || 26) ? t.yakin : t.uzak).ekle(x, y, z, a, r, boy, c);
   },
-  bitir() { for (const t of hepsi) { t.yakin.bitir(); t.uzak.bitir(); t.golge.bitir(); } },
+  bitir() { for (const t of hepsi) { t.yakin.bitir(); t.uzak.bitir(); } yer.bitir(); },
   /* heýkel üçin: bir pozada doňdurylan ýönekeý ag {v, n, i} (n: -127..127) */
   async heykel(ad, klip, f) {
     const v = await INDIR(`veri/insan_${ad}.json`, 'json'), P = S.agCoz(v), A = P[2], K = P[3], d = pisir(v.ek, !!TIP[ad].k).image.data, sat = SIRA[klip][0] + Math.floor(f * SIRA[klip][1]), V = new Float32Array(A.v.length), N = new Int8Array(A.v.length);

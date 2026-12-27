@@ -168,7 +168,7 @@ function musderiler(dt) {
 const _yer = new T.Vector3();
 function oturanlar(dt) {
   if (!OYUN.bak.ic) return; const L = y && (y.faz === 'yol' || y.faz === 'dus') ? [y] : icinde; if (!L.length) return; const Q = KABIN.yerler(OYUN.arac.t), dolu = []; if (!Q) return;
-  for (const a of L) { const i = (/^(erkek|talyp$|yasuly)/.test(a.ad) ? [2, 0, 1] : [0, 1, 2]).find(k => !dolu.includes(k)); if (i === undefined) return; dolu.push(i); a.t += dt; const q = Q[i], cag = /^ok/.test(a.ad); _yer.set(q[0], cag ? q[1] - .47 : Math.min(q[1] - .47, q[3] - 1.27), q[2] - .02).applyMatrix4(OYUN.arac.o.matrix); INSAN.ekle(a.ad, _yer.x, _yer.y, _yer.z, ben.h, 'otur', a.t, a.rk, a.by); }
+  for (const a of L) { const i = (/^(erkek|talyp$|yasuly)/.test(a.ad) ? [2, 0, 1] : [0, 1, 2]).find(k => !dolu.includes(k)); if (i === undefined) return; dolu.push(i); a.t += dt; const q = Q[i], cag = /^ok/.test(a.ad); _yer.set(q[0], cag ? q[1] - .47 : Math.min(q[1] - .47, q[3] - 1.27), q[2] - .02).applyMatrix4(OYUN.arac.o.matrix); INSAN.ekle(a.ad, _yer.x, _yer.y, _yer.z, ben.h, 'otur', a.t, a.rk, a.by, true); }
 }
 function yolda(dt) {
   const m = y, g = m.tip, d = uz(m.v.x, m.v.z, ben.x, ben.z), diy = a => { if (SES.gurle()) return false; SES.diz([[g, a]]); return true; }; m.t += dt; m.ara = (m.ara || 0) - dt;

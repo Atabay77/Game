@@ -328,13 +328,21 @@ function katCoz(r) {
 
 /* ağaç listeleri: [tür, kireçli gövde (+5), en küçük ölçek, aralık]; türler: 0-1 yapraklı 2 çam 3 servi 4 ardıç 5 küçük koni 6 top ağaç 7 top çalı */
 const AGAC = [[0, 0, .75, .55], [1, 0, .75, .55], [2, 0, .75, .55], [3, 0, .58, .38], [4, 0, .75, .55], [0, 5, .75, .55], [1, 5, .75, .55], [5, 0, .78, .36], [6, 0, .86, .30], [7, 0, .80, .40], [2, 0, .38, .24], [1, 0, .42, .23], [3, 0, .42, .23]];
+/* üçgenleri n×n hücreye topla: hc = [dizin başı, sayısı, merkez x, y, z, yarıçap, parça]… – çizerken yalnız görünen hücreler gider. bol: parçaların dizin sonu */
+function hucrele(P, x0, z0, adim, n, bol) {
+  const I = P.i, p = P.p, m = I.length / 3, K = new Uint16Array(m), N = n * n * bol.length, S = new Uint32Array(N + 1), J = new (p.length < 196608 ? Uint16Array : Uint32Array)(I.length), hc = [], son = v => v < 0 ? 0 : v >= n ? n - 1 : v | 0; let b = 0;
+  for (let k = 0; k < m; k++) { while (3 * k >= bol[b]) b++; const a = 3 * I[3 * k], c = 3 * I[3 * k + 1], d = 3 * I[3 * k + 2]; S[(K[k] = b * n * n + son(((p[a + 2] + p[c + 2] + p[d + 2]) / 3 - z0) / adim) * n + son(((p[a] + p[c] + p[d]) / 3 - x0) / adim)) + 1]++; }
+  for (let i = 0; i < N; i++) S[i + 1] += S[i]; const Y = S.slice(0, N); for (let k = 0; k < m; k++) { const q = 3 * Y[K[k]]++; J[q] = I[3 * k]; J[q + 1] = I[3 * k + 1]; J[q + 2] = I[3 * k + 2]; }
+  for (let i = 0; i < N; i++) { if (S[i + 1] === S[i]) continue; const e = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let q = 3 * S[i]; q < 3 * S[i + 1]; q++) for (let k = 0, v = 3 * J[q]; k < 3; k++, v++) { if (p[v] < e[k]) e[k] = p[v]; if (p[v] > e[k + 3]) e[k + 3] = p[v]; } hc.push(3 * S[i], 3 * (S[i + 1] - S[i]), (e[0] + e[3]) / 2, (e[1] + e[4]) / 2, (e[2] + e[5]) / 2, Math.hypot(e[3] - e[0], e[4] - e[1], e[5] - e[2]) / 2, i / (n * n) | 0); }
+  P.i = J; P.hc = new Float32Array(hc); return P;
+}
 /* ---- sektörü çizime hazırla ---- */
 function sektorKur(s, X0, Z0) {
   const ox = X0 + s.ix * SEK, oz = Z0 + s.iz * SEK, cp = [], o = { ix: s.ix, iz: s.iz, ox, oz };
   o.zemin = zemin(ox, oz, s.z, s.k); o.maske = maske(s.z[0]); if (s.k) maske(s.k.delik, o.maske, 2);
   o.cizgi = cizgiler(ox, oz, s.m, s.y, s.d, s.h);
   const D = { maske: o.maske, dukkan: s.n.filter(n => n[0] === 10).map(n => ({ x: n[1], z: n[2], a: n[3], ad: n[4] >> 4, kat: n[4] & 15 })) }, m = kok.BINA.binalar(ox, oz, s.b, cp, D), pm = kok.BINA.Ag(), kd = [];
-  citler(ox, oz, s.c, m, pm, cp); if (s.k) katKur(s.k, m, pm, kd); o.bina = m.son(); o.parmak = pm.son();
+  citler(ox, oz, s.c, m, pm, cp); if (s.k) katKur(s.k, m, pm, kd); o.bina = m.son(); o.parmak = pm.son(); hucrele(o.zemin, 0, 0, 128, 4, [o.zemin.yalin, 1e9]); hucrele(o.cizgi, 0, 0, 128, 4, [1e9]); hucrele(o.bina, 0, 0, 128, 4, [o.bina.yalin, 1e9]); hucrele(o.parmak, 0, 0, 128, 4, [1e9]);
   o.balkon = new Float32Array(D.balkon); o.klima = new Float32Array(D.klima); o.tabela = new Float32Array(D.tabela.map((v, i) => i % 8 === 0 ? v + ox : i % 8 === 2 ? v + oz : v)); o.katD = new Float32Array(kd);
   { const T_ = []; if (s.k) for (const c of [0, 1]) for (const q of s.k.t[c]) T_.push(s.k.v[3 * q], s.k.v[3 * q + 1], s.k.v[3 * q + 2]); o.katT = new Float32Array(T_); }
   for (const p of s.z[6]) for (const r of p) for (let i = 0, n = r.length; i < n; i += 2) { const x = r[i], z = r[i + 1], X = r[(i + 2) % n], Z = r[(i + 3) % n]; if (Math.min(x, X) > .1 && Math.min(z, Z) > .1 && Math.max(x, X) < SEK - .1 && Math.max(z, Z) < SEK - .1) cp.push(x, z, X, Z, 0); } // havuz kenarı
@@ -352,7 +360,7 @@ function sektorKur(s, X0, Z0) {
   o.nokta = new Float32Array(s.n.filter(n => n[0] !== 10).concat(s.y.filter(y => y[3] < 99).map(y => [20, y[0], y[1], y[2], Math.round(y[3])])).flatMap(([t, x, z, v, e]) => [ox + x, H(ox + x, oz + z) + .1, oz + z, v, t, e])); // 20: pyýada geçelgesi
   return o;
 }
-function aktar(o) { return [o.zemin.p, o.zemin.a, o.zemin.i, o.maske, o.cizgi.p, o.cizgi.b, o.cizgi.s, o.cizgi.i, o.bina.p, o.bina.f, o.bina.a, o.bina.c, o.bina.i, o.parmak.p, o.parmak.f, o.parmak.a, o.parmak.c, o.parmak.i, o.balkon, o.klima, o.tabela, o.katD, o.katT, o.duvar, o.agac, o.lamba, o.nokta].map(a => a.buffer); }
+function aktar(o) { return [o.zemin.hc, o.cizgi.hc, o.bina.hc, o.parmak.hc, o.zemin.p, o.zemin.a, o.zemin.i, o.maske, o.cizgi.p, o.cizgi.b, o.cizgi.s, o.cizgi.i, o.bina.p, o.bina.f, o.bina.a, o.bina.c, o.bina.i, o.parmak.p, o.parmak.f, o.parmak.a, o.parmak.c, o.parmak.i, o.balkon, o.klima, o.tabela, o.katD, o.katT, o.duvar, o.agac, o.lamba, o.nokta].map(a => a.buffer); }
 
 /* ---- ufuk: yüksek binaların kaba hâli (yüklenmemiş bölgeler için) ---- */
 function ufukKur(o, X0, Z0) {
@@ -395,5 +403,5 @@ function agKur(o) {
   for (let q = r.u(); q > 0; q--) { ke += r.u(); const uc = r.u(), of = r.u() / 10, faz = r.u(), k = r.u(); isik.set(ke * 2 + uc, { e: ke, uc, of, faz, k }); }
   return { D, E, K, n, isik };
 }
-kok.SEHIR = { SEK, IZ, KALDIRIM, coz, Okur, Tampon, araziKur, H, egim, karoCoz, sektorKur, aktar, agKur, ufukKur, agCoz, karma, get AR() { return AR; } };
+kok.SEHIR = { SEK, IZ, KALDIRIM, coz, Okur, Tampon, araziKur, H, egim, karoCoz, sektorKur, hucrele, aktar, agKur, ufukKur, agCoz, karma, get AR() { return AR; } };
 })(typeof self !== 'undefined' ? self : globalThis);

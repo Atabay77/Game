@@ -32,7 +32,7 @@ F.belgiKur = () => {
   for (let i = 0; i < PN; i++) { F.yazi.push(F.belgi()); belgiCiz(x, (i % KOL) * PW, (i / KOL | 0) * PH, F.yazi[i]); }
   pt = new T.CanvasTexture(pk); pt.colorSpace = T.SRGBColorSpace; pt.anisotropy = 8; pt.flipY = false;
   const q = new T.InstancedBufferGeometry(), g = new T.PlaneGeometry(1, 1); q.index = g.index; for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); const N = 120, at = ['iP', 'iQ', 'iR'].map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(4 * N), 4); a.setUsage(T.DynamicDrawUsage); q.setAttribute(k, a); return a; }); q.instanceCount = 0;
-  const m = C.yama(new T.MeshLambertMaterial({ map: pt }), { ad: 'belgi', vPar: `attribute vec4 iP, iQ, iR; mat3 eks(vec3 a) { float y = a.x, p = a.y, r = a.z; mat3 Y = mat3(cos(y),0.,-sin(y), 0.,1.,0., sin(y),0.,cos(y)); mat3 P = mat3(1.,0.,0., 0.,cos(p),sin(p), 0.,-sin(p),cos(p)); mat3 R = mat3(cos(r),sin(r),0., -sin(r),cos(r),0., 0.,0.,1.); return Y * P * R; }`,
+  const m = C.yama({ map: pt }, { ad: 'belgi', vPar: `attribute vec4 iP, iQ, iR; mat3 eks(vec3 a) { float y = a.x, p = a.y, r = a.z; mat3 Y = mat3(cos(y),0.,-sin(y), 0.,1.,0., sin(y),0.,cos(y)); mat3 P = mat3(1.,0.,0., 0.,cos(p),sin(p), 0.,-sin(p),cos(p)); mat3 R = mat3(cos(r),sin(r),0., -sin(r),cos(r),0., 0.,0.,1.); return Y * P * R; }`,
     vNor: 'mat3 Rn = eks(vec3(iP.w, iQ.x, iQ.y)); float uc_ = iR.y; vec3 nl = vec3(0., sin(iR.z), uc_ * cos(iR.z)); vec3 objectNormal = Rn * nl;',
     vPos: `vec3 yl = vec3(position.x * .52 * uc_, position.y * .108 * cos(iR.z), -position.y * .108 * sin(iR.z) * uc_) + vec3(0., iQ.z, iQ.w + uc_ * .012); vec3 transformed = Rn * yl + iP.xyz; vMapUv = vec2((mod(iR.x, ${KOL}.) + position.x + .5) / ${KOL}., (floor(iR.x / ${KOL}.) + .5 - position.y) * ${PH}. / 1024.);` });
   const o = new T.Mesh(q, m); o.frustumCulled = false; C.sahne.add(o); let n = 0;
@@ -43,7 +43,7 @@ F.belgim = yazi => { F.yazi[0] = yazi; belgiCiz(pk.getContext('2d'), 0, 0, yazi)
 
 /* ---- görnüşleri ýükle ---- */
 const olcu = (t, v) => { t.r = v.r; t.on = v.on; t.arka = v.arka; t.en = v.boy[0]; t.yuk = v.boy[1]; t.plaka = v.plaka; t.dg = Math.abs(v.teker[1][2] - v.teker[0][2]) || 2.7; t.yb = v.boy[2] / 2; t.eb = Math.min(.95, v.boy[0] / 2 - .1); if (t.ad === 'otobus') t.eb = 1.25; };
-F.yukle = t => t.yuk_ || (t.yuk_ = INDIR(`veri/araba_${t.ad}.json`, 'json').then(v => { olcu(t, v); const K = C.arabaKur(v); t.yakin = K.yakin; t.uzak = K.uzak; t.d = true; return t; }).catch(h => { t.yuk_ = null; console.warn(h); }));
+F.yukle = t => t.yuk_ || (t.yuk_ = INDIR(`veri/araba_${t.ad}.json`, 'json').then(v => { olcu(t, v); const K = C.arabaKur(v); t.yakin = K.yakin; t.uzak = K.uzak; t.kutu = K.kutu; t.d = true; return t; }).catch(h => { t.yuk_ = null; console.warn(h); }));
 F.kur = async () => { F.belgiKur(); await Promise.all(ILK.map(a => F.yukle(F.bul(a)))); };
 let sira = null; F.arkada = async () => { if (sira) return; sira = F.L.filter(t => !t.d).sort((a, b) => (b.sik || (b.fiyat < 0 ? 30 : 0)) - (a.sik || (a.fiyat < 0 ? 30 : 0))); for (const t of sira) { await F.yukle(t); await new Promise(o => setTimeout(o, 500)); } };
 /* trafik üçin tötän görnüş */
@@ -53,8 +53,8 @@ F.sec = () => { let s = 0; for (const t of F.L) if (t.d) s += t.sik; let q = Mat
 const bar = new Map(); // ad -> kurulan maşyn (iň köp 3)
 F.ana = async t => {
   if (bar.has(t.ad)) { const a = bar.get(t.ad); bar.delete(t.ad); bar.set(t.ad, a); return a; }
-  const v = await INDIR(`veri/oto_${t.ad}.json`, 'json'), a = C.arabaKur(v, 'ana'); olcu(t, v); a.t = t; a.ic = v.ic; a.gor = g => { a.o.visible = a.d.visible = g; if (a.cam) a.cam.visible = g; }; a.gor(false); bar.set(t.ad, a);
-  if (bar.size > 3) { const [k, e] = bar.entries().next().value; bar.delete(k); for (const m of [e.o, e.d, e.cam]) if (m) { m.parent.remove(m); m.geometry.dispose(); if (m.material) m.material.dispose(); } } return a;
+  const v = await INDIR(`veri/oto_${t.ad}.json`, 'json'), a = C.arabaKur(v, 'ana'); olcu(t, v); a.t = t; a.ic = v.ic; a.gor = g => { a.o.visible = g; if (a.cam) a.cam.visible = g; }; a.gor(false); bar.set(t.ad, a);
+  if (bar.size > 3) { const [k, e] = bar.entries().next().value; bar.delete(k); for (const m of [e.o, e.cam]) if (m) { m.parent.remove(m); m.geometry.dispose(); if (m.material) m.material.dispose(); } } return a;
 };
 
 /* ---- çyzgy ---- */

@@ -14,8 +14,7 @@ function Plaka(tx, en, o = {}) {
   if (o.galyn) { yuz([[h, -h, -1], [-h, -h, -1], [-h, h, -1], [h, h, -1]], [0, 0, -1], k); yuz([[h, -h, 0], [h, -h, -1], [h, h, -1], [h, h, 0]], [1, 0, 0], k); yuz([[-h, -h, -1], [-h, -h, 0], [-h, h, 0], [-h, h, -1]], [-1, 0, 0], k); yuz([[-h, h, 0], [h, h, 0], [h, h, -1], [-h, h, -1]], [0, 1, 0], k); yuz([[-h, -h, -1], [h, -h, -1], [h, -h, 0], [-h, -h, 0]], [0, -1, 0], k); }
   const q = new T.InstancedBufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(p, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); q.setIndex(ix);
   const at = ['iP', 'iQ', 'iR'].map(a => { const b = new T.InstancedBufferAttribute(new Float32Array(4 * en), 4); b.setUsage(T.DynamicDrawUsage); q.setAttribute(a, b); return b; }); q.instanceCount = 0;
-  const m = new T.MeshLambertMaterial({ map: tx }); if (o.kes) m.alphaToCoverage = true;
-  C.yama(m, { ad: 'plaka' + (o.kes ? 1 : 0), vPar: 'attribute vec4 iP; attribute vec4 iQ; attribute vec4 iR; varying float vIs;',
+  const m = C.yama({ map: tx, alphaToCoverage: !!o.kes }, { ad: 'plaka' + (o.kes ? 1 : 0), vPar: 'attribute vec4 iP; attribute vec4 iQ; attribute vec4 iR; varying float vIs;',
     vNor: 'float c_ = cos(iP.w), s_ = sin(iP.w); vec3 pp = vec3(position.x * iR.x, position.y * iR.y, position.z * iR.z); pp = vec3(c_ * pp.x + s_ * pp.z, pp.y, -s_ * pp.x + c_ * pp.z) + iP.xyz; vec3 objectNormal = vec3(c_ * normal.x + s_ * normal.z, normal.y, -s_ * normal.x + c_ * normal.z);',
     vPos: 'vec3 transformed = pp; vMapUv = iQ.xy + uv * iQ.zw; vIs = iR.w;', fPar: 'varying float vIs;',
     fRenk: 'vec4 t_ = texture2D(map, vMapUv);' + (o.kes ? ' t_.a = clamp((t_.a - .5) / max(fwidth(t_.a), .02) + .5, 0., 1.); if (t_.a < .04) discard;' : ' t_.a = 1.;') + ' diffuseColor *= t_; totalEmissiveRadiance += diffuseColor.rgb * vIs;' });
