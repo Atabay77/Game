@@ -3,7 +3,7 @@
    Ulag ölçegleri: x sag, y ýokary, z yza (öň tarap -z). */
 (function () {
 'use strict';
-const T = THREE, C = CIZIM, KABIN = window.KABIN = {};
+const T = THREE, C = CIZIM, KABIN = window.KABIN = { mal: C.pbr({ cift: true, ic: true }), rm: C.pbr({ cift: true, ic: true }), ekr: new T.MeshBasicMaterial({ map: new T.Texture(), toneMapped: false }) };
 /* öň aýnanyň aşagy y,z, ýokarsy y,z, gapy aýnasynyň aşagy y, gapy ini, potolok ini, yz aýnanyň aşagy y,z, ýokarsy y,z */
 const OL = {
   vaz2107: [1.0, -1.0, 1.39, -.65, .98, .73, .64, .98, 1.28, 1.36, .96], vaz2106: [1.0, -1.0, 1.42, -.64, 1.0, .74, .65, 1.03, 1.37, 1.41, 1.05], niva: [1.17, -.78, 1.59, -.38, 1.15, .77, .69, 1.10, 1.76, 1.58, 1.5],
@@ -76,8 +76,8 @@ function gur(t) {
   /* rul (öz okunda aýlanýar) */
   const W = C.Yapi(), KG = [.13, .13, .135]; W.halkaBoru(0, 0, 0, .183, lada ? .0125 : .0165, 'z', 36, KG, 0, 0, 2 * Math.PI, 8); if (lada) { W.boru([[-.176, .0, 0], [-.05, -.018, -.012], [.05, -.018, -.012], [.176, .0, 0]], .012, 6, KG, 0); W.boru([[0, 0, -.02], [0, 0, .008]], [.055, .048], 16, KG, 0); W.kure(0, 0, .0, .046, KG, 0, 14); W.kure(0, 0, .036, .014, KR, 8, 10); }
   else { W.kutu(-.078, .078, -.055, .048, -.03, .012, KG, 0); W.kutu(-.066, .066, -.044, .038, .012, .018, [.17, .17, .175], 0); for (const s of [-1, 1]) { W.boru([[s * .07, -.004, -.008], [s * .172, .006, -.002]], [.022, .017], 6, KG, 0); W.kutu(Math.min(s * .088, s * .138), Math.max(s * .088, s * .138), -.012, .014, .008, .017, [.55, .56, .58], 8); W.boru([[s * .035, -.05, -.008], [s * .075, -.165, -.002]], [.016, .012], 6, [.55, .56, .58], 8); } W.halkaBoru(0, -.004, .019, .0145, .0026, 'z', 16, KR, 8); W.kutu(-.012, .012, -.0055, -.0025, .017, .0205, KR, 8); }
-  const mal = KABIN.mal || (KABIN.mal = C.pbr({ cift: true, ic: true })), kur = (y, m) => { const o = new T.Mesh(C.model(y.son()), m); o.matrixAutoUpdate = false; o.frustumCulled = false; o.visible = false; C.sahne.add(o); return o; };
-  const rulMal = KABIN.rm || (KABIN.rm = C.pbr({ cift: true, ic: true })), g = kur(Y, mal), r = kur(W, rulMal), duz = (w, h, tx) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tx, toneMapped: false })); m.matrixAutoUpdate = false; m.frustumCulled = false; m.visible = false; C.sahne.add(m); return m; };
+  const mal = KABIN.mal, kur = (y, m) => { const o = new T.Mesh(C.model(y.son()), m); o.matrixAutoUpdate = false; o.frustumCulled = false; o.visible = false; C.sahne.add(o); return o; };
+  const g = kur(Y, mal), r = kur(W, KABIN.rm), duz = (w, h, tx) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tx, toneMapped: false })); m.matrixAutoUpdate = false; m.frustumCulled = false; m.visible = false; C.sahne.add(m); return m; };
   const M4 = (x, y, z, rx, ry_ = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry_, 0, 'YXZ')).setPosition(x, y, z), L = [[g, new T.Matrix4()], [r, null], [duz(.345, .108, abz.tx), M4(ex, yb + .028, zd - .012, -.16)]];
   const ekr = lada ? null : LUX.test(t.ad) || t.fiyat >= 1400 ? [orta, yb + .058, zd + .022, -.10, -.10] : [orta, yb - .055, zd + .020, -.02, -.06]; if (ekr) { const q = C.Yapi(); q.kutu(-.124, .124, -.071, .071, -.014, -.0008, [.06, .06, .065], 0); const m = kur(q, mal), M = M4(...ekr); L.push([m, M], [duz(.234, .13, ekran.tx), M]); }
   return { t, L, rul: M4(ex, yb - .022, zd + .135, -.40), goz: [ex, ey, ez], kes: [zb + .045, ws0 + .02], gun: [ws0, ry, zt, rzt, yb, zb], otur: [[-ex, ys, Math.min(ez + 1.0, rz - .55) - .02, yt], [ex, ys, Math.min(ez + 1.0, rz - .55) - .02, yt], [-ex, ys, ez + .08, yt]] }; // oturgyçlar: x, y, z, potolok

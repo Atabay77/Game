@@ -104,7 +104,7 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 .surgi div::before{width:100%;background:#ffffff40}
 .surgi i{background:var(--sary)}
 .surgi i::after{content:'';position:absolute;right:-.75em;top:50%;width:1.5em;height:1.5em;margin-top:-.75em;border-radius:50%;background:#fff}
-.saylaw{display:flex;flex-wrap:wrap;gap:.35em}.saylaw .btn{padding:0 .6em;font-size:.95em}
+
 #cesmeler{grid-column:1/-1;font-size:.86em;line-height:1.5;max-width:60em}
 #salon{background:none;pointer-events:none}#salon>*{pointer-events:auto}
 #salon .alt{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:1em;text-shadow:0 .06em .5em #000b,0 0 .15em #0009}
@@ -179,7 +179,7 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 'use strict';
 var $ = function (i) { return document.getElementById(i); }, KOK = 'asgabat/';
 /* Açylyşda gelýän faýllar (KB); çyzyk şuňa görä dolýar */
-var BOY = { 'three.js': 529, 'doku/zemin_r.webp': 441, 'doku/cephe_r.webp': 406, 'veri/yol.json': 334, 'doku/agac.webp': 252, 'doku/zemin_n.webp': 219, 'doku/cephe_n.webp': 193, 'veri/araba_vaz2107.json': 173, 'veri/araba_es.json': 150, 'veri/araba_camry.json': 150, 'veri/agac.json': 147, 'veri/araba_lc200.json': 138, 'veri/araba_taksi.json': 125, 'veri/s_altynasyr.json': 123, 'veri/araba_corolla.json': 120, 'veri/s_garassyzlyk.json': 106, 'veri/b_8_12.json': 97, 'sus.js': 74, 'veri/b_7_12.json': 69, 'veri/arazi.json': 66, 'cizim.js': 66, 'veri/b_7_13.json': 55, 'veri/b_6_12.json': 47, 'veri/adlar.json': 46, 'yerler.js': 45, 'veri/b_8_13.json': 45, 'hayat.js': 45, 'oyun.js': 42, 'esya.js': 35, 'sehir.js': 33, 'bina.js': 34, 'veri/b_6_13.json': 32, 'yol.js': 31, 'doku/gok.webp': 30, 'aray.js': 29, 'anit.js': 27, 'veri/dag.json': 22, 'kabin.js': 21, 'cadde.js': 18, 'insan.js': 15, 'kutuphane.js': 11, 'veri/soz.json': 10, 'ses.js': 8, 'filo.js': 8, 'veri/gok.json': 2, 'isci.js': 1 };
+var BOY = { 'three.js': 535, 'doku/zemin.webp': 450, 'doku/cephe.webp': 433, 'veri/yol.json': 334, 'doku/agac.webp': 252, 'veri/araba_vaz2107.json': 173, 'veri/s_altynasyr.json': 151, 'veri/araba_camry.json': 150, 'veri/araba_es.json': 150, 'veri/agac.json': 147, 'veri/araba_lc200.json': 138, 'veri/s_garassyzlyk.json': 128, 'veri/araba_taksi.json': 125, 'veri/araba_corolla.json': 120, 'doku/karo_m.webp': 101, 'veri/b_8_12.json': 97, 'sus.js': 74, 'veri/b_7_12.json': 69, 'cizim.js': 68, 'veri/arazi.json': 66, 'veri/b_7_13.json': 55, 'doku/karo_r.webp': 51, 'veri/b_6_12.json': 47, 'hayat.js': 46, 'veri/adlar.json': 46, 'veri/b_8_13.json': 45, 'yerler.js': 45, 'oyun.js': 41, 'esya.js': 38, 'sehir.js': 36, 'bina.js': 34, 'veri/b_6_13.json': 32, 'yol.js': 31, 'doku/gok.webp': 30, 'aray.js': 29, 'anit.js': 27, 'kabin.js': 22, 'cadde.js': 18, 'insan.js': 15, 'kutuphane.js': 11, 'veri/soz.json': 10, 'filo.js': 8, 'ses.js': 8, 'veri/gok.json': 2, 'isci.js': 1 };
 var inen = {}, bitti = false, hata = false;
 function cizgi() { var t = 0, n = 0, k; for (k in BOY) { t += BOY[k]; n += Math.min(BOY[k], (inen[k] || 0) / 1024); } if (bitti || hata || !t) return; $('cubuk').firstChild.style.width = Math.round(100 * n / t) + '%'; $('yalt').textContent = n > t - 2 ? 'Soňky taýýarlyk…' : (n / 1024).toFixed(1).replace('.', ',') + ' / ' + (t / 1024).toFixed(1).replace('.', ',') + ' MB'; if (n > t - 2) $('ybas').textContent = 'Şäher gurulýar…'; }
 window.HATA_GOSTER = function (b, a) { hata = true; ['hud', 'play', 'bsalon', 'bmenu', 'cubuk', 'menu', 'salon', 'uly', 'kart'].forEach(function (i) { $(i).hidden = true; }); $('start').hidden = $('yuk').hidden = $('tekrar').hidden = false; $('gara').style.opacity = 0; $('ybas').textContent = b; $('yalt').textContent = a; };
@@ -201,17 +201,11 @@ function betik(ad, d) {
     .catch(function (h) { d = d || 0; if (d >= 4) throw h; return bekle(700 * (1 << d)).then(function () { return betik(ad, d + 1); }); });
 }
 var sirala = function (L) { return L.reduce(function (p, a) { return p.then(function () { return betik(a); }); }, Promise.resolve()); };
-/* Enjama görä sazlama; öňki açylyş ýarym galan bolsa ýeňilräk başla */
-function ayar() {
-  var dok = matchMedia('(pointer:coarse)').matches, bel = navigator.deviceMemory || (dok ? 4 : 8), sey = 0; try { sey = +sessionStorage.getItem('asgabatYarim') || 0; sessionStorage.setItem('asgabatYarim', sey + 1); } catch (e) { }
-  /* dpr: başlangyç çözgüt, az–ust: awto hiliň çäkleri (ekranyň CSS nokadyna görä) */
-  var s = (dok ? bel <= 3 ? 2 : 1 : 0) + sey; return s >= 2 ? { golge: 1024, yaricap: 560, dpr: s > 2 ? 1 : 1.35, az: 1, ust: 1.8, agac: 20, simge: 1500, trafik: 16, araba: 28, adam: 18 } : s ? { golge: 1536, yaricap: 780, dpr: bel >= 6 ? 2.2 : 1.9, az: 1.3, ust: 2.6, agac: 26, simge: 2200, trafik: 26, araba: 38, adam: 22 } : { golge: 2048, yaricap: 1050, dpr: 2, az: 1, ust: 2, agac: 34, simge: 2800, trafik: 38, araba: 48, adam: 28 };
-}
 async function basla() {
   try {
     cizgi(); var t = document.createElement('canvas'), g = t.getContext('webgl2'); if (!g) throw Error('WEBGL'); var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
     await sirala(['three.js', 'kutuphane.js', 'sehir.js', 'bina.js']); await Promise.all([sirala(['cizim.js', 'esya.js', 'cadde.js', 'anit.js', 'filo.js', 'kabin.js', 'insan.js']), betik('yol.js')]); await sirala(['oyun.js', 'ses.js', 'aray.js', 'sus.js', 'yerler.js', 'hayat.js']);
-    await OYUN.kur(ayar()); bitti = true; $('yuk').hidden = true; $('play').hidden = false; if (!matchMedia('(pointer:coarse)').matches) $('play').focus({ preventScroll: true }); setTimeout(function () { try { sessionStorage.removeItem('asgabatYarim'); } catch (e) { } }, 15000);
+    await OYUN.kur(); bitti = true; $('yuk').hidden = true; $('play').hidden = false; if (!matchMedia('(pointer:coarse)').matches) $('play').focus({ preventScroll: true });
   } catch (h) {
     console.error(h); if (hata) return; var m = String(h && h.message || h);
     if (m === 'WEBGL') HATA_GOSTER('Bu brauzer 3D çyzyp bilmeýär', 'Oýun üçin WebGL 2 gerek. Sahypany täze Chrome ýa-da Safari brauzerinde açyň.');

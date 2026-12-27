@@ -92,11 +92,10 @@ function menuCiz() {
     const S = K.saz, sur = (b, m, L) => { const e = kart(b, m, '', []); for (const [k, ad] of L) e.append(surgi(k, ad)); return e; };
     const ses = sur('Sesler', '', [['masyn', 'Maşyn sesi'], ['adam', 'Adam sesleri'], ['saher', 'Şäher sesleri']]), sd = el('button', 'btn gara', K.ses ? 'Sesi ýap' : 'Sesi aç'); sd.onclick = () => { SES.kapat(K.ses); OYUN.sakla(); menuCiz(); }; ses.append(sd);
     sur('Duýgurlyk', '', [['rul', 'Rul'], ['goz', 'Töwerege seretmek'], ['gaz', 'Gaz we tormoz']]);
-    const hl = kart('Surat hili', 'Awto: telefonyňyza görä özi saýlaýar. Oýun haýallasa, peseldiň.', '', []), sr = el('div', 'saylaw'); ['Awto', 'Ýeňil', 'Orta', 'Ýokary', 'Iň ýokary'].forEach((ad, i) => { const d = el('button', 'btn ' + (S.hil === i ? 'bas' : 'gara'), ad); d.setAttribute('aria-pressed', S.hil === i); d.onclick = () => { S.hil = i; OYUN.sakla(); OYUN.hil(); menuCiz(); }; sr.append(d); }); hl.append(sr, el('i', '', OYUN.hilYaz()));
     if (onceki !== 'menu') kart('Ýola gaýt', 'Maşyn ilişip galan bolsa, iň ýakyn ýoluň üstüne goýulýar.', '', [['Ýola gaýt', () => { dowam(); OYUN.yolaKoy(); }, 1]]);
     kart('Düwmeler', matchMedia('(pointer:coarse)').matches ? 'Çepde rul, sagda gaz we tormoz. Duran maşynda tormoz basyp dursaňyz, yza gidýär. Göz: basyp saklaň we barmagyňyzy süýşüriň, töwerege seredersiňiz; bir gezek bassaňyz, maşynyň içinden görünýär. Fotoapparat: ekrandan hemme zat aýrylýar, düwmeler işläp durýar; yzyna gaýtarmak üçin ýene şol ýere basyň.' : 'W A S D ýa-da oklar: sürmek. Boşluk: el tormozy. H: signal. V: içinden/daşyndan görnüş. Syçanjygy basyp süýşüriň: töwerege seretmek. C: kamera mody. M: karta. Esc: menýu. R: ýola gaýtmak.');
     kart('Täzeden başla', 'Pul, maşynlar we tabşyryklar pozulýar.', '', [[silB ? 'Hawa, poz' : 'Täzeden başla', () => { if (!silB) { silB = true; menuCiz(); setTimeout(() => { silB = false; }, 6000); return; } OYUN.sifirdan(); location.reload(); }]]);
-    const c = el('div', 'is'); c.id = 'cesmeler'; c.append(el('b', '', 'Çeşmeler'), el('p', '', CESME)); o.append(c);
+    const c = el('div', 'is'); c.id = 'cesmeler'; c.append(el('b', '', 'Çeşmeler'), el('p', '', CESME), el('i', '', OYUN.bilgi())); o.append(c);
   } o.scrollTop = yer;
 }
 /* süýşürgiç: 0–100. Barmak hereketini sanawyň özi dolandyrýar (girdi), klawiatura şu ýerde */

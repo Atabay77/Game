@@ -60,7 +60,7 @@ C.Yapi = () => {
 const DONUS = `
 mat3 eksen(vec3 a) { float y = a.x, p = a.y, r = a.z; mat3 Y = mat3(cos(y),0.,-sin(y), 0.,1.,0., sin(y),0.,cos(y)); mat3 P = mat3(1.,0.,0., 0.,cos(p),sin(p), 0.,-sin(p),cos(p)); mat3 R = mat3(cos(r),sin(r),0., -sin(r),cos(r),0., 0.,0.,1.); return Y * P * R; }`, TEKER = `
   void teker(inout vec3 p, inout vec3 n, float don, float dir) { vec3 m = vec3(p.x > 0. ? TK.x : -TK.x, TK.y, p.z < 0. ? TK.z : TK.w); p -= m; float c = cos(don), s = sin(don); mat3 D = mat3(1.,0.,0., 0.,c,s, 0.,-s,c); p = D * p; n = D * n; if (m.z < 0.) { c = cos(dir); s = sin(dir); mat3 E = mat3(c,0.,-s, 0.,1.,0., s,0.,c); p = E * p; n = E * n; } p += m; }`;
-const vYer = filo => `attribute vec4 c; uniform vec4 TK; ${filo ? 'attribute vec4 iP; attribute vec4 iQ; attribute vec4 iR;' : 'uniform vec4 uQ; uniform vec4 uR;'}\n${DONUS}${TEKER}`;
+const vYer = filo => `attribute vec4 c; ${filo ? 'attribute vec4 TK; attribute vec4 iP; attribute vec4 iQ; attribute vec4 iR;' : 'uniform vec4 TK; uniform vec4 uQ; uniform vec4 uR;'}\n${DONUS}${TEKER}`;
 const vKonum = filo => `vec3 pp = position, nn = normal; float kd = floor(c.a * 15.9375 + .001); ${filo ? 'vec4 q_ = iQ, r_ = iR;' : 'vec4 q_ = uQ, r_ = uR;'} if (TK.y > 0. && (kd == 2. || kd == 4.)) teker(pp, nn, q_.z, q_.w); vec3 yr = pp;
   ${filo ? 'mat3 Rn = eksen(vec3(iP.w, q_.x, q_.y)); nn = Rn * nn; pp = Rn * pp + iP.xyz;' : ''}`;
 /* PUZ pürüz, MET metal, YAN ışıma payı; vMa: küp düzeyi, yansıma F0, metal, kenar yansıması – vPa: güneş parıltısının darlığı ve gücü */
@@ -94,13 +94,15 @@ C.pbr = (o = {}) => { // {filo, cila, tk, cam, cift, kes, ic: kabin içi, duz: a
       mediump vec3 gs = gEp * min(18., vPa.y * exp2(vPa.x * (dot(rf, gGunes) - 1.)))${o.cila ? ' + gEp * exp2(9. * (dot(rf, gGunes) - 1.)) * .35' : ''}; outgoingLight += Fs * (y + gs * (ndl > 0. ? gGolge : 0.)) * vRe.a; }` + (o.cam ? ' { float fa = kd == 9 ? .5 : kd == 7 ? .16 : .46; fa *= mix(1., .28, uIc); diffuseColor.a = mix(fa, 1., (1. - .75 * uIc) * .85 * pow(1. - abs(dot(normal, vd)), 4.)); }' : '') });
   m.userData.u = u; return m;
 };
+/* bütün çoklu eşya ve trafik arabaları aynı malzemeyi paylaşır: çizimler arasında malzeme değişmez */
+C.esyaMal = cila => M[cila ? 'esyaC' : 'esya'] || (M[cila ? 'esyaC' : 'esya'] = C.pbr({ filo: true, cila }));
 const golgeMal = new T.ShaderMaterial({ polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, side: T.DoubleSide, vertexShader: `attribute vec4 iP; attribute vec4 iQ;\n${DONUS}\nvoid main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(eksen(vec3(iP.w, iQ.xy)) * position + iP.xyz, 1.); }`, fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }' });
 
 /* ---- çoklu çizim kümesi ---- */
 C.odak = [0, 0]; // gölge odağı (oyuncu)
-C.Kume = (parca, en, o = {}) => {
+C.Kume = (parca, en, o = {}) => { // o: {mal, golge, tk: teker yerleri (bütün örneklere tek değer)}
   const g0 = C.model(parca), q = new T.InstancedBufferGeometry(); q.index = g0.index; for (const k in g0.attributes) q.setAttribute(k, g0.attributes[k]);
-  const at = ['iP', 'iQ', 'iR'].map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(4 * en), 4); a.setUsage(T.DynamicDrawUsage); q.setAttribute(k, a); return a; }); q.instanceCount = 0;
+  const at = ['iP', 'iQ', 'iR'].map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(4 * en), 4); a.setUsage(T.DynamicDrawUsage); q.setAttribute(k, a); return a; }); q.instanceCount = 0; if (o.tk) q.setAttribute('TK', new T.InstancedBufferAttribute(new Float32Array(o.tk.toArray()), 4, false, 1e5));
   const m = new T.Mesh(q, o.mal), gq = o.golge !== false ? new T.InstancedBufferGeometry() : null; let dg = null; m.frustumCulled = false; m.matrixAutoUpdate = false; C.sahne.add(m); if (gq) { gq.index = q.index; for (const k in q.attributes) gq.setAttribute(k, q.attributes[k]); gq.instanceCount = 0; const d = dg = new T.Mesh(gq, golgeMal); d.frustumCulled = false; d.matrixAutoUpdate = false; C.golge.add(d); }
   let n = 0, ny = 0; // ilk ny örnek yakında: yalnız onlar gölgeye girer
   return { mesh: m, en, sifirla() { n = ny = 0; }, ekle(x, y, z, a, p = 0, r = 0, t = 0, d = 0, R = 1, Gg = 1, B = 1, f = 0) {
@@ -117,7 +119,7 @@ C.arabaKur = (veri, tur) => { // tur: 'ana' tek araç, yoksa filo
     if (P[1]) { const c = C.pbr({ cam: true, cift: true, tk }); c.userData.u.uQ = m.userData.u.uQ; c.userData.u.uR.value = m.userData.u.uR.value; cam = new T.Mesh(C.model(P[1]), c); cam.renderOrder = 25; C.sahne.add(cam); L.push(cam); }
     for (const k of L) { k.matrixAutoUpdate = false; k.frustumCulled = false; } return { o, cam, u: m.userData.u, cu: cam && cam.material.userData.u, r: veri.r, kutu };
   }
-  const y = C.pbr({ filo: true, cila: true, tk }), u = C.pbr({ filo: true, tk }); return { yakin: C.Kume(P[0], 16, { mal: y, golge: false }), uzak: C.Kume(P[1] || P[0], 40, { mal: u, golge: false }), r: veri.r, kutu };
+  return { yakin: C.Kume(P[0], 16, { mal: C.esyaMal(true), golge: false, tk }), uzak: C.Kume(P[1] || P[0], 40, { mal: C.esyaMal(), golge: false, tk }), r: veri.r, kutu };
 };
 /* simge yapı: tek köşe tamponu; uzaklaştıkça daha seyrek dizin listesi (veri.l) çizilir, yalnız görünen hücreler gider */
 C.simgeEkle = veri => {
@@ -204,7 +206,7 @@ const bezGeo = (a, b) => { const g = new T.PlaneGeometry(1, 1, a, b); g.deleteAt
 C.buyukBayrak = (x, y, z) => { const m = new T.Mesh(bezGeo(48, 16), C.bayrakMalzeme(false)); m.material.userData.yer.value.set(x, y, z, 0); m.frustumCulled = false; C.sahne.add(m); return m; };
 
 C.esyaKur = () => {
-  const mal = C.pbr({ filo: true }), K = C.Kume, G2 = { mal }, GS = { mal, golge: false };
+  const mal = C.esyaMal(), K = C.Kume, G2 = { mal }, GS = { mal, golge: false };
   const E = C.E = { u1: K(lambaUzun(1), 60, G2), u2: K(lambaUzun(2), 60, G2), f: K(lambaFener(), 60, G2), k: K(lambaKisa(), 40, G2), u1u: K(lambaUzun(1, 1), 700, GS), u2u: K(lambaUzun(2, 1), 700, GS), fu: K(lambaFener(1), 1400, GS), ku: K(lambaKisa(1), 480, GS), durak: K(durak(), 40, G2), direk: K(direk(), 120, G2), isik: K(isikDiregi(), 120, G2) };
   // bayrak bezi
   { const g = bezGeo(12, 4), q = new T.InstancedBufferGeometry(); q.index = g.index; for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); const a = new T.InstancedBufferAttribute(new Float32Array(480), 4); a.setUsage(T.DynamicDrawUsage); q.setAttribute('iP', a); q.instanceCount = 0; const m = new T.Mesh(q, C.bayrakMalzeme(true)); m.frustumCulled = false; C.sahne.add(m); E.bez = { q, a }; }

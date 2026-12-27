@@ -329,9 +329,9 @@ function katCoz(r) {
 /* ağaç listeleri: [tür, kireçli gövde (+5), en küçük ölçek, aralık]; türler: 0-1 yapraklı 2 çam 3 servi 4 ardıç 5 küçük koni 6 top ağaç 7 top çalı */
 const AGAC = [[0, 0, .75, .55], [1, 0, .75, .55], [2, 0, .75, .55], [3, 0, .58, .38], [4, 0, .75, .55], [0, 5, .75, .55], [1, 5, .75, .55], [5, 0, .78, .36], [6, 0, .86, .30], [7, 0, .80, .40], [2, 0, .38, .24], [1, 0, .42, .23], [3, 0, .42, .23]];
 /* üçgenleri n×n hücreye topla: hc = [dizin başı, sayısı, merkez x, y, z, yarıçap, parça]… – çizerken yalnız görünen hücreler gider. bol: parçaların dizin sonu */
-function hucrele(P, x0, z0, adim, n, bol) {
+function hucrele(P, x0, z0, adim, n, bol, yer) { // yer(k): üçgenin hücresi (verilmezse ağırlık merkezinden)
   const I = P.i, p = P.p, m = I.length / 3, K = new Uint16Array(m), N = n * n * bol.length, S = new Uint32Array(N + 1), J = new (p.length < 196608 ? Uint16Array : Uint32Array)(I.length), hc = [], son = v => v < 0 ? 0 : v >= n ? n - 1 : v | 0; let b = 0;
-  for (let k = 0; k < m; k++) { while (3 * k >= bol[b]) b++; const a = 3 * I[3 * k], c = 3 * I[3 * k + 1], d = 3 * I[3 * k + 2]; S[(K[k] = b * n * n + son(((p[a + 2] + p[c + 2] + p[d + 2]) / 3 - z0) / adim) * n + son(((p[a] + p[c] + p[d]) / 3 - x0) / adim)) + 1]++; }
+  for (let k = 0; k < m; k++) { while (3 * k >= bol[b]) b++; const a = 3 * I[3 * k], c = 3 * I[3 * k + 1], d = 3 * I[3 * k + 2]; S[(K[k] = yer ? yer(k) : b * n * n + son(((p[a + 2] + p[c + 2] + p[d + 2]) / 3 - z0) / adim) * n + son(((p[a] + p[c] + p[d]) / 3 - x0) / adim)) + 1]++; }
   for (let i = 0; i < N; i++) S[i + 1] += S[i]; const Y = S.slice(0, N); for (let k = 0; k < m; k++) { const q = 3 * Y[K[k]]++; J[q] = I[3 * k]; J[q + 1] = I[3 * k + 1]; J[q + 2] = I[3 * k + 2]; }
   for (let i = 0; i < N; i++) { if (S[i + 1] === S[i]) continue; const e = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let q = 3 * S[i]; q < 3 * S[i + 1]; q++) for (let k = 0, v = 3 * J[q]; k < 3; k++, v++) { if (p[v] < e[k]) e[k] = p[v]; if (p[v] > e[k + 3]) e[k + 3] = p[v]; } hc.push(3 * S[i], 3 * (S[i + 1] - S[i]), (e[0] + e[3]) / 2, (e[1] + e[4]) / 2, (e[2] + e[5]) / 2, Math.hypot(e[3] - e[0], e[4] - e[1], e[5] - e[2]) / 2, i / (n * n) | 0); }
   P.i = J; P.hc = new Float32Array(hc); return P;
@@ -364,8 +364,12 @@ function aktar(o) { return [o.zemin.hc, o.cizgi.hc, o.bina.hc, o.parmak.hc, o.ze
 
 /* ---- ufuk: yüksek binaların kaba hâli (yüklenmemiş bölgeler için) ---- */
 function ufukKur(o, X0, Z0) {
+  const sade = h => { // uzaktan seçilmeyen girintileri at: üçgen alanı 30 m²'den küçük köşeler
+    const L = []; for (let i = 0; i < h.length; i += 2) L.push([h[i], h[i + 1]]);
+    while (L.length > 4) { let en = 30, k = -1; for (let i = 0, n = L.length; i < n; i++) { const a = L[(i + n - 1) % n], b = L[i], c = L[(i + 1) % n], t = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2; if (t < en) { en = t; k = i; } } if (k < 0) break; L.splice(k, 1); }
+    return Float64Array.from(L.flat()); };
   const r = Okur(coz(o)), n = r.u(), S = Tampon(Uint8Array, 60000); 
-  const L = []; for (let i = 0; i < n; i++) { const ix = r.u(), iz = r.u(), b = { s: r.u(), k: r.u(), h0: r.u() / 10, h1: r.u() / 10, c: r.u(), taban: r.s() / 10 }, q = r.u(), h = new Float64Array(2 * q); let x = 0, z = 0; for (let j = 0; j < q; j++) { x += r.s(); z += r.s(); h[2 * j] = x / 5; h[2 * j + 1] = z / 5; } b.r = [h]; b.ix = ix; b.iz = iz; L.push(b); }
+  const L = []; for (let i = 0; i < n; i++) { const ix = r.u(), iz = r.u(), b = { s: r.u(), k: r.u(), h0: r.u() / 10, h1: r.u() / 10, c: r.u(), taban: r.s() / 10 }, q = r.u(), h = new Float64Array(2 * q); let x = 0, z = 0; for (let j = 0; j < q; j++) { x += r.s(); z += r.s(); h[2 * j] = x / 5; h[2 * j + 1] = z / 5; } b.r = [sade(h)]; b.ix = ix; b.iz = iz; L.push(b); }
   const g = kok.BINA.binalar(X0, Z0, L, null, {}, (b, nv) => { while (S.n < nv * 2) S.ekle(b.ix, b.iz); });
   const q = g.son(); q.s = S.al(); return q;
 }

@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const T = THREE, S = SEHIR, KOK = 'asgabat/';
-const C = window.CIZIM = { kalite: { yaricap: 1050, dpr: 2 } };
+const C = window.CIZIM = { kalite: { yaricap: 780, simge: 2200, trafik: 26, araba: 38, adam: 22 } }; // aralyklar (m) we sanlar
 
 /* ---- ortak uniform'lar ---- */
 const G = C.G = {
@@ -75,6 +75,7 @@ const hf = v => { const f = new Float32Array([v]), i = new Int32Array(f.buffer)[
 C.kur = (tuval, gok) => {
   const gl = tuval.getContext('webgl2', { alpha: false, depth: true, stencil: false, antialias: true, powerPreference: 'high-performance' }); if (!gl) throw new Error('WEBGL'); // alfasız tuval: kapsama maskesi kenarları parlatmasın
   const r = C.r = new T.WebGLRenderer({ canvas: tuval, context: gl });
+  r.debug.checkShaderErrors = /^(127\.|localhost)/.test(location.hostname); // barlag kompilýasiýany garaşdyrýar: diňe synagda
   r.toneMapping = T.NoToneMapping; r.info.autoReset = false; r.sortObjects = true;
   C.sahne = new T.Scene(); C.golge = new T.Scene(); C.golgeU = new T.Scene(); // golge: yakın (duran nesneler), golgeU: uzak
   C.sahne.matrixAutoUpdate = C.golge.matrixAutoUpdate = C.golgeU.matrixAutoUpdate = false;
@@ -263,8 +264,7 @@ C.cepheMalzeme = (renk, karo) => {
       else { float f = max(fw.x, fw.y), ux = fract(vF.x / 1.2) * 1.2, y = vF.y; float cp = min(abs(ux - .6 - (y - .36) * 1.1), abs(ux - .6 + (y - .36) * 1.1)); vec2 o = vec2(ux - .6, y - .36); float hl = abs(length(o) - .17); float s = max(clamp((.022 - min(cp, hl)) / f + .5, 0., 1.) * min(1., .05 / f), max(clamp((.03 - abs(y - .68)) / f + .5, 0., 1.), clamp((.02 - abs(y - .05)) / f + .5, 0., 1.)) * min(1., .06 / f)); float dk = clamp((.045 - abs(ux - .6 + .6 * sign(.6 - ux))) / f + .5, 0., 1.) * min(1., .09 / f); ka = max(max(s, dk), smoothstep(.12, .35, f) * .34); diffuseColor.rgb = vec3(.80, .81, .80); }
       if (ka < .06) discard; diffuseColor.a = ka; diffuseColor.rgb *= vR.a * vR.a; }` });
   // ufuk: yüklü sektörlerde gizlenir
-  M.ufuk = yama({}, { ...d, ad: 'ufuk', fTanim: '#define UZAK', vPar: vPar + ' attribute vec2 sek; uniform sampler2D gYuklu; uniform vec4 gAlan;',
-    vPos: 'vec3 transformed = position; if (texture2D(gYuklu, (sek + .5) * gAlan.zw).r > .5) transformed = vec3(0., -900., 0.);' });
+  M.ufuk = yama({}, { ...d, ad: 'ufuk', fTanim: '#define UZAK', vPar });
   // çıkma balkon ve klima: örneklenmiş küçük geometri
   const orn = 'float ca = cos(i1.w), sa = sin(i1.w); mat3 dn = mat3(ca, 0., -sa, 0., 1., 0., sa, 0., ca);';
   const bk = uz => ({ ad: 'balkon' + (uz ? 'U' : ''), u: { tR: u.tR, gBal: G.gBal }, vPar: 'attribute vec4 i1; attribute vec4 i2; attribute vec4 ao; varying vec4 vL; varying vec3 vB; uniform vec3 gBal;', vNor: orn + ' vec3 objectNormal = normalize(dn * (normal / vec3(i2.x, 1., i2.y)));', vPos: 'vec3 lp = position * vec3(i2.x, 1., i2.y); vec3 transformed = dn * lp + i1.xyz; vL = vec4(lp.x + lp.z, lp.y, i2.w, ao.x); vB = vec3(ao.y * i2.x, ao.z' + (uz ? ' * step(.5, i2.z)' : '') + ', ao.w);' + (uz ? ' if (distance((modelMatrix * vec4(i1.xyz, 1.)).xz, gBal.xy) < gBal.z) transformed.y -= 900.;' : ''), fPar: 'uniform mediump sampler2DArray tR; varying vec4 vL; varying vec3 vB; vec3 bN;', fRenk: `bN = normalize(vN); float bo = 1.;
@@ -343,8 +343,9 @@ function duzlemler(kam) { // görüş hacminin altı düzlemi
 function sec(m, kx, kz) { // görünen hücreleri birleşik aralıklara yaz; m.lod varsa yalnız uzaklığa uyan parça
   if (m.gizli) { m.visible = false; m.toplam = 0; return; }
   let pr = -1; if (m.lod) { pr = m.lod.golge; if (kx !== undefined) { const d = Math.hypot(kx - m.position.x - m.lod.x, kz - m.position.z - m.lod.z) - m.lod.r, U = m.lod.uz; pr = 0; for (let i = 0; i < U.length; i++) if (d > U[i]) pr = i + 1; } pr = m.lod.p[pr]; }
-  const h = m.hc, X = m.position.x, Y = m.position.y, Z = m.position.z, B = m._multiDrawStarts, S = m._multiDrawCounts, by = m.geometry.index.array.BYTES_PER_ELEMENT; let n = 0, son = -1;
+  const yk = m.sekt && G.gYuklu.value.image.data, h = m.hc, X = m.position.x, Y = m.position.y, Z = m.position.z, B = m._multiDrawStarts, S = m._multiDrawCounts, by = m.geometry.index.array.BYTES_PER_ELEMENT; let n = 0, son = -1;
   dis: for (let i = 0; i < h.length; i += 7) {
+    if (yk && yk[m.sekt[i / 7]]) continue; // sektör yüklü: uzak hâli gereksiz
     const x = h[i + 2] + X, y = h[i + 3] + Y, z = h[i + 4] + Z, r = h[i + 5]; if (pr >= 0) { if (h[i + 6] !== pr) continue; } else if (kx !== undefined) { const u = m.hu[h[i + 6]] + r, a = x - kx, b = z - kz; if (a * a + b * b > u * u) continue; }
     for (let q = 0; q < 24; q += 4) if (_dz[q] * x + _dz[q + 1] * y + _dz[q + 2] * z + _dz[q + 3] < -r) continue dis;
     if (son === h[i]) S[n - 1] += h[i + 1]; else { B[n] = h[i] * by; S[n++] = h[i + 1]; } son = h[i] + h[i + 1];
@@ -352,6 +353,12 @@ function sec(m, kx, kz) { // görünen hücreleri birleşik aralıklara yaz; m.l
   let t = 0; for (let i = 0; i < n; i++) t += S[i]; m.toplam = t; m._multiDrawCount = n; m.visible = n > 0;
 }
 C.hucreli = hucreli; C.HC = HC;
+/* bütün gölgelendiriciler ve dokular sürüşten önce hazır olsun: ilk görünüşte takılma olmasın */
+C.hazirla = async ek => { // ek: sahneye sonradan girecek malzemeler
+  const r = C.r, S = new T.Group(), D = new Set(), ara = () => new Promise(o => setTimeout(o, 40)), P = []; for (const m of ek) S.add(new T.Mesh(new T.PlaneGeometry(1, 1), m));
+  for (const [s, h] of [[C.sahne, null], [S, null], [C.golge, GOL.y.arka], [C.golgeU, GOL.u.arka]]) { r.setRenderTarget(h); P.push(r.compileAsync(s, C.kam, s === S ? C.sahne : s)); r.setRenderTarget(null); await ara(); }
+  await Promise.all(P); C.sahne.traverse(o => { if (o.isMesh && o.material.map) D.add(o.material.map); }); for (const t of D) { r.initTexture(t); await ara(); }
+};
 C.kirp = kam => { duzlemler(kam); const k = kam.position; for (const m of HC) sec(m, k.x, k.z); };
 
 /* uzak zemin: arazi ızgarasından, hatası eşikten küçük en seyrek üçgen ağı (sağ açılı ikili ağaç) */
@@ -362,7 +369,7 @@ function seyrek(H, n, esik) { // n = 2^k + 1
   const kose = (x, y) => { const k = y * n + x; if (no[k] < 0) { no[k] = V.length / 2; V.push(x, y); } return no[k]; }, bol = (ax, ay, bx, by, cx, cy) => { const mx = ax + bx >> 1, my = ay + by >> 1; if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && E[my * n + mx] > esik) { bol(cx, cy, ax, ay, mx, my); bol(bx, by, cx, cy, mx, my); } else I.push(kose(ax, ay), kose(cx, cy), kose(bx, by)); };
   bol(0, 0, t, t, t, 0); bol(t, t, 0, 0, 0, t); return [V, I];
 }
-const tekAg = (g, mat, sira, adim, n, x0, z0) => { const P = S.hucrele({ p: g.attributes.position.array, i: g.index.array }, x0, z0, adim, n, [1e9]); g.setIndex(new T.BufferAttribute(P.i, 1)); g.boundingSphere = new T.Sphere(new T.Vector3(0, 0, 0), 1e6); const m = hucreli(new T.Mesh(g, mat), P.hc, [1e9]); m.matrixAutoUpdate = false; m.renderOrder = sira; HC.add(m); C.sahne.add(m); return m; };
+const tekAg = (g, mat, sira, adim, n, x0, z0, yer) => { const P = S.hucrele({ p: g.attributes.position.array, i: g.index.array }, x0, z0, adim, n, [1e9], yer); g.setIndex(new T.BufferAttribute(P.i, 1)); g.boundingSphere = new T.Sphere(new T.Vector3(0, 0, 0), 1e6); const m = hucreli(new T.Mesh(g, mat), P.hc, [1e9]); m.matrixAutoUpdate = false; m.renderOrder = sira; HC.add(m); C.sahne.add(m); return m; };
 C.uzakZemin = img => {
   const A = S.AR, [V, L] = seyrek((x, y) => A.h[Math.min(y, A.nz - 1) * A.nx + Math.min(x, A.nx - 1)], 257, 1.1), n = V.length / 2, p = new Float32Array(3 * n), N = new Float32Array(3 * n), u = new Float32Array(2 * n), e = [0, 0], I = [];
   for (let k = 0; k < n; k++) { const i = Math.min(V[2 * k], A.nx - 1), j = Math.min(V[2 * k + 1], A.nz - 1), x = A.x0 + i * 64, z = A.z0 + j * 64; p[3 * k] = x; p[3 * k + 1] = A.h[j * A.nx + i] - .4; p[3 * k + 2] = z; S.egim(x, z, e); const l = Math.hypot(e[0], 1, e[1]); N[3 * k] = -e[0] / l; N[3 * k + 1] = 1 / l; N[3 * k + 2] = -e[1] / l; u[2 * k] = (x - C.X0) / (C.NX * 512); u[2 * k + 1] = 1 - (z - C.Z0) / (C.NZ * 512); }
@@ -381,8 +388,8 @@ C.dagKur = (d, img) => { // kutupsal ızgaranın seyreltilmiş hâli: köşe = �
   return C.dag = tekAg(g, m, 6, 11500, 8, -46000, -46000);
 };
 C.ufukCiz = q => {
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(q.p, 3)); g.setAttribute('f', new T.BufferAttribute(q.f, 4)); g.setAttribute('a', new T.BufferAttribute(q.a, 4, true)); g.setAttribute('c', new T.BufferAttribute(q.c, 4, true)); g.setAttribute('sek', new T.BufferAttribute(q.s, 2)); g.setIndex(new T.BufferAttribute(q.i, 1));
-  const o = C.ufuk = tekAg(g, M.ufuk, 4, 1024, 14, 0, 0); o.position.set(C.X0, 0, C.Z0); o.updateMatrix(); return o;
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(q.p, 3)); g.setAttribute('f', new T.BufferAttribute(q.f, 4)); g.setAttribute('a', new T.BufferAttribute(q.a, 4, true)); g.setAttribute('c', new T.BufferAttribute(q.c, 4, true)); g.setIndex(new T.BufferAttribute(q.i, 1));
+  const o = C.ufuk = tekAg(g, M.ufuk, 4, 512, 28, 0, 0, k => { const v = 2 * q.i[3 * k]; return q.s[v + 1] * 28 + q.s[v]; }), J = g.index.array; o.sekt = Uint32Array.from({ length: o.hc.length / 7 }, (_, c) => { const v = 2 * J[o.hc[7 * c]]; return 4 * (q.s[v + 1] * C.NX + q.s[v]); }); o.position.set(C.X0, 0, C.Z0); o.updateMatrix(); return o;
 };
 
 /* ---- sektörler ---- */
@@ -413,7 +420,7 @@ C.ayrinti = (x, z) => { for (const s of C.sek.values()) { const d = s.uz = Math.
 
 /* ---- ağaçlar: yakında gerçek ağ, uzakta 8 yönlü resim ---- */
 C.model = p => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p.v, 3)); g.setAttribute('normal', new T.BufferAttribute(p.n, 3, true)); if (p.uv) g.setAttribute('uv', new T.BufferAttribute(p.uv, 2)); if (p.c) g.setAttribute('c', new T.BufferAttribute(p.c, 4, true)); g.setIndex(new T.BufferAttribute(p.i, 1)); return g; };
-C.AY = 34;                               // bu uzaklıktan yakın ağaçlar gerçek ağ
+C.AY = 26;                               // bu uzaklıktan yakın ağaçlar gerçek ağ
 C.agacKur = (parca, img) => {
   const tex = C.duzDoku(img, true); tex.flipY = false; tex.anisotropy = 4; const n = parca.length, KOL = 8, PX = 128, W = KOL * PX, HH = n * PX;
   const geo = parca.map(C.model), olcu = geo.map(g => { g.computeBoundingBox(); const b = g.boundingBox; return [Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z) * 1.02, b.max.y, Math.min(0, b.min.y)]; });

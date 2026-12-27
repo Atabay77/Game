@@ -26,11 +26,13 @@ const tuval = SUS.tuval = (w, h) => { const c = document.createElement('canvas')
 const doku = SUS.doku = c => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; };
 /* gerek bolanda çyzylýan öýjükli atlas: täze ýazgylar kadrda birnäçe, iň köneleri boşadylýar */
 let kirli = true;
+/* öýjügi göni ekran kartyna ýaz (three-niň göçürmesi her gezek karty garaşdyrýar) */
+const yukle = (tx, c, x, y) => { const r = C.r, gl = r.getContext(), p = r.properties.get(tx); if (!p.__webglTexture) r.initTexture(tx); r.state.bindTexture(gl.TEXTURE_2D, p.__webglTexture); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, c); };
 function Atlas(w, h, cw, ch) {
   const sut = w / cw | 0, N = sut * (h / ch | 0), tx = new T.DataTexture(new Uint8Array(w * h * 4), w, h, T.RGBAFormat); tx.colorSpace = T.SRGBColorSpace; tx.minFilter = T.LinearMipmapLinearFilter; tx.magFilter = T.LinearFilter; tx.generateMipmaps = true; tx.anisotropy = 4; tx.needsUpdate = true;
-  const c = tuval(cw, ch), g = c.getContext('2d'), ct = doku(c); ct.generateMipmaps = false; ct.minFilter = T.LinearFilter; const M = new Map(), bos = Array.from({ length: N }, (_, i) => N - 1 - i), sira = []; let tur = 0;
+  const c = tuval(cw, ch), g = c.getContext('2d'), M = new Map(), bos = Array.from({ length: N }, (_, i) => N - 1 - i), sira = []; let tur = 0;
   return { tx, tur() { tur++; }, al(k, ciz) { let q = M.get(k); if (!q) { let i = bos.pop(); if (i === undefined) { let en = null; for (const [a, b] of M) if (b.t < tur - 1 && (!en || b.t < en[1].t)) en = [a, b]; if (!en) return null; M.delete(en[0]); i = en[1].i; } const x = i % sut * cw, y = (i / sut | 0) * ch; q = { i, t: tur, var: false, uv: [(x + 1.5) / w, (y + 1.5) / h, (cw - 3) / w, (ch - 3) / h] }; M.set(k, q); sira.push([k, q, ciz, x, y]); } q.t = tur; return q.var ? q.uv : null; },
-    isle(n) { let d = 0; while (sira.length && d < n) { const [k, q, ciz, x, y] = sira.shift(); if (M.get(k) !== q) continue; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); ciz(g, cw, ch); ct.needsUpdate = true; tx.generateMipmaps = !sira.length || d === n - 1; C.r.copyTextureToTexture(ct, tx, null, { x, y }); q.var = true; d++; } tx.generateMipmaps = true; if (d && !sira.length) kirli = true; return sira.length; } };
+    isle(n) { let d = 0; while (sira.length && d < n) { const [k, q, ciz, x, y] = sira.shift(); if (M.get(k) !== q) continue; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); ciz(g, cw, ch); yukle(tx, c, x, y); q.var = true; d++; } if (d) { const gl = C.r.getContext(); gl.generateMipmap(gl.TEXTURE_2D); if (!sira.length) kirli = true; } return sira.length; } };
 }
 function sygdyr(g, s, en, buy, kic, agr = 700) { let b = buy; do { g.font = `${agr} ${b}px ${YAZY}`; if (g.measureText(s).width <= en) return b; b -= 2; } while (b > kic); return 0; }
 /* dükan ýazgysy: A = ini/beýikligi */
@@ -172,7 +174,7 @@ SUS.gosul = gosul; const BURUNC = [.46, .31, .17], heykelKur = {
 /* ---------- Kurmak ---------- */
 let K = null, P1, P2, P3, P4, P5, A1, A2, mal, hey = {}, adlar = null;
 SUS.kur = () => {
-  mal = C.pbr({ filo: true }); const k = (ad, en, o = {}) => C.Kume(Z[ad]().son(), en, Object.assign({ mal }, o));
+  mal = C.esyaMal(); const k = (ad, en, o = {}) => C.Kume(Z[ad]().son(), en, Object.assign({ mal }, o));
   K = { oturgyc: k('oturgyc', 60), gutu: k('gutu', 60), zibil: k('zibil', 30), sutun: k('sutun', 160), gulgap: k('gulgap', 60), uly: k('uly', 14), kici: k('kici', 16), ekran: k('ekran', 6), gecit: k('gecit', 16), radar: k('radar', 10), meydan: k('meydan', 14), yangyc: k('yangyc', 4), telefon: k('telefon', 12), post: k('post', 6), kiosk: k('kiosk', 16), pano: k('pano', 14), ledk: k('ledk', 90, { golge: false }), ledu: k('ledu', 12, { golge: false }) };
   const m = (f, en, o = {}) => C.Kume(f.son(), en, Object.assign({ mal }, o)); for (const g of [0, 1]) { K['pu' + g] = m(Z.kafes(g), 70); K['pz' + g] = m(Z.kafes(g, 1), 190, { golge: false }); K['ay' + g] = m(Z.aya(g), 26); K['or' + g] = m(Z.aya(g, 1), 14); }
   A1 = Atlas(1024, 2048, 256, 64); A2 = Atlas(1024, 2048, 512, 256); P5 = Plaka(ledDoku(), 100, {}); P1 = Plaka(A1.tx, 170, { galyn: 1 }); P4 = Plaka(A1.tx, 60, { kes: 1 }); P2 = Plaka(A2.tx, 30, { galyn: 1 }); P3 = Plaka(belgiler(), 420, { kes: 1 }); SUS.mh = Plaka(mahabat(), 40, {}); kirli = true; heykeller();
@@ -278,20 +280,22 @@ const YAKYN = { 3: 130, 4: 130, 5: 190, 6: 380, 7: 420, 8: 480, 9: 260, 11: 300,
 const GENEL = { 2: ['ORTA MEKDEP', 'okuw'], 3: ['ÇAGALAR BAGY', 'okuw'], 4: ['UNIWERSITET', 'talyp'], 5: ['HASSAHANA', 'keselhana'], 6: ['BANK', 'bank'], 7: ['MYHMANHANA', 'otel'], 9: ['RESTORAN', 'nahar'], 10: ['ÝANGYÇ', 'yangyc'], 11: ['', 'edara'], 12: ['TEATR', 'teatr'], 16: ['SÖWDA MERKEZI', 'sowda'], 17: ['WOKZAL', 'wokzal'], 18: ['BAZAR', 'bazar'] };
 function jayAdy(tur, x, z) { const G = GENEL[tur]; if (!G) return ''; let en = null, d = 95; for (const q of adlar.yer) { const m = Math.hypot(q[2] - x, q[3] - z); if (m < d && (q[1] === G[1] || tur === 11 && /edara|bank|muzey|keselhana/.test(q[1]))) { d = m; en = q[0]; } } if (en && tur === 2 && !/mekdep/i.test(en)) en = null; return (en || G[0]).toUpperCase().replace(/\.$/, ''); }
 const DUKANJYK = ['DÜKAN', 'MARKET', 'AZYK-OWKAT', 'SUWLUKLAR', 'GAZET', 'ÇÖREK'];
-let son = [1e9, 0], sekN = 0, T_ = null, gezek = 0;
+let son = [1e9, 0], sekN = 0, T_ = null, gezek = 0, dizim = null;
 SUS.engel = null;
-function goz(x, z) { // golaýdaky hemme zady täzeden ýygna
+function* goz(x, z) { // golaýdaky hemme zady täzeden ýygna; iş kadrlara bölünýär, taýýar bolanda bir gezekde görkezilýär
   agacSil();   A1.tur(); A2.tur(); for (const k in K) K[k].sifirla(); for (const k in hey) hey[k].sifirla(); for (const p of [P1, P2, P3, P4, P5, SUS.mh]) p.sifirla(); const E = []; let hakyky = true;
   const levha = (X, y, Z_, a, h, asak, boy = .72) => { const Y = y + 2.75; K.sutun.ekle(X, y - .08, Z_, 0); P3.ekle(X + Math.sin(a) * .05, Y, Z_ + Math.cos(a) * .05, a, buv(h), boy, boy); P3.ekle(X - Math.sin(a) * .05, Y, Z_ - Math.cos(a) * .05, a + PI, buv(ARKA[h] || B.atT), boy, boy); if (asak !== undefined && asak) { P3.ekle(X + Math.sin(a) * .05, Y - .74, Z_ + Math.cos(a) * .05, a, buv(asak), boy, boy); P3.ekle(X - Math.sin(a) * .05, Y - .74, Z_ - Math.cos(a) * .05, a + PI, buv(ARKA[asak] || B.atT), boy, boy); } if (Math.abs(X - x) < 40 && Math.abs(Z_ - z) < 40) E.push(X, Z_, .06, y); };
-  for (const s of C.sek.values()) {
-    if (Math.abs(s.cx - x) > 740 || Math.abs(s.cz - z) > 740) continue;
+  let son_ = 0; for (const s of [...C.sek.values()]) {
+    if (Math.abs(s.cx - x) > 740 || Math.abs(s.cz - z) > 740) continue; yield;
     /* dükan we jaý ýazgylary */
     const t = s.tabela; for (let i = 0; i < t.length; i += 8) {
+      if (!(++son_ & 31)) yield;
       const X = t[i], y = t[i + 1], Z_ = t[i + 2], a = t[i + 3], w = t[i + 4], h = t[i + 5], ad = t[i + 6], kat = t[i + 7], d = Math.hypot(X - x, Z_ - z); if (kat === 9) { if (d > 430) continue; const y_ = golay('j' + X.toFixed(1) + Z_.toFixed(1), () => jayAdy(-ad, X, Z_)); if (!y_) continue; const A = w / h, g = Math.min(w, h * Math.max(3, y_.length * .72)); P4.ekle(X + Math.sin(a) * .03, y, Z_ + Math.cos(a) * .03, a, A1.al('h' + y_ + (g / h).toFixed(1), harpCiz(y_, g / h)), g, h); }
       else { if (d > 270) continue; const s_ = adlar.ad[ad] || 'Dükan', A = w / h; P1.ekle(X + Math.sin(a) * .06, y, Z_ + Math.cos(a) * .06, a, A1.al('d' + s_ + kat + A.toFixed(1), dukanCiz(s_, kat, A)), w, h, .16, .16); }
     }
     /* nokatlar */
-    const p = s.nokta; for (let i = 0; i < p.length; i += 6) {
+    yield; const p = s.nokta; for (let i = 0; i < p.length; i += 6) {
+      if (!(++son_ & 31)) yield;
       const tr = p[i + 4], R = YAKYN[tr]; if (!R) continue; const X = p[i], y = p[i + 1], Z_ = p[i + 2], v = p[i + 3], ek = p[i + 5], d = Math.hypot(X - x, Z_ - z); if (d > R) continue; const c = Math.cos(v), sn = Math.sin(v), h = Math.atan2(-c, -sn), yk = d < 42;
       if (tr === 3) { K.oturgyc.ekle(X, y, Z_, h); if (hs(X, Z_, 4) < .4) K.gutu.ekle(X - sn * 1.35, y, Z_ + c * 1.35, 0); if (yk) for (const k of [-.55, .55]) E.push(X - sn * k, Z_ + c * k, .35, y); }
       else if (tr === 4) { K.gutu.ekle(X, y, Z_, 0); if (yk) E.push(X, Z_, .24, y); }
@@ -318,19 +322,20 @@ function goz(x, z) { // golaýdaky hemme zady täzeden ýygna
     const l = s.lamba; for (let i = 0; i < l.length; i += 5) { if (l[i + 4] !== 0) continue; const X = l[i], Z_ = l[i + 2], d = Math.hypot(X - x, Z_ - z); if (d > 120) continue; const r = hs(X, Z_, 6); if (r > .62) continue; const q = golay('l' + X.toFixed(1) + Z_.toFixed(1), () => { if (!OYUN.sektorBul(X, Z_)) return undefined; const a = l[i + 3]; for (const k of [0, 1, 2, 3]) { const A = a + k * PI / 2, bx = X + Math.cos(A) * 1.5, bz = Z_ + Math.sin(A) * 1.5; if (bosmu(bx, bz, .45)) return [bx, bz, Math.atan2(-Math.cos(A + PI / 2), -Math.sin(A + PI / 2)) ]; } return null; }); if (!q) continue; if (r < .34) { K.oturgyc.ekle(q[0], l[i + 1], q[1], q[2]); if (r < .14) K.gutu.ekle(2 * X - q[0], l[i + 1], 2 * Z_ - q[1], 0); } else K.gulgap.ekle(q[0], l[i + 1], q[1], 0); if (d < 42) E.push(q[0], q[1], .42, l[i + 1]); }
   }
   /* ýol belgileri we görkeziji tagtalar */
-  let but = 26; YOL.yakin(x, z, 190, e => { if (e.rk < 1) return; if (e.lev === undefined) { if (but-- > 0) kenarBelgi(e); else hakyky = false; } if (e.lev) for (const q of e.lev) if (Math.hypot(q[0] - x, q[2] - z) < 170) levha(q[0], q[1], q[2], q[3], q[4], q[5]); });
+  const LY = [], LU = []; YOL.yakin(x, z, 440, e => { if (e.rk >= 4) LU.push(e); }); YOL.yakin(x, z, 190, e => { if (e.rk >= 1) LY.push(e); }); yield;
+  for (const e of LY) { if (e.lev === undefined) { kenarBelgi(e); yield; } if (e.lev) for (const q of e.lev) if (Math.hypot(q[0] - x, q[2] - z) < 170) levha(q[0], q[1], q[2], q[3], q[4], q[5]); }
   const pursCiz = q => { /* pürs, aýaklar */ const g = q.tur, d = Math.hypot(q.x - x, q.z - z), n = Math.ceil((q.ini + .9) / 2.4), s0 = (q.ini - n * 2.4) / 2 + 1.2, y = q.y + 6.02; for (const p of q.A) { const Y = OYUN.yerY(p[0], p[1]); K[(p[2] ? 'or' : 'ay') + g].ekle(p[0], Math.min(Y, q.y) - .02, p[1], q.h); if (Math.hypot(p[0] - x, p[1] - z) < 42) E.push(p[0], p[1], .55, Y); } for (let i = 0; i < n; i++) { const s = s0 + i * 2.4, X = q.P0[0] + q.ux * s, Z_ = q.P0[1] + q.uz * s; K[(d < 130 ? 'pu' : 'pz') + g].ekle(X, y, Z_, q.h); } return y + .56; };
-  YOL.yakin(x, z, 440, e => { if (e.rk < 4) return; if (e.tag === undefined) kenarTagta(e); if (e.led === undefined) kenarLed(e); if (e.tag === undefined || e.led === undefined) hakyky = false;
+  for (const e of LU) { if (e.tag === undefined) { kenarTagta(e); yield; } if (e.led === undefined) { kenarLed(e); yield; } if (e.tag === undefined || e.led === undefined) hakyky = false;
     for (const q of e.tag || []) { if (Math.hypot(q.x - x, q.z - z) > (q.pano ? 300 : 430)) continue; const a = Math.atan2(-q.dx, -q.dz), rx = -q.dz, rz = q.dx;
       const tagta = (X, Y, Z_, L, pl, en, by) => P2.ekle(X, Y, Z_, a, A2.al(pl + L.map(s => s.join('')).join('|'), tagtaCiz(L, pl, en * 116, by * 116)), en, by, .07, .05);
       if (q.pano) { const by = q.L.length * .60, Y = q.y + 4.42 - by / 2; K.pano.ekle(q.x, q.y - .03, q.z, a); tagta(q.x - q.dx * .10, Y, q.z - q.dz * .10, q.L, 1, 2.75, by); for (const s of [-.78, .78]) E.push(q.x + rx * s, q.z + rz * s, .2, q.y); continue; }
       const y = pursCiz(q); for (const [L, s, pl] of q.T) tagta(q.P1[0] + q.ux * (s - q.R) - q.dx * .56, y + .10, q.P1[1] + q.uz * (s - q.R) - q.dz * .56, L, pl, pl ? 3.4 : 3.4, pl ? L.length * .66 : L.length > 1 ? 2.7 : 2.1); }
-    for (const q of e.led || []) { if (Math.hypot(q.x - x, q.z - z) > 430) continue; const y = pursCiz(q), a = Math.atan2(-q.dx, -q.dz); for (const [s, yon, t, i] of q.B) { const A = yon > 0 ? a : a + PI, k = yon * .70, X = q.P1[0] + q.ux * (s - q.R) - q.dx * k, Z_ = q.P1[1] + q.uz * (s - q.R) - q.dz * k, n = [Math.sin(A) * .19, Math.cos(A) * .19]; (t === 'u' ? K.ledu : K.ledk).ekle(X, y, Z_, A); if (t === 'u') P5.ekle(X + n[0], y, Z_ + n[1], A, ledUz(i), 7.16, 1.52, 0, .6); else P5.ekle(X + n[0], y, Z_ + n[1], A, ledKv(i), 1.46, 1.46, 0, .5); } } });
+    for (const q of e.led || []) { if (Math.hypot(q.x - x, q.z - z) > 430) continue; const y = pursCiz(q), a = Math.atan2(-q.dx, -q.dz); for (const [s, yon, t, i] of q.B) { const A = yon > 0 ? a : a + PI, k = yon * .70, X = q.P1[0] + q.ux * (s - q.R) - q.dx * k, Z_ = q.P1[1] + q.uz * (s - q.R) - q.dz * k, n = [Math.sin(A) * .19, Math.cos(A) * .19]; (t === 'u' ? K.ledu : K.ledk).ekle(X, y, Z_, A); if (t === 'u') P5.ekle(X + n[0], y, Z_ + n[1], A, ledUz(i), 7.16, 1.52, 0, .6); else P5.ekle(X + n[0], y, Z_ + n[1], A, ledKv(i), 1.46, 1.46, 0, .5); } } }
   for (const k in K) K[k].bitir(); for (const k in hey) hey[k].bitir(); for (const p of [P1, P2, P3, P4, P5, SUS.mh]) p.bitir(); agacSil(); SUS.engel = E; if (C.engelLamba) { C.engelLamba.push(...E); } return hakyky;
 }
 SUS.adim = (dt, x, z) => {
-  if (!K || !(adlar = ARAY.adlar)) return; A1.isle(3); A2.isle(1); if (C.sek.size !== sekN) { sekN = C.sek.size; kirli = true; } if ((gezek += dt) < .12) return;
-  if (kirli || Math.hypot(x - son[0], z - son[1]) > 11) { gezek = 0; son = [x, z]; kirli = false; if (yerler.size > 9000) yerler.clear(); if (!goz(x, z)) kirli = true; }
+  if (!K || !(adlar = ARAY.adlar)) return; A1.isle(3); A2.isle(1); if (C.sek.size !== sekN) { sekN = C.sek.size; kirli = true; } if (dizim) { const t = performance.now(); let r; do r = dizim.next(); while (!r.done && performance.now() - t < 1); if (r.done) { dizim = null; if (!r.value) kirli = true; } return; }
+  if ((gezek += dt) < .12) return; if (kirli || Math.hypot(x - son[0], z - son[1]) > 11) { gezek = 0; son = [x, z]; kirli = false; if (yerler.size > 9000) yerler.clear(); dizim = goz(x, z); }
 };
 SUS.tagtalar = () => { if (!TAG) tagtaTap(); return TAG; }; SUS.portal = portal; SUS.ledler = () => { if (!LED) ledTap(); return LED; }; SUS.say = () => ({ dukan: P1.n, harp: P4.n, tagta: P2.n, led: P5.n, belgi: P3.n, mahabat: SUS.mh.n, ...Object.fromEntries(Object.entries(K).map(([k, v]) => [k, v.n])), hey: Object.values(hey).map(h => h.n).join('/') });
 })();

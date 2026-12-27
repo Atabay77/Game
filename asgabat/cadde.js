@@ -118,7 +118,7 @@ const TURLER = [
 ];
 C.direkModel = (tur, kol, kaba) => { const K = Kur(kaba); TURLER[tur](K, kol === 2 ? [1, -1] : [1]); return K.Y.son(); };
 /* kümeler ilk gerektiğinde kurulur: kod = 4 + tür*2 + (kol-1) */
-const H = new Map(); let mal = null;
-C.direkKume = (kod, kaba) => { const k = kod * 2 + (kaba ? 1 : 0); let q = H.get(k); if (!q) { mal = mal || C.pbr({ filo: true }); q = C.Kume(C.direkModel(kod - 4 >> 1, (kod & 1) + 1, kaba), kaba ? 420 : 64, { mal, golge: !kaba }); q.kod = kod; H.set(k, q); } return q; };
+const H = new Map();
+C.direkKume = (kod, kaba) => { const k = kod * 2 + (kaba ? 1 : 0); let q = H.get(k); if (!q) { q = C.Kume(C.direkModel(kod - 4 >> 1, (kod & 1) + 1, kaba), kaba ? 420 : 64, { mal: C.esyaMal(), golge: !kaba }); q.kod = kod; H.set(k, q); } return q; };
 C.direkler = H;
 })();
