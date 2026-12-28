@@ -55,7 +55,7 @@ kurulsun diye aynı anahtarla imzalanmalıdır (sertifika SHA-256: `0d5391e4…d
   Kaçan bir kareyi birkaç hamle açıklıyorsa dam renkleri tutan seçiliyor. Kırmızı ışık, ağacın deseni yanıltmasın diye aynı karenin köşeleriyle karşılaştırılıyor.
 - **Kombo:** bir hamlede alınan ikiden sonraki her taşa en çok 300 ek puan (100 = bir taş), ama yalnız sonunda öndeysem ve kazancın iki katından çok değil. 3'lü alma oyun başına
   zayıf rakibe karşı 0,14 → 0,21 ve 0,14 → 0,23; orta rakibe karşı 0,10 → 0,15 (alınan puan %88,4 → %88,7). Eski motora karşı güç aynı: +2 Elo (−6 … +9, 1300 oyun), Rus daması −2 (−11 … +8).
-  4'lü alma bu kuralda çok seyrek (oyun başına 0,00). Taş verip 3'lü aldıran 480 konumun 475'inde onu oynadı, 5'inde en az onun kadar iyi başka bir kazanç buldu (eski motor da 476'sını buluyordu).
+  4'lü alma bu kuralda çok seyrek (oyun başına 0,00). Taş verip 3'lü aldıran 480 konumun 475'inde onu oynadı, 5'inde başka bir kazanç seçti (eski motor da 476'sını buluyordu).
   Denenip bırakılanlar: rakibin hata yapmasını bekleyen tuzaklar (daha çok taş aldırmadı), değiş tokuştan kaçınma (−96 Elo), koşulsuz ek puan (−12 … −90 Elo).
 - **Deneme:** taklit oyun gerçek ekranlara göre düzeltildi (taçlı dam, perde, kırmızı / sarı ışık, noktalar, son hamlenin halkası). 1.0.0 bu oyunların 16'sından 13'ünde kullanıcının gördüğü
   hatalarla takıldı. 1.0.1: 250 oyunda, 4739 hamlede 6 hata; 5'i oyunun ortasında, yiyebilen tek taşım damken açılınca rengi ters sanması, 1'i yanlış kuralla başlayınca okun 5 sn geç düzelmesi.
