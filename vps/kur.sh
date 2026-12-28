@@ -83,7 +83,7 @@ After=network.target
 [Service]
 Environment=KAPI=$KAPI
 ExecStart=$(command -v python3) $YER/sunucu.py
-DynamicUser=yes
+User=nobody
 Restart=always
 RestartSec=3
 
