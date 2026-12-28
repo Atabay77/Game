@@ -147,7 +147,8 @@ public final class MainActivity extends Activity {
         how.addView(stepRow("1", "Başlat'a bas ve izin ver."));
         how.addView(stepRow("2", "Oyunu aç. Sıra sendeyken mavi ok, oynayacağın taşı ve gideceği yeri gösterir."));
         how.addView(stepRow("3", "Ok yanlış görünürse yuvarlak düğmeye dokun, baştan bakar."));
-        how.addView(stepRow("4", "Gizlemek için yuvarlak düğmeye basılı tut. Geri getirmek için aynı yere yine basılı tut ya da ekrana 3 kez hızlı dokun."));
+        how.addView(stepRow("4", "Gizlemek için boş bir yere basılı tut: tahtanın yukarısı" + (Build.VERSION.SDK_INT >= 33 ? ", aşağısı ya da taş konmayan açık kareler" : " ya da aşağısı") + ". Geri getirmek için yine basılı tut."));
+        how.addView(stepRow("5", "Kapatmak için yuvarlak düğmeye basılı tut, altta çıkan X'in içine sürükle."));
 
         LinearLayout rules = card("Kural");
         rules.addView(choice("Hepsi 1 kare gider", "Taş sadece öne alır, dam da 1 kare gider", !rus, false));

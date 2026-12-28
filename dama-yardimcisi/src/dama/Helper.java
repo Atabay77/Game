@@ -5,7 +5,7 @@ public class Helper {
     public static final int NO_BOARD = 0, WAIT = 1, MOVE = 2, OVER = 3;
 
     public interface Output {
-        /** Tahtanın yeri bulundu ya da düzeltildi. */
+        /** Tahtanın yeri bulundu ya da düzeltildi; null: tahta artık ekranda yok. */
         void board(Reader.Board b);
         /** Hamle oku; null: gizle. Koordinatlar verilen karelerin ölçeğindedir. */
         void arrow(Arrow a);
@@ -26,12 +26,15 @@ public class Helper {
     private boolean settled; // tahta yerine oturdu
     private boolean doubt; // renkler gözden geçirilecek
     private boolean sure; // hangi rengin benim olduğu kesin
+    private boolean certain; // renkler dolu tahtadan ya da taşların gidişinden belli oldu: baştan bakınca değişmez (az taş kalınca ışıklar yanıltabilir)
     private int votes; // üst üste kaç kare bu renklere (+) ya da tersine (-) işaret etti
     private boolean due; // bu konum için henüz ok / bekleme gösterilmedi
     /** Son okunan diliş (deneme için). */
     public byte[] read;
     /** Oyunun üstünde duran düğmemiz (varsa); altındaki kareler okunmaz. */
     public Reader.Mask cover;
+    /** Gizliyken: yalnız tahtanın ekranda olup olmadığına bakılır, taşlar okunmaz, hesap yapılmaz. */
+    public boolean idle;
     private Arrow arrow, old;
     private long changed, lost = -1, odd = -1, next = Long.MIN_VALUE, measure, retry;
     private int state = -1;
@@ -43,9 +46,10 @@ public class Helper {
     public Helper(Engine[] engines, Output out) {
         this.engines = engines;
         this.out = out;
-        for (Engine e : engines) { // beraberlik yerine oyunu sürdür
+        for (Engine e : engines) { // beraberlik yerine oyunu sürdür, taşları boşa verme
             e.contempt = 30;
             e.keep = 3;
+            e.thrift = 15;
         }
     }
 
@@ -70,9 +74,9 @@ public class Helper {
 
     /** Baştan bak: tahtayı ve oyunu yeniden tanı, renkleri gözden geçir (kural kalır). */
     public void again(long now) {
-        board = null;
+        out.board(board = null);
         doubt = true;
-        sure = false;
+        sure = certain;
         votes = 0;
         tracker.reset();
         show(null, now);
@@ -111,7 +115,7 @@ public class Helper {
         if (now - changed > 500) old = null;
         if (Reader.check(f, board) < 2) { // başka ekran ya da üstünde pencere var
             if (lost < 0) lost = now;
-            if (now - lost > 400) { board = null; show(null, now); set(NO_BOARD); }
+            if (now - lost > 400) { out.board(board = null); show(null, now); set(NO_BOARD); }
             return;
         }
         lost = -1;
@@ -120,15 +124,17 @@ public class Helper {
             measure = settled ? now : now + 150;
             if (!settled) out.board(board);
         }
-        if (!settled) return;
+        if (!settled || idle) return;
         if (look == null || doubt) {
             Reader.Look k = learn(f);
             if (k == null) return;
+            if (k != look) sure = certain = false;
             look = k;
             doubt = false;
         }
         byte[] occ = Reader.read(f, board, look, mask);
         int side = side(occ, 9);
+        if (side != 0) certain = true;
         boolean middle = side == 0 && !sure; // oyunun ortasında başladık
         if (middle) side = colors(f, occ);
         if (side != 0) sure = true;
@@ -144,6 +150,7 @@ public class Helper {
         boolean news = tracker.see(occ, Reader.glow(f, board, look, occ, mask), now, new Tracker.Kings() {
             @Override public boolean isKing(int s) { return Reader.crown(f, board, s, mask); }
         });
+        if (news && tracker.stepped()) certain = true;
         if (news || sane(occ) || tracker.holds(occ, now)) odd = -1;
         else if (odd < 0) odd = now;
         else if (now - odd > 1200 && now >= retry) { // renkler uymuyor: başka oyun olabilir, yeniden öğren
@@ -152,7 +159,10 @@ public class Helper {
             byte[] r = k == null ? null : Reader.read(f, board, k, mask);
             boolean lose = r != null && tracker.ready() && !Tracker.same(tracker.board(), r) && !Tracker.same(Rules.start(), r);
             if (lose && now - odd > 4000) tracker.reset(); // uzun süredir bildiğimiz oyun değil
-            if (r != null && !(lose && tracker.ready())) look = k;
+            if (r != null && !(lose && tracker.ready())) {
+                if (k != look) certain = false;
+                look = k;
+            }
         }
         if (news) due = true;
         if (!due || !news && !tracker.holds(occ, now)) return;

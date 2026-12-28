@@ -1,6 +1,6 @@
 # Dama Yardımcısı
 
-**İndir:** [DamaYardimcisi-1.0.4.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.0.4.apk) (3,2 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
+**İndir:** [DamaYardimcisi-1.0.5.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.0.5.apk) (3,2 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
 VPN'siz (Türkmenistan): [da.gd/tmdama2](https://da.gd/tmdama2) → GitLab'daki kopya. Yeni sürümden sonra `tools/gitlab_koy.py` çalıştırılınca güncellenir, link değişmez.
 
 Ekrandaki dama oyununa bakar, sıra sana gelince oynayacağın taşı ve gideceği yeri mavi okla gösterir.
@@ -13,8 +13,10 @@ Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz
    Android 15'te izin düğmesi kapalıysa: Ayarlar → Uygulamalar → Dama Yardımcısı → sağ üst ⋮ → «Kısıtlanmış ayarlara izin ver».
 3. Oyunu aç. Sıra sendeyken ok çıkar. Yuvarlak düğme: büyüteç = tahtayı arıyor, üç nokta = rakip oynuyor, ok = hamle ekranda.
    Ok yanlış görünürse yuvarlak düğmeye dokun, baştan bakar. Düğme sürüklenebilir; tahtanın üstüne bırakılırsa kenara kaçar.
-4. Gizlemek için düğmeye basılı tut: ok ve düğme kaybolur, hesap durur. Geri getirmek için aynı yere yine basılı tut.
+4. Gizlemek için boş bir yere basılı tut (tahtanın yukarısı, aşağısı; Android 13 ve üstünde tahtanın taş konmayan açık kareleri de):
+   ok ve düğme kaybolur, hesap durur. Geri getirmek için yine basılı tut. Taşların durduğu koyu karelerde ve oyunun kendi düğmelerinde olmaz, orada dokunuş oyunundur.
    Başka yollar: ekranın herhangi bir yerine 3 kez hızlı dokun (dokunuşlar oyuna da gider) ya da bildirimde «Göster».
+5. Kapatmak için yuvarlak düğmeye basılı tut, altta ortada çıkan X'in içine sürükleyip bırak.
 
 Kural: «Hepsi 1 kare gider» (taş sadece öne gider ve alır, dam da 1 kare gider; Amerikan / İngiliz daması) ya da «Rus daması».
 Oyunda öbür kurala uyan bir hamle görülürse program kendisi değiştirir.
@@ -30,7 +32,8 @@ Oyunda öbür kurala uyan bir hamle görülürse program kendisi değiştirir.
 | `src/dama/Eval.java` | Konum puanı; tabloları motor kendi kendine oynayarak öğrendi (`veri/*.eval`) |
 | `src/dama/Ends.java` | En çok 4 taşlı bütün oyun sonlarının kesin sonucu (`veri/*.ends`) |
 | `src/dama/Helper.java`, `Arrow.java` | Hepsini birleştirir, okun yerini hesaplar |
-| `android/` | Program: tek ekran, ekran yakalama servisi, ok ve yuvarlak düğme |
+| `src/dama/Free.java` | Tahtanın çevresinde oyunun düğmesi olmayan boş yerler (basılı tutma orada dinlenir) |
+| `android/` | Program: tek ekran, ekran yakalama servisi, ok, yuvarlak düğme, X |
 
 `src/dama` Android'e bağlı değildir; aynı kod bilgisayarda da çalışır ve orada denenir.
 
@@ -49,6 +52,29 @@ kurulsun diye aynı anahtarla imzalanmalıdır (sertifika SHA-256: `0d5391e4…d
 - `tools/gitlab_koy.py` son APK'yı VPN'siz indirme için GitLab'a koyar (botun sunucusunda çalışır; anahtar orada durur, depoda yoktur).
 
 ## Çalışma günlüğü
+
+**28.12.2026 — 1.0.5** (kullanıcı: «bazen boş yere taş veriyor, damayı da verdi, taş vermeden kazanmaya odaklansın», «ekranın herhangi bir yerine basılı tutunca gizlensin, geri gelsin, sadece düğmeye değil», «düğmeye basılı tutunca altta ortada X çıksın, içine sürükleyince kapansın»)
+- **Neden boşa taş veriyordu:** en çok 4 taşlı oyun sonlarının sonucu kesin biliniyor ve orada kazanç 299 taş gibi sayılıyordu. Zaten kazanılmış 5–8 taşlı oyunda motor o tabloya bir an önce ulaşmak için taş, bazen dam veriyordu.
+  Ayrıca çok öndeyken bir taş eksilince puan neredeyse hiç düşmüyordu, tablodaki beraberlikte de verilen taş hesaba girmiyordu.
+- **Çözüm (`Engine.thrift = 15`):** verilip geri alınmayan her taşın bedeli var; önde oldukça bedel büyüyor, taş vererek ulaşılan kesin kazanç en çok 2,5 taş sayılıyor. Taş verip daha fazlasını almak (kombo) serbest.
+  Oyun 12'şer hamle ilerlemezse (alma ya da düz taş hamlesi yoksa) bedel kalkar, kazanmak için taş da verilebilir.
+- **Ölçüm.** «Boşa verme» = taş vermeyen bir hamle varken verilen ve 6 hamle içinde geri alınmayan taş; 100 oyundaki sayısı (parantezde dam):
+
+  | taklit rakip | 1.0.4 | 1.0.5 |
+  |---|---|---|
+  | orta (5 derinlik, sık hata; hamle başına 100 bin konum) | 5,9 (1,6), 305 oyun | 0,7 (0), 274 oyun: 271 kazanç, 3 beraberlik |
+  | güçlü (8 derinlik, az hata; 30 bin konum, aynı açılışlar) | 7,7 (1,6), kazanma %57, 378 oyun | 4,6 (1,0), kazanma %61, 390 oyun |
+
+  Güçlü rakibe karşı kalanların çoğu zaten geride olunan, her hamlenin bir şey kaybettirdiği yerlerden; önde, eşit ve kazanılmış konumlarda 22 → 5, dam 5 → 0.
+  Bedeli: tam kendi gücündeki rakibe (1.0.4) karşı 1068 oyunda +277 =461 −330 (yaklaşık −17 Elo, ±16); Rus damasında 1236 oyunda fark yok (−5 Elo, ±12).
+  Denenip bırakılanlar: daha büyük bedel (40 ve 60: kendi gücündeki rakibe karşı −24 ve −15 Elo), puan birden düşünce bir kat uzun düşünmek (fark yok).
+- **Her yere basılı tutma:** Android başka programın üstünde parmağın basılı kaldığını bildirmez; dokunuşu alan bir pencere de onu oyuna geri veremez. Bu yüzden görünmez pencereler yalnız dokunmanın oyuna gerekmediği yerlerde durur
+  ve sadece ekranda tahta varken: tahtanın yukarısı (oyuncu kartları), aşağısında en büyük üç boş yer (görüntüden bulunur, `Free.java`; geri alma, ipucu, ifade ve gezinme düğmelerine değmez) ve Android 13'ten beri tahtanın taş konmayan kareleri
+  (`setTouchableRegion`; koyu kareler oyuna kalır, telefon bunu ayırmazsa bu pencere kendini kaldırır). 0,6 sn basılı tutmak gizler, yine basılı tutmak geri getirir. Çabuk dokunuş ya da kaydırmada pencereler 3 sn çekilir: altta bir şey varsa ikinci dokunuş ona gider.
+- **X ile kapatma:** `CloseView`. Düğme başka yere bırakılırsa orada kalır; X'te bırakılırsa program kapanır, düğmenin kayıtlı yeri değişmez.
+- **Renkler:** az taş kalmışken baştan bakınca (düğmeye dokununca, gizleyip geri getirince) son oynayan taşın ışığı yanlış yorumlanıp renkler ters dönebiliyordu (yaklaşık 90 taklit oyunda 1). Renkler dolu tahtadan ya da bir düz taşın yürümesinden belli olduysa artık yeniden tartışılmıyor.
+- **Deneme (APK'nın kendi koduyla):** bedel kapalıyken motor 1.0.4 ile aynı (80 konum); 28 taklit oyunda, 791 hamlede hata yok, rakip oynadıktan ortalama 0,9 sn sonra ok; dört gerçek ekranda ok doğru.
+  Servis denemesi: beş yerin her birinde gizleme ve geri getirme, oyunun düğmelerine ve taş karelerine değmeme, başka programa geçince pencerelerin kalkması, X'in içine ve dışına bırakma. Basılı tutma ve X telefonda henüz denenmedi.
 
 **28.12.2026 — 1.0.4** (kullanıcı: «basılı tutunca kayboldu ama tekrar ekrana basılı tutunca çıkmadı», «bunun daha akıllı olduğuna emin misiniz»)
 - **Basılı tutunca geri gelir:** gizliyken düğmenin yerinde görünmez bir pencere basılı tutmayı dinler. Gözle bulunamayacağı için düğmeden her yana biraz geniştir (50 → 80 dp), ama tahtanın üstüne taşmaz.

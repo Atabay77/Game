@@ -45,6 +45,12 @@ public final class Tracker {
     /** 1: sıra bende, -1: rakipte. */
     public int turn() { return line.get(line.size() - 1).turn; }
 
+    /** Az önce bir düz taş yürüdü mü? Yalnız ileri yürüyebildiği için renklerin doğru tanındığını gösterir. */
+    boolean stepped() {
+        long m = line.get(line.size() - 1).move;
+        return m != 0 && Gen.captured(m) == 0 && Gen.irreversible(m);
+    }
+
     public void reset() {
         line.clear();
         seen = null;

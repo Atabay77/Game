@@ -255,6 +255,7 @@ public class GameSim {
         r = new Random(seed);
         h = new Helper(es, new Helper.Output() {
             public void board(Reader.Board b) { // düğme tahtanın üstündeyse kaçar, ekranda biraz sonra görünür
+                if (b == null) return;
                 if (TRACE) System.out.printf("%d tahta x %.1f y %.1f kare %.2f (büyütme %.2f, kayma %.0f)%n", now, b.x, b.y, b.cell, v.zoom, v.dy);
                 if (v.bx < 0) return;
                 cx = 500; cy = 910;

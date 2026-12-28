@@ -82,5 +82,22 @@ public class EkranResmi {
             k.draw(c);
             save(s, "ok" + i);
         }
+        for (int i = 0; i < 2; i++) { // düğmeye basılı tutunca çıkan X: uzakta ve düğme içindeyken
+            Bitmap s = shot.copy(Bitmap.Config.ARGB_8888, true);
+            Canvas c = new Canvas(s);
+            float dp = 450 / 160f;
+            int size = Math.round(50 * dp), x = Math.round(96 * dp), left = (s.getWidth() - x) / 2, top = s.getHeight() - x - Math.round(56 * dp);
+            CloseView k = new CloseView(RuntimeEnvironment.getApplication());
+            k.layout(0, 0, x, x);
+            k.ready(i == 1);
+            c.translate(left, top);
+            k.draw(c);
+            ButtonView b2 = new ButtonView(RuntimeEnvironment.getApplication());
+            b2.layout(0, 0, size, size);
+            b2.state(Helper.MOVE);
+            c.translate(i == 1 ? (x - size) / 2 : 250, i == 1 ? (x - size) / 2 : -200);
+            b2.draw(c);
+            save(s, "x" + i);
+        }
     }
 }

@@ -19,6 +19,10 @@ public final class Engine {
     public int contempt = 0;
     /** Tahtada duran her taş için arayan tarafa ek puan: gereksiz değiş tokuşla oyun berabereliğe gitmesin. */
     public int keep = 0;
+    /** Verilip geri alınmayan taşın bedeli (birim başına; düz taş 2, dam 3 birim): taş vermeden kazanmaya çalışır. Eksi: arayan rakip, bedel yine bana. */
+    public int thrift = 0;
+    /** Taş vererek ulaşılan kesin kazanç en çok bu kadar eder: zaten öndeyken kısa yoldan bitirmek için taş verilmez. */
+    private static final int SOFT = 250;
 
     private final Engine main; // belleği paylaşılan asıl motor; kendisiyse null
     private final long[] tt;
@@ -30,6 +34,8 @@ public final class Engine {
     private final long[] killer = new long[2 * (MAXPLY + 8)];
     private final int[] ho = new int[GAME + MAXPLY + 8], hp = new int[GAME + MAXPLY + 8], hk = new int[GAME + MAXPLY + 8], rev = new int[GAME + MAXPLY + 8];
     private int base;
+    private int bill, me, ref; // bu aramada bedel (0: taş verilebilir), benim sıramın tekliği, başlarken taş farkım (birim)
+    private long salt; // bedel konuma değil başlangıca da bağlı: başka başlangıcın kayıtları bellekte karışmasın
     private long deadline, maxNodes;
     private final int quietLimit;
 
@@ -149,24 +155,46 @@ public final class Engine {
         tt[at] = c << 36 | (long) (age & 15) << 32 | (long) move << 25 | (long) type << 23 | (long) Math.max(depth, 0) << 16 | score & 0xFFFFL;
     }
 
-    private int drawScore(int ply) { return (ply & 1) == 0 ? -contempt : contempt; }
+    private int drawScore(int own, int opp, int kings, int ply) {
+        int c = (ply & 1) == 0 ? -contempt : contempt;
+        if (bill == 0) return c;
+        int f = fine(own, opp, kings, ply, 0); // beraberliğe de taş vererek gidilmez
+        return (ply & 1) == me ? c - f : c + f;
+    }
 
     private int value(int own, int opp, int kings, int ply) {
-        int k = keep * Integer.bitCount(own | opp);
-        return eval.eval(own, opp, kings) + ((ply & 1) == 0 ? k : -k);
+        int k = keep * Integer.bitCount(own | opp), e = eval.eval(own, opp, kings) + ((ply & 1) == 0 ? k : -k);
+        if (bill == 0) return e;
+        return (ply & 1) == me ? e - fine(own, opp, kings, ply, e) : e + fine(own, opp, kings, ply, -e);
+    }
+
+    /** Verip geri alamadığım taşın bedeli; e: benim puanım. Çok öndeyken bir taş eksilince puan pek düşmez, bedel bu yüzden orada büyür. */
+    private int fine(int own, int opp, int kings, int ply, int e) {
+        int l = lost(own, opp, kings, ply);
+        return l <= 0 ? 0 : Math.min(l, 5) * (bill + Math.max(0, e - 100) / 5);
+    }
+
+    /** Aramanın başından beri taş farkımdaki kayıp (birim; eksi: kazanç). */
+    private int lost(int own, int opp, int kings, int ply) {
+        int m = 2 * (Integer.bitCount(own) - Integer.bitCount(opp)) + Integer.bitCount(own & kings) - Integer.bitCount(opp & kings);
+        return ref - ((ply & 1) == me ? m : -m);
     }
 
     private int search(int alpha, int beta, int depth, int ply, boolean cut) {
         int i = base + ply, own = ho[i], opp = hp[i], kings = hk[i];
         if ((++nodes & 511) == 0 && (stop || nodes >= maxNodes || System.nanoTime() - deadline > 0)) throw STOP;
-        if (rev[i] >= 4 && (rev[i] >= quietLimit || repeated(i, 1))) return drawScore(ply);
+        if (rev[i] >= 4 && (rev[i] >= quietLimit || repeated(i, 1))) return drawScore(own, opp, kings, ply);
         boolean cap = gen.canCapture(own, opp, kings);
         int e = 0;
         if (!cap) {
             if (!Gen.canStep(own, opp, kings)) return ply - WIN; // taşı ya da hamlesi kalmayan kaybeder
             if (ends != null && Integer.bitCount(own | opp) <= Ends.MAX_PIECES) {
-                int v = ends.probe(own, opp, kings);
-                return v == 0 ? drawScore(ply) : (v & 1) == 0 ? WIN - ply - v + 1 : v - 1 + ply - WIN;
+                int v = ends.probe(own, opp, kings), l;
+                if (v != 0 && bill != 0 && ((v & 1) == 0) == ((ply & 1) == me) && (l = lost(own, opp, kings, ply)) > 1) { // kazanıyorum ama taş vererek
+                    int w = Math.max(1, SOFT - bill * l / 2 - Math.min(100, (ply + v) / 2));
+                    return (v & 1) == 0 ? w : -w;
+                }
+                return v == 0 ? drawScore(own, opp, kings, ply) : (v & 1) == 0 ? WIN - ply - v + 1 : v - 1 + ply - WIN;
             }
             if (ply >= MAXPLY) return value(own, opp, kings, ply);
             if (depth <= 0) {
@@ -179,7 +207,7 @@ public final class Engine {
         long h = 0;
         int ttMove = 127;
         if (depth > 0) {
-            h = hash(own, opp, kings);
+            h = hash(own, opp, kings) ^ salt;
             int s = probeSlot(h);
             if (s >= 0) {
                 long t = tt[s];
@@ -273,6 +301,15 @@ public final class Engine {
         score = n == 0 ? -WIN : 0;
         depth = 0;
         if (n <= 1) return best;
+        me = thrift < 0 ? 1 : 0;
+        bill = rev[base] < 24 ? Math.abs(thrift) : 0; // oyun ilerlemiyorsa kazanmak için taş da verilir
+        ref = 0;
+        if (bill != 0) {
+            int j = base;
+            while (j > 0 && gen.canCapture(ho[j], hp[j], hk[j])) j--; // karşılıklı almanın ortasındaysa başlamadan önceki durum
+            ref = -lost(ho[j], hp[j], hk[j], base - j);
+        }
+        salt = bill == 0 ? 0 : (ref + 64) * 0x9E3779B97F4A7C15L;
         int[] v = new int[n];
         try {
             for (int d = 1; d <= maxDepth; d++) {

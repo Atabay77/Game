@@ -44,6 +44,7 @@ public class Lab {
                 case "ends": if (v == 0) e.ends = null; break;
                 case "cont": e.contempt = v; break;
                 case "keep": e.keep = v; break;
+                case "tut": e.thrift = v; break;
                 case "n": LIMIT.put(e, (long) v); break; // bu motorun kendi düğüm sınırı
                 case "d": DEPTH.put(e, v); break;
                 case "rnd": RANDOM.put(e, v); break;
@@ -127,9 +128,11 @@ public class Lab {
             if (at && PONDER.containsKey(e)) { // rakip düşünürken arkada: onun gözünden aranır, bellek dolar
                 e.contempt = -e.contempt;
                 e.keep = -e.keep;
+                e.thrift = -e.thrift;
                 e.go(1 << 30, 99, PONDER.get(e));
                 e.contempt = -e.contempt;
                 e.keep = -e.keep;
+                e.thrift = -e.thrift;
             }
         }
         return 0;
