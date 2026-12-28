@@ -260,10 +260,10 @@ function kenarTagta(e) {
   }
 }
 /* ýagtylyk belgiler: suratlardaky ýerler [x, z, görnüş], soň uly şaýollaryň boýunda 1–2 km-den bir */
-const LED_YER = [[2764, 1029, 1], [857, -1630, 1], [1605, 2813, 1], [3069, 288, 0], [2866, 2262, 2], [2268, -5688, 0], [2974, -6152, 0]]; let LED = null;
+const LED_YER = [[2764, 1029, 1], [3437, 1059, 0], [3530, 1045, 1], [857, -1630, 1], [1605, 2813, 1], [3069, 288, 0], [2866, 2262, 2], [2268, -5688, 0], [2974, -6152, 0]]; let LED = null;
 function ledTap() {
   if (!TAG) tagtaTap(); LED = new Map(); const E = YOL.Y.E, o = [0, 0, 0, 0, 0, 0], D = [], TY = [], goy_ = (e, u, t) => { D.push([o[0], o[1], e.ad]); (LED.get(e.i) || LED.set(e.i, []).get(e.i)).push([u, t]); }; for (const [i, L] of TAG) for (const q of L) { YOL.yolda(E[i], q[0], q[1], 0, o); TY.push([o[0], o[1]]); }
-  for (const [x, z, t] of LED_YER) { let b = null; YOL.yakin(x, z, 90, e => { if (BAS[e.ad] === undefined || e.kot || e.gobek || e.bag || e.L < 36) return; for (let u = 14; u <= e.L - 14; u += 6) { YOL.yolda(e, 1, u, 0, o); const m = Math.hypot(o[0] - x, o[1] - z); if (!b || m < b[2]) b = [e, u, m]; } }); if (!b) continue; YOL.yolda(b[0], 1, b[1], 0, o); goy_(b[0], b[1], t); }
+  for (const [x, z, t] of LED_YER) { let b = null; YOL.yakin(x, z, 90, e => { if (BAS[e.ad] === undefined || e.rk < 4 || e.gobek || e.bag || e.L < 36) return; for (let u = 14; u <= e.L - 14; u += 6) { YOL.yolda(e, 1, u, 0, o); if (Math.abs(o[4]) > .2) continue; const m = Math.hypot(o[0] - x, o[1] - z); if (!b || m < b[2]) b = [e, u, m]; } }); if (!b) continue; YOL.yolda(b[0], 1, b[1], 0, o); goy_(b[0], b[1], t); }
   let n = 0; for (const e of E) if (BAS[e.ad] !== undefined && e.tek && e.rk >= 4 && !e.kot && !e.gobek && !e.bag && e.L > 90) for (let u = 45; u < e.L - 40; u += 60) { YOL.yolda(e, 1, u, 0, o); const x = o[0], z = o[1]; if (D.some(q => { const m = Math.hypot(q[0] - x, q[1] - z); return m < 240 || q[2] === e.ad && m < 1050; }) || TY.some(q => Math.hypot(q[0] - x, q[1] - z) < 95)) continue; goy_(e, u, [0, 1, 2, 0, 3][n++ % 5]); }
 }
 function kenarLed(e) {

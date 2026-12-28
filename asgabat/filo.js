@@ -4,14 +4,14 @@
 const T = THREE, C = CIZIM, M = C.M, S = SEHIR, F = window.FILO = {};
 /* ad, görünýän ady, bahasy (manat), 0–100 (s), iň ýokary tizlik (km/sag), trafikde ýygylyk */
 const L = [
-  ['vaz2107', 'Lada VAZ-2107', 0, 17, 150, 4], ['vaz2106', 'Lada VAZ-2106', 150, 17.5, 145, 2], ['niva', 'Lada Niva', 260, 18, 137, 2], ['corolla', 'Toyota Corolla', 380, 11.5, 175, 9],
-  ['lancer', 'Mitsubishi Lancer', 520, 10.4, 190, 3], ['cruze', 'Chevrolet Cruze', 600, 10.8, 190, 3], ['chr', 'Toyota C-HR', 820, 10, 185, 2], ['optima', 'Kia Optima', 850, 8.9, 210, 5],
-  ['altima', 'Nissan Altima', 880, 8, 210, 4], ['sportage', 'Kia Sportage', 950, 9.6, 188, 3], ['malibu', 'Chevrolet Malibu', 980, 8.2, 220, 3], ['tucson', 'Hyundai Tucson', 1050, 9.4, 192, 4],
-  ['accord', 'Honda Accord', 1100, 7.4, 215, 2], ['rav4', 'Toyota RAV4', 1200, 8.6, 190, 5], ['camry', 'Toyota Camry', 1500, 7.2, 218, 20], ['4runner', 'Toyota 4Runner', 1600, 8.4, 180, 3],
-  ['es', 'Lexus ES', 1900, 7.1, 220, 5], ['rx', 'Lexus RX', 2100, 7.7, 205, 4], ['bmw3', 'BMW 3 Series', 2200, 5.9, 245, 2], ['eclass', 'Mercedes-Benz E-Class', 2400, 6.2, 245, 4],
-  ['tahoe', 'Chevrolet Tahoe', 2500, 7.3, 190, 1], ['patrol', 'Nissan Patrol', 2700, 6.8, 210, 2], ['q7', 'Audi Q7', 2800, 6.3, 240, 1], ['lc200', 'Toyota Land Cruiser', 3000, 7.2, 210, 6],
-  ['x5', 'BMW X5', 3100, 5.6, 243, 3], ['bmw7', 'BMW 7 Series', 3400, 5, 250, 1], ['a8', 'Audi A8', 3600, 5.6, 250, 1], ['gls', 'Mercedes-Benz GLS', 3900, 6.1, 240, 1],
-  ['sclass', 'Mercedes-Benz S-Class', 4300, 4.8, 250, 1], ['gklas', 'Mercedes-Benz G-Class', 5000, 5.4, 220, 1],
+  ['vaz2107', 'Lada VAZ-2107', 0, 17, 150, 4], ['vaz2106', 'Lada VAZ-2106', 800, 17.5, 145, 2], ['niva', 'Lada Niva', 1500, 18, 137, 2], ['corolla', 'Toyota Corolla', 2500, 11.5, 175, 9],
+  ['cclass', 'Mercedes-Benz C-Class', 3000, 11, 203, 2], ['lancer', 'Mitsubishi Lancer', 3500, 10.4, 190, 3], ['cruze', 'Chevrolet Cruze', 4200, 10.8, 190, 3], ['chr', 'Toyota C-HR', 6000, 10, 185, 2], ['optima', 'Kia Optima', 6500, 8.9, 210, 5],
+  ['altima', 'Nissan Altima', 7000, 8, 210, 4], ['sportage', 'Kia Sportage', 7500, 9.6, 188, 3], ['civic', 'Honda Civic', 7800, 8.2, 200, 3], ['malibu', 'Chevrolet Malibu', 8000, 8.2, 220, 3], ['tucson', 'Hyundai Tucson', 8500, 9.4, 192, 4],
+  ['accord', 'Honda Accord', 9000, 7.4, 215, 2], ['rav4', 'Toyota RAV4', 10000, 8.6, 190, 5], ['k5', 'Kia K5', 11500, 7.9, 215, 4], ['camry', 'Toyota Camry', 13000, 7.2, 218, 20], ['4runner', 'Toyota 4Runner', 14000, 8.4, 180, 3], ['tacoma', 'Toyota Tacoma', 15500, 8.1, 180, 2],
+  ['es', 'Lexus ES', 17000, 7.1, 220, 5], ['rx', 'Lexus RX', 19000, 7.7, 205, 4], ['bmw3', 'BMW 3 Series', 20000, 5.9, 245, 2], ['bmw5', 'BMW 5 Series', 22000, 5.8, 250, 3], ['eclass', 'Mercedes-Benz E-Class', 23000, 6.2, 245, 4],
+  ['tahoe', 'Chevrolet Tahoe', 24000, 7.3, 190, 1], ['tundra', 'Toyota Tundra', 25000, 6.9, 180, 1], ['patrol', 'Nissan Patrol', 26000, 6.8, 210, 2], ['q7', 'Audi Q7', 28000, 6.3, 240, 1], ['lc200', 'Toyota Land Cruiser', 32000, 7.2, 210, 6],
+  ['x5', 'BMW X5', 34000, 5.6, 243, 3], ['bmw7', 'BMW 7 Series', 38000, 5, 250, 1], ['a8', 'Audi A8', 42000, 5.6, 250, 1], ['gls', 'Mercedes-Benz GLS', 46000, 6.1, 240, 1], ['a6', 'Audi A6 (RS6)', 48000, 4.2, 250, 1],
+  ['sclass', 'Mercedes-Benz S-Class', 52000, 4.8, 250, 1], ['gklas', 'Mercedes-Benz G-Class', 65000, 5.4, 220, 1],
   ['taksi', 'Taksi', -1, 11.5, 175, 7], ['otobus', 'Awtobus', -1, 26, 85, 0], ['polis', 'Polisiýa', -1, 7.2, 218, 0]
 ];
 F.L = L.map(([ad, isim, fiyat, t100, azami, sik], i) => ({ i, ad, isim, fiyat, t100, azami, sik, d: null })); F.bul = ad => F.L.find(t => t.ad === ad);

@@ -40,6 +40,7 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 #sol{position:absolute;left:calc(.8em + var(--sl));top:calc(.7em + var(--st));width:7.8em}
 #map{display:block;width:100%;aspect-ratio:7/5;border-radius:.6em;cursor:pointer}
 #street{margin-top:.25em;font:700 .95em/1.15 var(--dar);white-space:nowrap}
+#rayon{font:600 .85em/1.2 var(--dar);white-space:nowrap}
 /* Ýokarda orta: ugur, wagt, habar — kiçi we dury, biri-biriniň aşagynda */
 #orta{position:absolute;left:50%;top:calc(.5em + var(--st));transform:translateX(-50%);max-width:60%;display:flex;flex-direction:column;align-items:center;gap:.25em;pointer-events:none}
 #target{max-width:100%;background:#14181b4d;border-radius:1em;padding:.12em .8em .16em .4em;display:flex;align-items:center;gap:.35em;white-space:nowrap}
@@ -50,7 +51,7 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 #wagt{font-size:1.25em}
 #pul{position:absolute;right:calc(3.1em + var(--sr));top:calc(.95em + var(--st));font:800 1.2em/1 var(--dar)}
 #pul.karz,#mpul.karz,#spul.karz{color:#ff9a8f}
-#toast{max-width:26em;background:#14181b4d;border-radius:.9em;padding:.14em .9em .2em;text-align:center;font-size:.86em;line-height:1.25}
+#toast{max-width:22em;background:#14181b4d;border-radius:.9em;padding:.14em .9em .2em;text-align:center;font-size:.86em;line-height:1.25}
 #toast b{font-size:1.04em}#toast span:not(:empty)::before{content:' · '}
 #toast.duyd{background:#d3222c8c}
 .teg{position:absolute;width:2.8em;height:2.8em;border-radius:50%;background:#14181b4d;color:#fff;display:grid;place-items:center;padding:0}
@@ -91,12 +92,12 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 .gat{position:absolute;inset:0;z-index:6;background:#0d1114a8;color:#fff;padding:calc(1em + var(--st)) calc(1.4em + var(--sr)) calc(1em + var(--sb)) calc(1.4em + var(--sl));display:flex;flex-direction:column;gap:.8em}
 .gat .ust{display:flex;align-items:center;justify-content:space-between;gap:1em}
 .gat h2{font-size:1.9em}
-#tab{display:flex;gap:.45em}#menu .ust .btn{white-space:nowrap;padding:0 1em}#menu .ust{gap:.6em}#mpul{font-size:1.5em;white-space:nowrap}
+#tab{display:flex;gap:.45em}#menu .ust .btn{white-space:nowrap;padding:0 1em}#menu .ust{gap:.6em}#mpul{font-size:1.5em;white-space:nowrap}#menu{container-type:inline-size}@container (max-width:54em){#menu .ust .btn{padding:0 .6em;font-size:.88em;min-height:3.3em}#mpul{font-size:1.15em}#tab{gap:.3em}#menu .ust{gap:.35em}}
 #ic{flex:1;overflow-y:auto;touch-action:none;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(17.5em,1fr));gap:.6em;align-content:start}
 .is{background:#ffffff14;border-radius:.55em;padding:.7em .9em;display:flex;flex-direction:column;gap:.3em;align-items:flex-start}
 .is b{font-size:1.05em}.is p{margin:0;font-size:.92em;line-height:1.35;flex:1}.is .btn{min-height:2.4em;margin-top:.25em}
 .is i{font-style:normal;font-weight:700;color:var(--sary)}
-.is.bol{opacity:.75}
+.is.bol{opacity:.75}.olc{width:100%;height:.35em;border-radius:.2em;background:#ffffff26;overflow:hidden}.olc i{display:block;height:100%;background:var(--sary)}
 .surgi{width:100%;display:grid;grid-template-columns:1fr auto;font-size:.95em;cursor:pointer;border-radius:.3em}
 .surgi:focus-visible{outline:.18em solid var(--sary);outline-offset:.1em}
 .surgi em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
@@ -114,6 +115,12 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 #snk{left:calc(.8em + var(--sl))}#ssg{right:calc(.8em + var(--sr))}
 #uly{padding:0;background:#dfe3da}#uly canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #uly .ust{position:absolute;right:calc(.8em + var(--sr));top:calc(.7em + var(--st));z-index:1}
+#uly .ust{gap:.5em}
+#sanaw{position:absolute;left:0;top:0;bottom:0;width:min(23em,56%);background:#14181be6;padding:calc(.7em + var(--st)) .7em calc(.5em + var(--sb)) calc(.8em + var(--sl));display:flex;flex-direction:column;gap:.5em}
+#sbas{display:flex;flex-wrap:wrap;gap:.35em}#sbas .btn{min-height:2.3em;padding:0 .75em;font-size:.88em}#sbas .ak{background:#fff}
+#sic{flex:1;overflow-y:auto;touch-action:none;overscroll-behavior:contain}
+#sic button{display:flex;justify-content:space-between;align-items:center;gap:.8em;width:100%;min-height:2.7em;padding:.3em .4em;background:none;color:#fff;text-align:left;border-bottom:1px solid #ffffff24}
+#sic i{font-style:normal;opacity:.75;white-space:nowrap;font-size:.88em}
 #uly #git{position:absolute;left:50%;bottom:calc(1em + var(--sb));transform:translateX(-50%);box-shadow:0 .2em .8em #0005;background:var(--sary);color:var(--gara)}
 #gara{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:4}
 #yalp{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
@@ -137,7 +144,7 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 </section>
 
 <div id="hud" hidden>
-  <div id="sol"><canvas id="map" width="336" height="240" aria-label="Karta"></canvas><div id="street" class="yazgy" hidden></div></div>
+  <div id="sol"><canvas id="map" width="336" height="240" aria-label="Karta"></canvas><div id="street" class="yazgy" hidden></div><div id="rayon" class="yazgy" hidden></div></div>
   <div id="orta">
     <div id="target" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path id="arrow" d="" fill="#fff"/></svg><div><b id="tname"></b><span id="tdist"></span></div></div>
     <div id="wagt" class="san" hidden></div>
@@ -172,7 +179,7 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
   <div class="alt"><div><h2 id="sad"></h2><p id="smag"></p><p id="syt"></p></div><button class="btn bas" id="sal"></button></div>
 </section>
 
-<section class="gat" id="uly" hidden><canvas id="ukarta" aria-label="Aşgabadyň kartasy"></canvas><div class="ust"><button class="btn gara" id="uyap">Ýap</button></div><button class="btn" id="git" hidden></button></section>
+<section class="gat" id="uly" hidden><canvas id="ukarta" aria-label="Aşgabadyň kartasy"></canvas><div class="ust"><button class="btn gara" id="usan">Sanaw</button><button class="btn gara" id="uyap">Ýap</button></div><div id="sanaw" hidden><div id="sbas"></div><div id="sic"></div></div><button class="btn" id="git" hidden></button></section>
 </div>
 
 <script>

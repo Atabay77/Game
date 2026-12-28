@@ -21,12 +21,15 @@ function tonKur() {
   const e = Array.from({ length: n }, (_, i) => 2 ** (-8 + 12.3 * i / (n - 1)) * 1.02); let q = 0;
   for (let b = 0; b < n; b++) for (let g = 0; g < n; g++) for (let r = 0; r < n; r++) {
     c[0] = e[r]; c[1] = e[g]; c[2] = e[b]; let v = m(I, m(R2, c)).map(x => { x = Math.min(1, Math.max(0, (Math.log2(Math.max(x, 1e-10)) + 12.47393) / 16.499999)); const x2 = x * x, x4 = x2 * x2; return Math.max(0, 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + .4298 * x2 + .1191 * x - .00232) ** 1.16; });
-    const l = .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; v = m(R1, m(O, v.map(x => Math.max(0, l + (x - l) * 1.16))).map(x => Math.max(0, x) ** 2.2)); for (let k = 0; k < 3; k++) { const x = Math.min(1, Math.max(0, v[k])); d[q++] = 255 * (x <= .0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - .055) + .5; } d[q++] = 255;
+    const l = .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; v = m(R1, m(O, v.map(x => Math.max(0, l + (x - l) * 1.16))).map(x => Math.max(0, x) ** 2.2)); const g_ = v.map(x => { x = Math.min(1, Math.max(0, x)); return x <= .0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - .055; }), t_ = Math.min(1, Math.max(0, (.299 * g_[0] + .587 * g_[1] + .114 * g_[2] - .3) / .45)), kz = 1.02 + .13 * t_ * t_ * (3 - 2 * t_); // açık tonlar fotoğraflardaki dağılıma göre yükseltilir
+    for (const x of g_) d[q++] = Math.min(255, 255 * x * kz + .5); d[q++] = 255;
   }
   const t = G.gTon.value = new T.Data3DTexture(d, n, n, n); t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
 }
+/* Aşgabat göğü tozlu ve açık renklidir (400 fotoğrafın ortası: göğün mavi/kırmızı oranı 1,56): temiz gök görüntüsüne ak pus eklenir */
+const TOZ = 'vec3 toz(vec3 c, float y) { return c * 1.05 + vec3(.34, .38, .42) * (.55 + .45 * exp(-3. * max(y, 0.))); }\n';
 /* gökyüzü + yer bilgisinden gelen dağınık ışık (÷π), güneşe göre ayarlı ikinci derece yaklaşım */
-const ORTAM = `mediump vec3 ortam(mediump vec3 n) { mediump float y = n.y, s = dot(n.xz, gYat); return vec3(.5139, .5265, .5685) + y * (vec3(-.1458, -.0951, -.0179) - y * vec3(.0579, .0662, .0754)) + s * (vec3(.122, .1264, .1322) + s * vec3(.0827, .0875, .0934) + y * vec3(.0751, .0802, .0876)); }\n`;
+const ORTAM = `mediump vec3 ortam(mediump vec3 n) { mediump float y = n.y, s = dot(n.xz, gYat); return vec3(.584, .591, .614) + y * (vec3(-.069, -.041, .001) - y * vec3(.0618, .0663, .0714)) + s * (vec3(.1242, .1266, .1298) + s * vec3(.0850, .0877, .0909) + y * vec3(.0778, .0806, .0846)); }\n`;
 const TEPE = `varying highp vec3 vDunya; varying highp vec3 vGA; varying mediump vec4 vPus; varying mediump vec3 vOrt; varying mediump vec3 vN;
 uniform mat4 gYM; uniform vec3 gGunes; uniform vec2 gYat; uniform float gPus; uniform float gZaman; uniform sampler2D gUfuk;
 ${ORTAM}vec4 pusV(vec3 w) { vec3 d = w - cameraPosition; float L = length(d), t = 1. - exp(-max(0., L - 60.) * gPus * exp(-max(0., w.y - 60.) / 1500.)); return t < .002 ? vec4(0.) : vec4(textureLod(gUfuk, vec2(atan(d.z, d.x) * .15915494 + .5, .5), 0.).rgb * t, t); }
@@ -81,7 +84,7 @@ C.kur = (tuval, gok) => {
   C.sahne.matrixAutoUpdate = C.golge.matrixAutoUpdate = C.golgeU.matrixAutoUpdate = false;
   C.kam = new T.PerspectiveCamera(58, 1, .35, 60000);
   const L = G.gGunes.value.fromArray(gok.gunes).normalize(); G.gYat.value.set(L.x, L.z).normalize(); G.gEp.value.fromArray(gok.E).multiplyScalar(1 / Math.PI); G.gGokMx.value = gok.mx; G.gYer.value.fromArray(gok.zemin); tonKur();
-  const uh = new Uint16Array(64 * 4); gok.ufuk.forEach((c, i) => { uh[4 * i] = hf(c[0]); uh[4 * i + 1] = hf(c[1]); uh[4 * i + 2] = hf(c[2]); uh[4 * i + 3] = hf(1); });
+  const uh = new Uint16Array(64 * 4); gok.ufuk.forEach((c, i) => { uh[4 * i] = hf(c[0] * 1.05 + .34); uh[4 * i + 1] = hf(c[1] * 1.05 + .38); uh[4 * i + 2] = hf(c[2] * 1.05 + .42); uh[4 * i + 3] = hf(1); });
   const ut = G.gUfuk.value = new T.DataTexture(uh, 64, 1, T.RGBAFormat, T.HalfFloatType); ut.wrapS = T.RepeatWrapping; ut.magFilter = ut.minFilter = T.LinearFilter; ut.needsUpdate = true;
   // gürültü dokusu (döşenebilir) ve 64² ak gürültü (dört ayrı sayı)
   const n = 256, a = new Uint8Array(n * n * 4), o = [8, 16, 32, 64];
@@ -137,7 +140,7 @@ const dizi = (d, n, L, srgb) => { const t = new T.DataArrayTexture(d, n, n, L); 
 C.diziDoku = (img, n, L) => dizi(new Uint8Array(pikseller(img, n, n * L).buffer), n, L, true); // dikey dizilmiş kare katmanlar
 /* cephe karoları: 6 sütunlu iki resim -> renk + duvar çarpanı, cam + perde kıvrımı + girinti */
 C.karoDoku = (ri, mi) => {
-  const n = 256, K = 6, W = n * K, P = pikseller(ri, W, W), Q = pikseller(mi, W, W), L = K * K, a = new Uint8Array(n * n * 4 * L), b = new Uint8Array(n * n * 4 * L);
+  const n = 256, K = 6, W = n * K, V = n * 7, P = pikseller(ri, W, V), Q = pikseller(mi, W, V), L = K * 7, a = new Uint8Array(n * n * 4 * L), b = new Uint8Array(n * n * 4 * L);
   for (let l = 0, q = 0; l < L; l++) for (let y = 0; y < n; y++) { let k = 4 * (((l / K | 0) * n + y) * W + l % K * n); for (let x = 0; x < n; x++, k += 4, q += 4) { a[q] = P[k]; a[q + 1] = P[k + 1]; a[q + 2] = P[k + 2]; a[q + 3] = Q[k]; b[q] = Q[k + 1]; b[q + 1] = Q[k + 2]; b[q + 2] = Q[k] > 250 ? 0 : 255; b[q + 3] = 255; } }
   return [dizi(a, n, L, true), b, n, L];
 };
@@ -145,26 +148,27 @@ C.duzDoku = (img, srgb, sar) => { const t = new T.Texture(img); t.colorSpace = s
 
 /* ---- zemin malzemesi (kabartma ışığı dokuya pişmiş: güneş sabit, doku dünyaya oturuyor) ---- */
 const M = C.M = {};
-C.zeminMalzeme = renk => {
+C.zeminMalzeme = (renk, seh) => {      // seh: şäher reňki kartasy (16 m): R asfaltyň açyklygy, G çimiň ýaşyllygy — suratlardan ölçelen
   // sınıf: asfalt, kaldırım, çim, kuru toprak, toprak, beton, su, saha, bordür, çiçek, beton yol, gölgelik altı   (katman, 1/ölçek, parlaklık)
   const SN = [[0, 1 / 3.1, .5], [1, 1 / 2.6, .22], [2, 1 / 2.7, 0], [3, 1 / 3.6, 0], [3, 1 / 4.2, 0], [4, 1 / 3, .15], [5, .2, 0], [5, 1 / 2.2, .1], [5, 1 / 1.3, .2], [2, 1 / 1.9, 0], [4, 1 / 3, .15], [4, 1 / 3, .1]].map(a => new T.Vector3(...a));
-  const TN = [[1.20, 1.20, 1.10], [1.04, 1.02, 1], [.70, .74, .98], [.80, .77, .70], [1, 1, 1], [1.05, 1.04, 1.02], [.2, .9, 1], [.34, .60, .95], [2.05, 2.0, 1.9], [.55, .72, .5], [1.05, 1.04, 1.0], [.30, .72, .50]].map(a => new T.Vector3(...a));
+  const TN = [[.48, .485, .465], [1.04, 1.02, 1], [.70, .74, .98], [.80, .77, .70], [1, 1, 1], [1.05, 1.04, 1.02], [.2, .9, 1], [.34, .60, .95], [2.05, 2.0, 1.9], [.55, .72, .5], [1.05, 1.04, 1.0], [.30, .72, .50]].map(a => new T.Vector3(...a));
   return M.zemin = yama({}, {
-    ad: 'zemin', u: { tR: { value: renk }, SN: { value: SN }, TN: { value: TN } },
+    ad: 'zemin', u: { tR: { value: renk }, tS: { value: seh }, SN: { value: SN }, TN: { value: TN } },
     vPar: 'attribute vec4 a; uniform vec3 SN[12]; uniform vec3 TN[12]; flat varying highp int vS; flat varying mediump vec3 vTo; flat varying highp vec2 vOl; varying mediump vec3 vUf;',
     vNor: 'vec3 objectNormal = a.xyz; vS = int(a.w*127.+.5); vTo = TN[vS]; vOl = SN[vS].yx;',
     vSon: '{ vec3 d = w_.xyz - cameraPosition; vUf = SN[vS].z > 0. ? textureLod(gUfuk, vec2(atan(d.z, d.x) * .15915494 + .5, .5), 0.).rgb * SN[vS].z * .32 : vec3(0.); }',
-    fPar: 'uniform mediump sampler2DArray tR; flat varying highp int vS; flat varying mediump vec3 vTo; flat varying highp vec2 vOl; varying mediump vec3 vUf;',
+    fPar: 'uniform mediump sampler2DArray tR; uniform mediump sampler2D tS; flat varying highp int vS; flat varying mediump vec3 vTo; flat varying highp vec2 vOl; varying mediump vec3 vUf;',
     fRenk: `
       vec2 q = vec2(vDunya.x, -vDunya.z); bool yk = vS == 8 && abs(vN.y) < .5; if (yk) q = vec2(vN.x * vDunya.z - vN.z * vDunya.x, vDunya.y);
       mediump vec3 r = vec3(.02, .16, .19);
       if (vS != 6) {
         mediump vec4 g1 = texture2D(gGur, q / 173.), g2 = texture2D(gGur, q / 29.); vec2 p = q * vOl.x;
         r = mix(texture(tR, vec3(p, vOl.y)).rgb, texture(tR, vec3(p.x * .296 - p.y * .222, p.x * .222 + p.y * .296, vOl.y)).rgb, .38) * vTo; mediump float mk = (g1.r - .5) * .55 + (g2.g - .5) * .45;
-        if (vS == 0) r *= 1. + mk * .22 - .05 * smoothstep(.60, .72, g2.r);
-        else if (vS == 2) r *= mix(vec3(1.), vec3(1.9, 1.35, 1.2), smoothstep(.50, .74, g1.g * .6 + g2.r * .4)) * (1. + mk * .5);
-        else if (vS == 9) { vec2 c = vDunya.xz / .17, ic = floor(c); mediump vec2 fc = fract(c) - .5; mediump vec4 h = texelFetch(gRas, ivec2(ic) & 63, 0); mediump float t = texture2D(gGur, vDunya.xz / 47.).r + .05 * (g2.r - .5) + .03 * (h.y - .5); mediump vec3 fl = t < .40 ? vec3(.60, .03, .03) : t < .47 ? vec3(.74, .70, .62) : t < .535 ? vec3(.62, .05, .05) : t < .60 ? vec3(.78, .47, .04) : t < .67 ? vec3(.70, .20, .32) : vec3(.36, .16, .46);
-          vec2 fw = fwidth(vDunya.xz); mediump float m = length(fc - (h.yx - .5) * .5), f = (1. - smoothstep(.20, .36, m)) * step(.34, h.x), uz2 = smoothstep(.05, .16, fw.x + fw.y); r = mix(r * .62 * (1.15 - .5 * smoothstep(.2, .6, m)), fl * (.6 + .6 * h.y), mix(f, .30 + .16 * g1.g, uz2)); }
+        mediump vec2 sh = vS == 0 || vS == 2 ? textureLod(tS, vec2((vDunya.x + 4608.) / 11264., 1. - (vDunya.z + 10496.) / 13824.), 0.).rg : vec2(.6, 0.);
+        if (vS == 0) r *= sh.r * 1.6 * (1. + mk * .22 - .05 * smoothstep(.60, .72, g2.r));
+        else if (vS == 2) { mediump float ny = clamp((g1.g * .45 + g2.r * .55 - .3) * 2.5, 0., 1.), ys = smoothstep(ny - .22, ny + .22, sh.g * 1.24 - .12); r = mix(vec3(.30, .245, .175) * (.55 + min(1.1, dot(r, vec3(2., 3.6, .7)))) * (1. + mk * .5), r * (1. + mk * .5), ys); }
+        else if (vS == 9) { vec2 c = vDunya.xz / .17, ic = floor(c); mediump vec2 fc = fract(c) - .5; mediump vec4 h = texelFetch(gRas, ivec2(ic) & 63, 0); mediump float t = texture2D(gGur, vDunya.xz / 47.).r + .05 * (g2.r - .5) + .03 * (h.y - .5); mediump vec3 fl = t < .56 ? vec3(.44, .012, .045) : t < .63 ? vec3(.60, .09, .19) : t < .67 ? vec3(.66, .60, .54) : vec3(.40, .010, .030);
+          vec2 fw = fwidth(vDunya.xz); mediump float m = length(fc - (h.yx - .5) * .5), f = (1. - smoothstep(.20, .36, m)) * step(.34, h.x), uz2 = smoothstep(.05, .16, fw.x + fw.y); r = mix(vec3(.040, .066, .026) * (1.15 - .5 * smoothstep(.2, .6, m)), fl * (.6 + .6 * h.y), mix(f, .24 + .14 * g1.g, uz2)); }
         else { r *= 1. + mk * .6; if (vS == 5) r = mix(r, vec3(.40, .37, .335), .6); else if (vS > 9) { mediump vec3 bt = mix(vec3(.40, .385, .335), r, .16) * (.90 + .20 * g2.r); vec2 c = abs(fract(q / vec2(5.2, 4.1)) - .5) * vec2(5.2, 4.1), fw = max(fwidth(q), vec2(.002)); vec2 e = clamp((vec2(.014) - (vec2(2.6, 2.05) - c)) / fw + .5, 0., 1.) * min(vec2(1.), .028 / fw); bt *= 1. - .34 * max(e.x, e.y); bt *= 1. - .16 * smoothstep(.55, .75, g2.b); r = vS == 11 ? bt * vec3(.50, .98, .72) : bt; } if (yk) { float fx = max(fwidth(q.x), .002); r *= .86 - .45 * clamp((.007 - abs(fract(q.x) - .5)) / fx + .5, 0., 1.) * min(1., .014 / fx); } } // bordür taşlarının derzi
       }
       diffuseColor.rgb = r;`,
@@ -196,7 +200,7 @@ C.cizgiMalzeme = () => {
       else if (vT == 3) { float m = abs(mod(vC.y, 7.5) - 1.5); al *= mix(clamp((1.5 - m) / py + .5, 0., 1.), .4, smoothstep(2., 5., py)); }
       else if (vT == 4) { float m = abs(mod(vC.y + .25, 1.) - .5); al *= mix(clamp((m - .25) / py + .5, 0., 1.), .5, smoothstep(.4, 1., py)); }
       mediump float as = texture2D(gGur, vDunya.xz * .9).b * .5 + texture2D(gGur, vDunya.xz * .13).r * .6; al *= 1. - .55 * smoothstep(.55, .85, as);
-      diffuseColor = vec4(vec3(.62, .62, .60), al * .92);`
+      diffuseColor = vec4(vec3(.76, .76, .73), al * .92);`
   }); return M.cizgi;
 };
 
@@ -209,21 +213,23 @@ C.cepheMalzeme = (renk, karo) => {
   const vNor = `vec3 objectNormal = a.xyz; vK = int(a.w*127.+.5); vF = f.xy * .01; vR = c * c; float sd = floor(f.w / 32.); int tp = int(f.w - sd * 32. + .5); if (vK == 0) vR.rgb *= vec3(1.13, 1.145, 1.17);
     Tg = normalize(vec3(a.z, 0., -a.x) + vec3(1e-5, 0., 0.)); { float w = max(f.z * .01, .5), ce = K2[tp].y, F = K2[tp].x, d = K1[tp].w, ow = (ce > 7.5 ? w : min(K1[tp].x, W0[tp] - .30) * w / W0[tp]); vec2 y = K1[tp].yz; vec3 l = vec3(dot(gGunes, Tg), gGunes.y, dot(gGunes, a.xyz));
       l.xy = l.z > .015 ? l.xy / l.z : vec2(0.); vLt = vec4(l.xy, d, l.z > .015 ? clamp(1. - d * abs(l.x) / max(ow, .1), 0., 1.) * clamp(1. - d * l.y / max(y.y - y.x, .1), 0., 1.) : 0.);
-      vRc = vec4(ce > 7.5 ? -1e3 : (w - ow) * .5, ce == 3. && y.x < .01 ? -1e3 : y.x, ce > 7.5 ? 1e3 : (w + ow) * .5, ce == 3. && y.y > F - .01 ? 1e3 : y.y); vBy = vec4(w, F, vK == 2 || vK == 3 || vK == 6 ? 1. / 4.2 : 1. / 3.6, sd);
+      vRc = vec4(ce > 7.5 ? -1e3 : (w - ow) * .5, ce == 3. && y.x < .01 ? -1e3 : y.x, ce > 7.5 ? 1e3 : (w + ow) * .5, ce == 3. && y.y > F - .01 ? 1e3 : y.y); vBy = vec4(w, F, vK == 2 || vK == 3 || vK == 6 || vK == 12 ? 1. / 4.2 : 1. / 3.6, sd);
       vDi = vec4(float(tp), ce == 2. && F < 3. && K2[tp].z == 0. ? 1. : ce == 4. ? -1. : 0., ce == 1. || ce == 2. || ce == 3. || ce > 7.5 ? 1. : 0., ow); }`;
   const vSon = '{ vec3 V = w_.xyz - cameraPosition; vVt = vec3(dot(V, Tg), V.y, -dot(V, a.xyz)); }';
   const fPar = `uniform mediump sampler2DArray tR; uniform mediump sampler2DArray tK; uniform mediump sampler2DArray tM; flat varying highp int vK; flat varying highp vec4 vRc; flat varying highp vec4 vLt; flat varying highp vec4 vBy; flat varying highp vec4 vDi; varying highp vec2 vF; varying highp vec3 vVt; varying mediump vec4 vR;
     float cUz; mediump float cG = 0., cSh = 1., cMt = 0.; mediump vec3 cN; mediump vec4 cR = vec4(.5); bool cY = false;
     mediump vec3 cephe() {
       mediump vec3 r; cN = vN; cUz = length(vVt); mediump float g1 = texture2D(gGur, vec2(vF.x + vDunya.x * .3 + vDunya.z * .3, vF.y) / 23.).r - .5;
-      if (vK < 8) { vec2 p = vF * vBy.z; r = texture(tR, vec3(p.x, -p.y, float(vK))).rgb * vR.rgb * (1. + g1 * (vK < 2 ? .16 : .24)); cMt = vK < 2 ? .5 : vK == 4 ? 1. : 0.; }
+      if (vK < 8 || vK > 11) { vec2 p = vF * vBy.z; r = texture(tR, vec3(p.x, -p.y, vK == 12 || vK == 14 ? 2. : vK == 13 ? 7. : float(vK))).rgb * vR.rgb * (1. + g1 * (vK < 2 ? .16 : .24)); cMt = vK < 2 ? .5 : vK == 4 || vK == 13 ? 1. : 0.;
+        if (vK == 13) r = mix(r, textureLod(tR, vec3(p.x, -p.y, 7.), 8.).rgb * vR.rgb, .55);
+        if (vK > 11) { vec2 c = vK > 12 ? vec2(1.5, .75) : vec2(vBy.x, vDi.x > .5 ? vBy.y : 2.9), q = abs(fract(vF / c) - .5) * c, w = max(fwidth(vF), vec2(.004)), l = clamp((q - c * .5 + .024) / w + .5, 0., 1.) * min(vec2(1.), .048 / w); r *= 1. - .36 * max(l.x, l.y); } } // panel jaýlaryň we granit diwarlaryň seplenen ýerleri
       else if (vK == 8) { float w = abs(fract(vF.x * 2.2) - .5) * 2., q = clamp(1. - fwidth(vF.x) * 2.64, 0., 1.); r = vR.rgb * mix(.93, .70 + .36 * smoothstep(.0, .3, w), q) * (1. + .3 * g1); }
       else if (vK == 9) { mediump vec4 g = texture2D(gGur, vF * .8), h = texture2D(gGur, vF * .13), y = texture2D(gGur, vF * 2.7); r = (vR.g < .36 ? vec3(.029, .018, .014) : vec3(.027, .050, .021)) * (.45 + 1.3 * g.b * g.r + .5 * h.r) * mix(.62 + .76 * y.b, 1., smoothstep(12., 45., cUz)); cN = normalize(vN + (y.rgb - .5) * (1. - smoothstep(20., 70., cUz)) * 1.1); cY = true; }
       else if (vK == 10) r = vR.rgb;
       else r = vR.rgb * (.72 + .4 * texture2D(gGur, vDunya.xz * .04).r) * .82;
       if (vDi.x > .5) {
         vec2 h = vF / vBy.xy, ci = floor(h), dx = dFdx(h), dy = dFdy(h), uv = h; ivec2 ic = ivec2(ci); int sd = int(vBy.w); cR = texelFetch(gRas, ivec2(ic.x * 7 + ic.y * 3 + sd * 5, ic.y * 13 + ic.x + sd) & 63, 0);
-        float kt = vDi.x, d = vLt.z, t = 0.; mediump float sn = vLt.w; if (vDi.y > .5 && cR.x < .64) { kt = 30. + floor(cR.y * 3.99); d = .06; } else if (vDi.y < -.5 && cR.x < .66) kt = cR.x < .33 ? 34. : 35.;
+        float kt = vDi.x, d = vLt.z, t = 0.; mediump float sn = vLt.w; if (vDi.y > .5 && cR.x < .64) { kt = 32. + floor(cR.y * 3.99); d = .06; } else if (vDi.y < -.5 && cR.x < .66) kt = cR.x < .33 ? 36. : 37.;
 #ifndef UZAK
         if (cUz < 60. && d > .01) { vec2 q = (h - ci) * vBy.xy;
           if (all(greaterThan(q, vRc.xy)) && all(lessThan(q, vRc.zw))) { // görünen nokta: girintinin arka yüzü mü, yan yüzü mü
@@ -251,8 +257,8 @@ C.cepheMalzeme = (renk, karo) => {
       if (vK == 0) { float per = 1. / 6., w = fw.x / per, x = abs(fract(vF.x / per) - .5), cb = clamp((.10 - x) / max(w, .001) + .5, 0., 1.); cb = mix(cb, .20, smoothstep(.5, 1.1, w));
         float yl = max(clamp((.12 - vF.y) / fw.y + .5, 0., 1.), max(clamp((.03 - abs(vF.y - 1.55)) / fw.y + .5, 0., 1.) * min(1., .06 / fw.y), clamp((.025 - abs(vF.y - .32)) / fw.y + .5, 0., 1.) * min(1., .05 / fw.y)));
         float dk = clamp((.05 - abs(fract(vF.x / 3.) - .5) * 3.) / fw.x + .5, 0., 1.) * min(1., .1 / fw.x); ka = 1. - (1. - cb) * (1. - yl) * (1. - dk); diffuseColor.rgb = vec3(.60, .60, .585); }
-      else if (vK == 2) { ka = 1.; diffuseColor.rgb = vec3(.56, .58, .59) * (.90 + .10 * smoothstep(.012, .03, abs(fract(vF.x / 4.) - .5) * 4.)); }
-      else if (vK == 3) { ka = clamp((.06 - abs(fract(vF.x * .5) - .5) * 2.) / fw.x + .5, 0., 1.) * min(1., .12 / fw.x); diffuseColor.rgb = vec3(.48, .50, .51); }
+      else if (vK == 2) { ka = 1.; diffuseColor.rgb = vec3(.36, .38, .39) * (.90 + .10 * smoothstep(.012, .03, abs(fract(vF.x / 4.) - .5) * 4.)); }
+      else if (vK == 3) { ka = clamp((.06 - abs(fract(vF.x * .5) - .5) * 2.) / fw.x + .5, 0., 1.) * min(1., .12 / fw.x); diffuseColor.rgb = vec3(.32, .34, .35); }
       else if (vK == 4) { // ak-altın süslü parmaklık: çerçeve, iç içe altın halkalar, direkler
         float f = max(fw.x, fw.y), y = vF.y - .24, ux = (fract(vF.x / .46) - .5) * .46, rl = max(clamp((.030 - abs(y - .86)) / f + .5, 0., 1.), clamp((.024 - abs(y - .10)) / f + .5, 0., 1.)) * min(1., .055 / f), h1 = abs(length(vec2(ux, y - .48)) - .27), h2 = abs(length(vec2(abs(ux) - .23, y - .48)) - .27), hl = clamp((.020 - min(h1, h2)) / f + .5, 0., 1.) * min(1., .04 / f), go = clamp((.055 - length(vec2(ux, y - .48))) / f + .5, 0., 1.), dk = clamp((.055 - abs(fract(vF.x / 2.76) - .5) * 2.76) / f + .5, 0., 1.) * min(1., .11 / f);
         ka = max(max(max(rl, hl), max(go, dk)), smoothstep(.06, .30, f) * .42); diffuseColor.rgb = mix(vec3(.80, .80, .78), vec3(.72, .47, .13), clamp(max(hl, go) - max(rl, dk), 0., 1.) + smoothstep(.06, .30, f) * .35); }
@@ -261,6 +267,9 @@ C.cepheMalzeme = (renk, karo) => {
       else if (vK == 6) { // altyn günli germew: 2,1 m tagta, ortasynda gün, iki gapdalynda inçe polatlar
         float f = max(fw.x, fw.y), y = vF.y, ux = (fract(vF.x / 2.1) - .5) * 2.1, ax = abs(ux), r = length(vec2(ux, y - .52)), rl = max(max(clamp((.030 - abs(y - .97)) / f + .5, 0., 1.), clamp((.016 - abs(y - .82)) / f + .5, 0., 1.)), clamp((.024 - abs(y - .20)) / f + .5, 0., 1.)) * min(1., .055 / f), kc = min(min(abs(y - .36), abs(y - .52)), abs(y - .68)), cb = clamp((.013 - kc) / f + .5, 0., 1.) * step(.30, ax) * min(1., .03 / f), dk = clamp((.045 - abs(ax - 1.05)) / f + .5, 0., 1.) * min(1., .09 / f) * step(y, 1.10), kr = clamp((.05 - length(vec2(ax - .66, y - .52))) / f + .5, 0., 1.), an = atan(y - .52, ux), go = clamp((.215 + .045 * step(0., sin(an * 16.)) - r) / f + .5, 0., 1.);
         dk = max(dk, clamp((.055 - length(vec2(ax - 1.05, y - 1.08))) / f + .5, 0., 1.)); ka = max(max(max(rl, cb), max(dk, kr)), max(go, smoothstep(.06, .30, f) * .40)); diffuseColor.rgb = mix(vec3(.74, .75, .74), vec3(.80, .66, .40) * (.72 + .28 * smoothstep(.02, .05, abs(r - .13))), clamp(max(go, kr) - max(rl, dk) * step(.26, r), 0., 1.) + smoothstep(.06, .30, f) * .25); }
+      else if (vK == 9) { // ak çarçuwa, ýaşyl gözenek, sary başly sütün (Ýunus Emre köçesi)
+        float f = max(fw.x, fw.y), y = vF.y - .62, u = abs(fract(vF.x / 2.4) - .5) * 2.4, e = min(1., .03 / f), dk = clamp((.055 - u) / f + .5, 0., 1.) * min(1., .11 / f), rl = max(clamp((.026 - abs(y - .98)) / f + .5, 0., 1.), clamp((.022 - abs(y - .08)) / f + .5, 0., 1.)) * min(1., .05 / f) * step(y, 1.02), cb = clamp((.012 - abs(fract(vF.x / .4) - .5) * .4) / fw.x + .5, 0., 1.) * min(1., .024 / fw.x) * step(.08, y) * step(y, .98);
+        vec2 q = abs(fract(vec2(vF.x + y, vF.x - y) / .46) - .5) * .46; float ys = clamp((.016 - min(q.x, q.y)) / f + .5, 0., 1.) * e * step(.10, y) * step(y, .80), uz = smoothstep(.05, .25, f); ka = max(max(max(dk * step(y, 1.12), rl), max(cb, ys)), uz * .5 * step(y, 1.)); diffuseColor.rgb = mix(mix(vec3(.74, .72, .62), vec3(.03, .30, .10), max(ys * (1. - max(max(dk, rl), cb)), uz * .45)), vec3(.78, .50, .06), step(1.02, y)); }
       else if (vK == 7) { // ak çapraz borulu zabor
         float f = max(fw.x, fw.y), y = vF.y, ux = fract(vF.x / 1.25) * 1.25, dd = mod(floor(vF.x / 1.25), 2.) < .5 ? ux : 1.25 - ux, cp = abs((y - .10) * 1.25 - dd * 1.04) * .615, rl = min(abs(y - 1.14), abs(y - .10)), dk = min(ux, 1.25 - ux);
         ka = max(clamp((.021 - cp) / f + .5, 0., 1.) * min(1., .042 / f), clamp((.030 - min(rl, dk)) / f + .5, 0., 1.) * min(1., .06 / f)); ka = max(ka, smoothstep(.05, .25, f) * .30); diffuseColor.rgb = vec3(.80, .81, .80); }
@@ -314,9 +323,9 @@ C.gokKur = img => {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const m = new T.ShaderMaterial({ uniforms: { gGok: G.gGok, gGokMx: G.gGokMx, gGunes: G.gGunes, gYer: G.gYer, tersP: { value: new T.Matrix4() }, gGur: G.gGur, gTon: G.gTon }, depthWrite: false,
     vertexShader: 'uniform mat4 tersP; varying vec3 y; void main(){ vec4 p = tersP * vec4(position.xy, 1., 1.); y = p.xyz / p.w; gl_Position = vec4(position.xy, 1., 1.); }',
-    fragmentShader: TONLA + `uniform sampler2D gGok; uniform float gGokMx; uniform vec3 gGunes, gYer; uniform sampler2D gGur; varying vec3 y;
+    fragmentShader: TONLA + TOZ + `uniform sampler2D gGok; uniform float gGokMx; uniform vec3 gGunes, gYer; uniform sampler2D gGur; varying vec3 y;
       void main(){ vec3 d = normalize(y); vec2 u = vec2(atan(d.z, d.x) * .15915494 + .5, 1. - acos(clamp(d.y, .002, 1.)) * .63661977);
-        vec3 c = texture2D(gGok, u).rgb * gGokMx; float s = dot(d, gGunes); c += vec3(1., .93, .8) * (smoothstep(.99995, .99998, s) * 60. + pow(max(s, 0.), 1400.) * 5. + pow(max(s, 0.), 90.) * .35);
+        vec3 c = toz(texture2D(gGok, u).rgb * gGokMx, d.y); float s = dot(d, gGunes); c += vec3(1., .93, .8) * (smoothstep(.99995, .99998, s) * 60. + pow(max(s, 0.), 1400.) * 5. + pow(max(s, 0.), 90.) * .35);
         c += (texture2D(gGur, gl_FragCoord.xy / 256.).b - .5) * .006; gl_FragColor = vec4(c, 1.);
         gl_FragColor.rgb = tonla(gl_FragColor.rgb);
       }` });
@@ -326,8 +335,8 @@ C.gokKur = img => {
 C.ortamKur = () => {
   const n = 256, kt = new T.WebGLCubeRenderTarget(n, { type: T.HalfFloatType, format: T.RGBAFormat, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, depthBuffer: false }), r = C.r;
   const m = new T.ShaderMaterial({ uniforms: { gGok: G.gGok, gGokMx: G.gGokMx, gYer: G.gYer, gGunes: G.gGunes, gGur: G.gGur, yz: { value: 0 } }, depthWrite: false, depthTest: false, vertexShader: 'varying vec2 u; void main(){ u = position.xy; gl_Position = vec4(position.xy, 0., 1.); }',
-    fragmentShader: `uniform sampler2D gGok; uniform float gGokMx; uniform vec3 gYer, gGunes; uniform sampler2D gGur; uniform int yz; varying vec2 u;
-      void main(){ float s = u.x, t = u.y; vec3 d = normalize(yz == 0 ? vec3(1., -t, -s) : yz == 1 ? vec3(-1., -t, s) : yz == 2 ? vec3(s, 1., t) : yz == 3 ? vec3(s, -1., -t) : yz == 4 ? vec3(s, -t, 1.) : vec3(-s, -t, -1.)); float az = atan(d.z, d.x) * .15915494 + .5; vec3 c = textureLod(gGok, vec2(az, 1. - acos(clamp(d.y, .002, 1.)) * .63661977), 0.).rgb * gGokMx;
+    fragmentShader: TOZ + `uniform sampler2D gGok; uniform float gGokMx; uniform vec3 gYer, gGunes; uniform sampler2D gGur; uniform int yz; varying vec2 u;
+      void main(){ float s = u.x, t = u.y; vec3 d = normalize(yz == 0 ? vec3(1., -t, -s) : yz == 1 ? vec3(-1., -t, s) : yz == 2 ? vec3(s, 1., t) : yz == 3 ? vec3(s, -1., -t) : yz == 4 ? vec3(s, -t, 1.) : vec3(-s, -t, -1.)); float az = atan(d.z, d.x) * .15915494 + .5; vec3 c = toz(textureLod(gGok, vec2(az, 1. - acos(clamp(d.y, .002, 1.)) * .63661977), 0.).rgb * gGokMx, d.y);
         float g = dot(d, gGunes); c += vec3(1., .93, .8) * (smoothstep(.9975, .9995, g) * 14. + pow(max(g, 0.), 90.) * .35);
         float ag = .030 + .05 * textureLod(gGur, vec2(az * 2., .3), 0.).r, bk = floor(az * 46.) / 46., bi = step(.52, textureLod(gGur, vec2(bk, .7), 0.).r) * (.07 + .12 * textureLod(gGur, vec2(bk, .1), 0.).g);
         vec3 bn = vec3(1.15, 1.08, .98) * (.55 + .45 * step(.45, fract(d.y * 70.))) * .8 * (.75 + .5 * fract(bk * 17.3)); c = mix(bn, c, smoothstep(bi - .004, bi + .004, d.y)); c = mix(vec3(.05, .07, .035) * 1.7, c, smoothstep(ag - .01, ag + .01, d.y));

@@ -29,6 +29,11 @@ function hayat(Y, R, h = 1.45) {
 }
 /* garamtyl demir gözenek (Zemin, Dowamat) */
 function gozenek(Y, R, r, n = 44) { for (const y of [.18, .95, 1.12]) Y.halkaBoru(0, y, 0, R, .035, 'y', 64, r, 0, 0, TAU, 4); ayla(Y, n, () => { Y.kutu(-.05, .05, -.4, 1.2, R - .05, R + .05, r, 0); const b = Y.v.length / 3; Y.halkaBoru(0, 0, 0, .33, .028, 'z', 10, r, 0, 0, TAU, 3); const a = PI / n; Y.donustur(b, (p, m) => [cevir([p[0], p[1] + .56, p[2] + R], a), cevir(m, a)]); }); }
+/* gyşyk halka: c – ortasy, eg – x okunda ýapgytlyk, a – dik okda öwrüm; yassi: 1 – ýalpak (şaýba), 0 – guşak */
+function cember(Y, c, R, eg, a, en, kal, r, t, yassi, a0 = 0, a1 = TAU + .06) {
+  const Q = v => cevir([v[0], v[1] * cos(eg) - v[2] * sin(eg), v[1] * sin(eg) + v[2] * cos(eg)], a), ok = Q([0, 0, 1]);
+  lenta(Y, dizi(48, u => { const b = a0 + (a1 - a0) * u, p = Q([cos(b) * R, sin(b) * R, 0]); return [p[0] + c[0], p[1] + c[1], p[2] + c[2]]; }), yassi ? (u, p) => [p[0] - c[0], p[1] - c[1], p[2] - c[2]] : ok, en, kal, r, t);
+}
 const sekil = (ad, f, r, t, d = 1) => (Y, P = SUS.P && SUS.P[ad]) => { if (P) SUS.gosul(Y, P, f, r, t, d); };
 
 const Z = {
@@ -50,13 +55,16 @@ const Z = {
     for (const y of [-1, 1]) ayla(Y, 22, () => Y.boru(dizi(9, u => { const r = .55 + 4.75 * pow(u, 1.25), a = y * .75 * u; return [sin(a) * r, 10.7 + 5.3 * pow(u, .55) - .55 * u * u, cos(a) * r]; }), .055, 4, ALT, 3)); for (const [r, y] of [[5.3, 15.45], [4.2, 15.35], [2.9, 14.55]]) Y.halkaBoru(0, y, 0, r, .07, 'y', 40, ALT, 3, 0, TAU, 5);
   },
   zemin(Y) { // metal gözenekli küýze we togalak
-    Y.donel(0, 0, [[20.4, -1.6], [20.4, .28], [16.6, .29], [16.6, .95], [13.6, .96], [13.6, 1.55], [10.4, 1.56], [10.4, 2.1], [0, 2.11]], 64, [.84, .82, .77], 1); gozenek(Y, 19.4, [.20, .17, .14], 52);
+    Y.donel(0, 0, [[20.4, -1.6], [20.4, .28], [16.6, .29], [16.6, .95], [13.6, .96], [13.6, 1.55], [10.4, 1.56], [10.4, 2.1], [0, 2.11]], 64, [.52, .52, .51], 1); gozenek(Y, 19.4, [.78, .78, .76], 52);
     const K = [[0, 8.3], [.04, 6.9], [.10, 5.25], [.20, 3.75], [.34, 2.55], [.48, 1.85], [.58, 1.62], [.68, 2.05], [.77, 2.95], [.84, 3.25], [.91, 2.85], [1, 1.65]], y = u => 2.0 + 20 * u, R = u => egri(K, u);
-    ayla(Y, 8, () => { lenta(Y, dizi(34, u => [0, y(u), R(u)]), [1, 0, 0], u => .42 + 1.0 * pow(1 - min(1, u / .5), 1.6) + .5 * max(0, sin((u - .58) / .42 * PI)), .16, MAV, 8); });
-    ayla(Y, 8, () => { lenta(Y, dizi(18, u => { const v = .004 + .56 * u; return [0, y(v), R(v) - .10]; }), [1, 0, 0], u => .1 + 2.5 * sin(PI * pow(u, .62)) * (1 - u * .55), .07, [.86, .88, .88], 0); for (const s of [-1, 1]) Y.boru(dizi(22, u => { const v = .30 + .66 * u, a = s * (.02 + .34 * sin(PI * min(1, u * 1.02))); return [sin(a) * R(v), y(v), cos(a) * R(v)]; }), .085, 5, KUM, 4); }, PI / 8);
-    ayla(Y, 16, i => Y.boru(dizi(12, u => { const v = .60 * u, a = (i % 2 ? 1 : -1) * .19 * (1 - u); return [sin(a) * (R(v) + .02), y(v), cos(a) * (R(v) + .02)]; }), .06, 4, KUM, 4));
-    Y.donel(0, 0, dizi(16, u => { const v = .62 + .36 * u; return [R(v) * .94, y(v)]; }), 24, [.50, .47, .20], 3); for (const v of [.60, .74, .84, .95]) Y.halkaBoru(0, y(v), 0, R(v) + .03, .08, 'y', 32, ALT, 3, 0, TAU, 5);
-    Y.kure(0, 23.3, 0, 2.05, [.42, .47, .20], 3, 24); ayla(Y, 8, i => { for (const s of [-1, 1]) Y.boru(dizi(14, u => { const b = -1.35 + 2.8 * u, a = s * 1.1 * u; return [sin(a) * 2.08 * cos(b), 23.3 + 2.08 * sin(b), cos(a) * 2.08 * cos(b)]; }), .035, 4, ALT, 3); });
+    const GM = [.78, .81, .86], AS = [.86, .74, .46]; // ýalpyldyly kümüş lentalar, açyk altyn şar
+    Y.donel(0, 0, dizi(18, u => { const v = .60 * u; return [R(v) * .80, y(v)]; }), 20, [.20, .18, .16], 0);
+    ayla(Y, 8, () => lenta(Y, dizi(26, u => { const v = .64 * u; return [0, y(v), R(v)]; }), [1, 0, 0], u => .34 + .95 * pow(1 - min(1, u / .7), 1.7), .14, GM, 4));
+    ayla(Y, 12, i => { for (const s of [-1, 1]) lenta(Y, dizi(22, u => { const v = .62 * u, a = s * 1.15 * pow(u, .8); return [sin(a) * (R(v) + .04), y(v), cos(a) * (R(v) + .04)]; }), (u, p) => [p[2], 0, -p[0]], .3, .07, KUM, 4); });
+    Y.donel(0, 0, dizi(18, u => { const v = .60 + .38 * u; return [R(v) * .93, y(v)]; }), 28, AS, 3); for (const v of [.62, .77, .95]) Y.halkaBoru(0, y(v), 0, R(v) + .03, .09, 'y', 36, GM, 4, 0, TAU, 5);
+    const yapr = (Y, n, a0, f, en) => ayla(Y, n, () => { for (const s of [-1, 1]) lenta(Y, dizi(14, u => { const [r, h] = f(u), a = s * PI / n * .94 * sin(PI * (1 - pow(1 - u, 1.5)) * .98 + .02); return [sin(a) * r, h, cos(a) * r]; }), (u, p) => [p[2], 0, -p[0]], en, .07, KUM, 4); }, a0);
+    yapr(Y, 8, 0, u => { const v = .60 + .30 * u; return [R(v) + .06, y(v)]; }, .24); yapr(Y, 8, PI / 8, u => { const v = .72 + .27 * u; return [R(v) + .10, y(v)]; }, .2);
+    Y.kure(0, 23.3, 0, 2.05, AS, 3, 24); yapr(Y, 8, 0, u => { const b = -1.2 + 2.4 * u; return [2.12 * cos(b), 23.3 + 2.12 * sin(b)]; }, .17); yapr(Y, 8, PI / 8, u => { const b = -.5 + 1.95 * u; return [2.14 * cos(b), 23.3 + 2.14 * sin(b)]; }, .14);
   },
   oguz(Y) { // Oguz han we alty ogly: basgançakly minara, sütünler, howuzlar
     const RIM = [[43.5, -18.2], [42.3, -21.8], [40.2, -25], [37.3, -27.5], [31.4, -30], [29.9, -34.6], [27.9, -37.5], [25.1, -39.9], [21.8, -41.4], [18.2, -42.1], [11, -41.6], [8.8, -44], [5.6, -45.8], [2.1, -46.8], [-1.6, -46.8], [-5.1, -45.9], [-8.3, -44.2], [-11, -41.6], [-14.6, -42.7], [-18.5, -42.7], [-22.2, -41.8], [-25.5, -39.9], [-28.2, -37.2], [-30.2, -33.9], [-31.2, -30.2], [-34.7, -29.3], [-37.8, -27.4], [-40.3, -24.8], [-42.2, -21.7], [-43.1, -18.2], [-42.8, -10.9], [-46.4, -6.8], [-47.9, -3.4], [-48.5, .2], [-48.2, 3.8], [-47.1, 7.2], [-45.1, 10.3], [-42.9, 12.5], [-43.7, 16.5], [-43.3, 20.5], [-42.1, 24], [-40, 27.1], [-37, 29.7], [-31.5, 31.9], [-29.9, 36.6], [-27.8, 39.5], [-25.1, 41.8], [-21.8, 43.4], [-18.3, 44.2], [-14.6, 44.1], [-11.2, 43.1], [-5, 47.5], [-1.5, 48.5], [2.2, 48.6], [5.8, 47.7], [9, 45.9], [12.2, 42.5], [15.9, 43.5], [19.7, 43.5], [23.5, 42.6], [26.8, 40.7], [29.6, 38], [31.5, 34.7], [32.6, 31], [35.7, 29.9], [40.5, 26], [42.4, 23], [43.6, 19.6], [44, 16], [43.4, 12.2], [47.1, 8.7], [48.6, 5.4], [49.3, 1.8], [49.1, -1.8], [47.9, -5.3], [45.9, -8.3], [43.2, -10.7], [43.8, -14.5]];
@@ -91,10 +99,24 @@ const Z = {
       const c = cos(dik), n = sin(dik); Y.donustur(b, (p, m) => { const f = v => cevir([v[0], v[1] * c + v[2] * n, -v[1] * n + v[2] * c], a), q = f([p[0] * k, p[1] * k, p[2] * k]); return [[q[0] + X, q[1] + y, q[2] + z], f(m)]; }); };
     gus(-.5, 9.2, 0, .5, 1.05, 1.12); gus(1.5, 7.2, .7, 1.7, .80, .95); gus(-1.1, 6.6, -1.2, 3.6, .85, .92); Y.boru([[0, 3.5, 0], [-.2, 6, -.1], [-.5, 8.6, 0]], [.5, .28, .16], 7, KUM, 4); Y.boru([[0, 3.6, 0], [.9, 5.4, .4], [1.4, 6.6, .6]], [.4, .22, .13], 6, KUM, 4); Y.boru([[0, 3.6, 0], [-.6, 5, -.7], [-1, 6, -1.1]], [.4, .2, .12], 6, KUM, 4);
   },
-  ebedilik(Y) { // sekizlik we ömür tigri
-    hayat(Y, 23); Y.donel(0, 0, [[6.4, .3], [6.4, .9], [5.2, .95], [5.2, 1.5], [0, 1.51]], 32, AK, 1); Y.donel(0, 0, [[2.2, 1.5], [1.5, 2.1], [1.2, 3.2], [0, 3.21]], 20, GRN, 1);
-    const p = u => { const a = u * TAU - PI / 2; return [5.2 * sin(2 * a) * (sin(a) > 0 ? .82 : 1), 10.2 + 7.4 * sin(a), 1.35 * cos(a)]; }; lenta(Y, dizi(72, p), (u, q) => [.25 * sin(u * TAU), 0, 1], 1.9, .42, AK, 0); for (const s of [-1, 1]) lenta(Y, dizi(72, u => { const q = p(u); return [q[0], q[1], q[2] + s * .98]; }), [0, 0, 1], .14, .50, ALT, 3);
-    for (const [y, r] of [[6.4, 2.1], [14.2, 1.7]]) { Y.halkaBoru(0, y, 0, r, .16, 'z', 36, KUM, 4, 0, TAU, 8); for (let i = 0; i < 8; i++) { const a = i * PI / 4; Y.boru([[0, y, 0], [cos(a) * r, y + sin(a) * r, 0]], .05, 5, KUM, 4); } Y.kure(0, y, 0, .42, ALT, 3, 12); }
+  ebedilik(Y) { // kümüş halkalar, ýapraklar, burumly sütün we uzyn naýza (24 m)
+    hayat(Y, 23);
+    for (const [c, R, eg, a] of [[[-4.1, 7.9, .3], 6.3, .10, -.92], [[4.2, 7.5, -.2], 6.1, -.08, .36]]) { cember(Y, c, R, eg, a, 1.35, .5, KUM, 4, 1); cember(Y, c, R + .72, eg, a, .62, .10, ALT, 3, 0, -.5, PI + .5); }
+    for (let i = 0; i < 9; i++) { const a = i * 2.4 + .3, h = 5 + 4.2 * S.karma(i, 2, 5), r = 2.6 + 2.2 * S.karma(i, 3, 6); lenta(Y, dizi(11, u => [sin(a + u * 1.1) * r * sin(u * 2.5), 1.2 + h * pow(u, .85), cos(a + u * 1.1) * r * sin(u * 2.5) * .75]), (u, p) => [cos(a), .35, -sin(a)], u => .25 + 1.9 * pow(sin(PI * min(1, .06 + u * .94)), .8), .12, KUM, 4); }
+    for (const q of [0, PI]) { lenta(Y, dizi(26, u => { const a = q + u * 5.2, r = 1.7 - 1.05 * u; return [sin(a) * r, 1.3 + 13.6 * u, cos(a) * r]; }), (u, p) => [p[0], .6, p[2]], u => 1.75 - .95 * u, .16, KUM, 4); }
+    for (const s of [-1, 1]) lenta(Y, dizi(16, u => [s * (.15 + 2.1 * sin(PI * pow(u, .85))), 10.9 + 6.4 * u - 1.5 * pow(u, 5), s * .5 * sin(PI * u)]), (u, p) => [.15, .1, 1], u => .5 + 1.5 * sin(PI * min(1, .1 + u * .85)), .14, KUM, 4);
+    for (const s of [-1, 1]) elips(Y, [s * 1.05, 15.3 + s * .35, .1], [.92, 1.35, .75], KUM, 4, 14, s * .3);
+    Y.boru([[0, 13, 0], [0, 16.4, 0], [.02, 18.6, 0], [0, 24.4, 0]], [.55, .42, .24, .02], 10, KUM, 4); Y.boru([[-.35, 15, .1], [-.42, 18.2, .1], [-.40, 21.6, .1]], [.20, .13, .02], 7, KUM, 4); Y.kure(.05, 20.4, 0, .46, KUM, 4, 14); Y.kure(-.42, 18.7, .1, .38, KUM, 4, 12);
+    Y.donustur(0, (p, m) => [cevir(p, PI / 2), cevir(m, PI / 2)]);
+  },
+  halkalar(Y) { // Atamyrat Nyýazow aýlawy: çolaşan polat halkalar we ak kepderiler
+    hayat(Y, 11.4, 1.15); const b0 = Y.v.length / 3;
+    for (const [c, R, eg, a, e] of [[[.3, 7.4, 0], 6.3, 1.02, .35, 1.75], [[.9, 6.9, .2], 5.9, .62, 2.05, 1.7], [[-.5, 6.9, -.2], 5.8, .72, 3.9, 1.6], [[.2, 6.4, 0], 5.2, .25, 1.15, 1.5]]) cember(Y, c, R, eg, a, e, .22, KUM, 4, 0);
+    lenta(Y, dizi(30, u => { const a = -1.0 - 3.5 * u, r = 5.6 + 2.0 * u; return [cos(a) * r, 5.7 - sin(a) * (4.6 + 1.2 * u) * -1 + (u > .75 ? (u - .75) * 4 : 0), 1.2 - 2.2 * u]; }), (u, p) => [.15, .1, 1], u => 1.6 - .3 * u, .22, KUM, 4);
+    for (let i = 0; i < 7; i++) { const a = i * 2.4 + .8, h = 4.2 + 3.4 * S.karma(i, 8, 5), r = 2.4 + 2.2 * S.karma(i, 9, 6); lenta(Y, dizi(10, u => [sin(a + u * 1.4) * r * sin(u * 2.6), 1.0 + h * u, cos(a + u * 1.4) * r * sin(u * 2.6)]), (u, p) => [cos(a), .5, -sin(a)], u => .3 + 1.5 * sin(PI * min(1, .08 + u * .9)), .12, KUM, 4); }
+    Y.donustur(b0, (p, m) => [[p[0] * 1.2, 1 + (p[1] - 1) * .74, p[2] * 1.2], m]);
+    const kus = (x, y, z, a, k) => { const b = Y.v.length / 3, B = [.96, .96, .95]; elips(Y, [0, 0, 0], [.26, .27, .82], B, 0, 10); elips(Y, [0, .20, .82], [.16, .17, .22], B, 0, 8); lenta(Y, [[0, 0, -.6], [0, .02, -1.0], [0, .06, -1.45]], [1, 0, 0], u => .30 + .55 * u, .05, B, 0); for (const s of [-1, 1]) lenta(Y, dizi(6, u => [s * (.15 + 1.75 * u), .10 + .85 * sin(u * 1.7) - .25 * u * u, .22 - .75 * u * u]), [0, .15, 1], u => .95 - .72 * u * u, .05, B, 0); Y.boru([[0, -.15, 0], [0, -.9, 0]], .05, 5, KUM, 4); Y.donustur(b, (p, m) => { const q = cevir([p[0] * k, p[1] * k, p[2] * k], a); return [[q[0] + x, q[1] + y, q[2] + z], cevir(m, a)]; }); };
+    { const v = Y.v; let e = [0, 0, 0]; for (let i = 0; i < v.length; i += 3) if (v[i] < -3 && v[i + 1] > e[1]) e = [v[i], v[i + 1], v[i + 2]]; kus(e[0], e[1] + .62, e[2], 1.2, 1.15); let q = [0, 0, 0]; for (let i = 0; i < v.length; i += 3) if (v[i] > 1.5 && v[i + 1] > q[1]) q = [v[i], v[i + 1], v[i + 2]]; kus(q[0], q[1] + .62, q[2], -1.9, 1.15); let w = [0, 0, 0]; for (let i = 0; i < v.length; i += 3) if (v[i + 2] < -2.5 && v[i + 1] > w[1]) w = [v[i], v[i + 1], v[i + 2]]; kus(w[0], w[1] + .62, w[2], 2.8, 1.1); }
   },
   osus(Y) { // kirişli ösüş
     hayat(Y, 16.5); Y.donel(0, 0, [[5.4, .3], [5.4, .9], [4.4, .95], [4.4, 1.5], [0, 1.51]], 32, AK, 1);
@@ -121,14 +143,15 @@ const Z = {
     const F = []; for (let i = 0; i < 8; i++) { const a = i * PI / 4; F.push([sin(a) * 8.2, .1, cos(a) * 8.2, .5]); } return F;
   },
   asma(Y) { // ýoluň üstünden geçýän jaý: ýoluň iki gapdalynda goşa sütün, ak orta tagta, altyn-kümüş at nyşany, uçlarda merdiwen bloklary (aýna zolakly göwre binalarda)
-    const a0 = Math.atan2(-.3605, .9328), PN = [.80, .81, .81], CZ = [.10, .13, .15], CL = [.60, .61, .61], KU = [.66, .67, .66], b0 = Y.v.length / 3, m = -3.5; // z oky – uzynlygyna, x – ýoluň ugruna
+    const a0 = Math.atan2(-.3665, .9304), PN = [.80, .81, .81], CZ = [.10, .13, .15], CL = [.60, .61, .61], KU = [.66, .67, .66], b0 = Y.v.length / 3, m = -3.5; // z oky – uzynlygyna, x – ýoluň ugruna
     for (const z of [-21.4, 18.4]) { for (const s of [-1, 1]) { Y.kutu(min(s * 1.6, s * 6.2), max(s * 1.6, s * 6.2), 1.1, 15.4, z - 1.45, z + 1.45, PN, 1); Y.kutu(min(s * 1.4, s * 6.4), max(s * 1.4, s * 6.4), -.6, 1.15, z - 1.65, z + 1.65, [.50, .50, .49], 1); } Y.kutu(-6.2, 6.2, 15.0, 16.3, z - 1.45, z + 1.45, PN, 1); }
-    Y.kutu(-8.05, 8.05, 16.15, 16.52, -47.6, 53, CL, 0); Y.kutu(-1.1, 1.1, 15.2, 15.5, m - 8.6, m + 8.6, CZ, 8); for (const z of [-7, 7]) Y.kutu(-.12, .12, 15.4, 16.2, m + z - .1, m + z + .1, CZ, 8);
+    Y.kutu(-8.5, 8.5, 16.15, 16.52, -47.6, 53, CL, 0); Y.kutu(-1.1, 1.1, 15.2, 15.5, m - 8.6, m + 8.6, CZ, 8); for (const z of [-7, 7]) Y.kutu(-.12, .12, 15.4, 16.2, m + z - .1, m + z + .1, CZ, 8);
     for (const s of [-1, 1]) {
-      const x = s * 8.05, X = x + s * .80, H = 23.5, R = 3.6, q = (u, v, e = 0) => [X + s * e, H + v * R / 2.3, m - s * u * R / 2.3]; Y.kutu(min(x, x + s * .75), max(x, x + s * .75), 16.3, 30.6, m - 7.9, m + 7.9, AK, 0);
+      const x = s * 8.52, X = x + s * .80, H = 23.5, R = 3.6, q = (u, v, e = 0) => [X + s * e, H + v * R / 2.3, m - s * u * R / 2.3]; Y.kutu(min(x, x + s * .75), max(x, x + s * .75), 16.3, 30.6, m - 7.9, m + 7.9, AK, 0);
       for (const [u, y, w] of [[-5.0, 28.0, .8], [0, 29.1, 2.0], [6.6, 29.1, 1.0], [6.7, 26.7, 1.0], [4.9, 25.4, .7], [-6.9, 24.8, .9], [-4.9, 23.0, .8], [5.1, 22.9, .9], [-5.6, 20.3, .8], [0, 18.9, 2.0], [6.8, 19.0, 1.0], [-5.4, 17.6, 1.1], [2.7, 17.6, 1.1]]) Y.kutu(min(x + s * .70, x + s * .80), max(x + s * .70, x + s * .80), y, y + .52, m - s * u - w, m - s * u + w, CZ, 11);
       lenta(Y, dizi(36, t => q(cos(t * TAU) * 2.5, sin(t * TAU) * 2.5, .02)), (t, p) => [0, (p[1] - H) / R, (p[2] - m) / R], () => .16, .2, KU, 0); lenta(Y, dizi(40, t => { const a = 1.9 + 3.7 * t; return q(cos(a) * 2.15, sin(a) * 2.15); }), (t, p) => [0, (p[1] - H) / R, (p[2] - m) / R], t => .10 + .62 * pow(sin(PI * t), 1.2), .24, [.80, .68, .46], 3);
       Y.boru([[-1.55, -1.5], [-1.0, -.75], [-.75, .05], [-.35, .85], [.35, 1.30], [1.05, 1.02], [1.62, .35]].map(p => q(...p)), [.08, .27, .38, .41, .36, .27, .14], 6, KU, 0); Y.boru([[-.1, -1.55], [.25, -.7], [.42, .1], [.9, .28], [1.5, .12]].map(p => q(...p)), [.08, .17, .23, .20, .13], 6, KU, 0); Y.boru([[.1, 1.25], [.02, 1.75]].map(p => q(...p)), [.16, .03], 5, KU, 0);
+      const X0 = min(x, x + s * .10), X1 = max(x, x + s * .10), KM = [.70, .70, .68]; for (const [z0, z1] of [[-38.6, m - 7.9], [m + 7.9, 45.4]]) { for (const [y0, y1] of [[17.3, 20.9], [22.9, 25.6], [26.25, 27.8]]) Y.kutu(X0, X1, y0, y1, z0, z1, [.09, .15, .20], 11); for (const [y0, y1, r] of [[16.3, 17.3, AK], [20.9, 22.9, KM], [25.6, 26.25, KM], [27.8, 30.5, AK]]) Y.kutu(min(x, x + s * .17), max(x, x + s * .17), y0, y1, z0, z1, r, 0); const n = Math.round((z1 - z0) / 5.6); for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n; Y.kutu(min(x, x + s * .36), max(x, x + s * .36), 16.9, 26.25, z - .16, z + .16, KM, 0); } for (let i = 0; i < n * 3; i++) if (i % 3) { const z = z0 + (z1 - z0) * i / n / 3; for (const [y0, y1] of [[17.3, 20.9], [22.9, 25.6]]) Y.kutu(min(x, x + s * .14), max(x, x + s * .14), y0, y1, z - .035, z + .035, [.32, .36, .38], 0); } }
       for (const [z0, z1, e] of [[-48.2, -38.6, -1], [45.4, 53.5, 1]]) { Y.kutu(min(x, x + s * .4), max(x, x + s * .4), 16.2, 30.4, z0, z1, AK, 0); for (const [y, k] of [[26.2, .3], [24.0, .62], [21.2, .35], [18.6, .7]]) Y.kutu(min(x + s * .35, x + s * .46), max(x + s * .35, x + s * .46), y, y + .5, z0 + (z1 - z0) * k - .55, z0 + (z1 - z0) * k + .55, CZ, 11); const zt = e < 0 ? z1 + .5 : z0 - .5;
         for (const k of [0, 1.3]) Y.boru([[x + s * .8, 15.8, zt - e * k], [x + s * .8, 32.2, zt - e * k]], .1, 5, AK, 0); for (let i = 0; i < 12; i++) Y.boru([[x + s * .8, 16.2 + i * 1.32, zt], [x + s * .8, 16.2 + (i + (i & 1)) * 1.32, zt - e * 1.3]], .055, 4, AK, 0); }
     }
@@ -141,7 +164,7 @@ const Z = {
   }
 };
 /* ady -> [x, z, görünýän aralyk, garaşmaly heýkeller] */
-C.ANIT = { jebislik: [3907.5, -1894], dowamat: [3898.1, -600.7], zemin: [3801.5, 1055.3], oguz: [3992.1, -7623.5], arkadag: [330.7, -2274.2], alabay: [-466.1, -5924.8], erkanalyk: [4650.1, -3534.9], ebedilik: [3841.3, 325.8], osus: [4116.8, -2615.2], cemen: [1184.2, -5856.2], yyldyz: [-761.1, -999.8], nar: [2198.7, 874.1], otel: [2318.6, 831], asma: [2431.5, 999.8] };
+C.ANIT = { jebislik: [3907.5, -1894], dowamat: [3898.1, -600.7], zemin: [3801.5, 1055.3], oguz: [3992.1, -7623.5], arkadag: [330.7, -2274.2], alabay: [-466.1, -5924.8], erkanalyk: [4650.1, -3534.9], ebedilik: [3841.3, 325.8], halkalar: [1781.3, -4141.1], osus: [4116.8, -2615.2], cemen: [1184.2, -5856.2], yyldyz: [-761.1, -999.8], nar: [2198.7, 874.1], otel: [2318.6, 831], asma: [2431.5, 999.8] };
 const FIG = { oguz: 1, arkadag: 1 }; C.fiskiEk = [];
 C.anitKur = async ad => {
   for (let i = 0; FIG[ad] && !(window.SUS && SUS.P) && i < 60; i++) await new Promise(o => setTimeout(o, 250));
