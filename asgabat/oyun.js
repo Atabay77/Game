@@ -28,7 +28,7 @@ const kutuUz = (i, j, x, z) => Math.hypot(Math.max(0, Math.abs(C.X0 + i * 512 + 
 function isciKur(arazi) {
   const alan = { X0: C.X0, Z0: C.Z0, NX: C.NX, NZ: C.NZ };
   const birak = () => { if (!isci) return; isci.terminate(); isci = null; yerel = new Map(); for (const [b, o] of cozulen) yerelCoz(b, o); for (const [k, d] of durum) if (d === 'is') durum.delete(k); }; // işçi çalışmıyorsa ana sayfada çöz
-  try { isci = new Worker(KOK + 'isci.js'); isci.onerror = birak; isci.onmessage = e => { const m = e.data; if (m.hata) { console.warn(m.hata); if (m.sektor) durum.delete(m.sektor); else birak(); } else if (m.sektor) { durum.set(m.sektor, 'hazir'); hazir.push(m.o); } }; isci.postMessage({ arazi, alan }); }
+  try { isci = new Worker(KOK + 'isci.js' + SURUM); isci.onerror = birak; isci.onmessage = e => { const m = e.data; if (m.hata) { console.warn(m.hata); if (m.sektor) durum.delete(m.sektor); else birak(); } else if (m.sektor) { durum.set(m.sektor, 'hazir'); hazir.push(m.o); } }; isci.postMessage({ arazi, alan }); }
   catch (h) { isci = null; yerel = new Map(); }
 }
 function yerelCoz(b, o) { const [i, j] = b.split(',').map(Number); for (const s of S.karoCoz(o, i, j, C.NX, C.NZ)) yerel.set(s.ix + ',' + s.iz, s); }

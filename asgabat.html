@@ -188,7 +188,9 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 'use strict';
 var $ = function (i) { return document.getElementById(i); }, KOK = 'asgabat/';
 /* Açylyşda gelýän faýllar (KB); çyzyk şuňa görä dolýar */
-var BOY = { 'three.js': 535, 'doku/zemin.webp': 450, 'doku/cephe.webp': 433, 'veri/yol.json': 334, 'doku/agac.webp': 252, 'veri/araba_vaz2107.json': 173, 'veri/s_altynasyr.json': 151, 'veri/araba_camry.json': 150, 'veri/araba_es.json': 150, 'veri/agac.json': 147, 'veri/araba_lc200.json': 138, 'veri/s_garassyzlyk.json': 128, 'veri/araba_taksi.json': 125, 'veri/araba_corolla.json': 120, 'doku/karo_m.webp': 101, 'veri/b_8_12.json': 97, 'sus.js': 74, 'veri/b_7_12.json': 69, 'cizim.js': 68, 'veri/arazi.json': 66, 'veri/b_7_13.json': 55, 'doku/karo_r.webp': 51, 'veri/b_6_12.json': 47, 'hayat.js': 46, 'veri/adlar.json': 46, 'veri/b_8_13.json': 45, 'yerler.js': 45, 'oyun.js': 41, 'esya.js': 38, 'sehir.js': 36, 'bina.js': 34, 'veri/b_6_13.json': 32, 'yol.js': 31, 'doku/gok.webp': 30, 'aray.js': 29, 'anit.js': 27, 'kabin.js': 22, 'cadde.js': 18, 'insan.js': 15, 'kutuphane.js': 11, 'veri/soz.json': 10, 'filo.js': 8, 'ses.js': 8, 'veri/gok.json': 2, 'isci.js': 1 };
+var BOY = { 'three.js': 535, 'doku/zemin.webp': 450, 'doku/cephe.webp': 433, 'doku/agac.webp': 344, 'veri/yol.json': 335, 'veri/araba_vaz2107.json': 173, 'veri/s_altynasyr.json': 151, 'veri/araba_camry.json': 150, 'veri/araba_es.json': 150, 'veri/agac.json': 149, 'veri/araba_lc200.json': 138, 'veri/s_garassyzlyk.json': 128, 'veri/araba_taksi.json': 125, 'veri/araba_corolla.json': 120, 'veri/b_8_12.json': 114, 'doku/karo_m.webp': 105, 'veri/b_7_12.json': 84, 'sus.js': 75, 'cizim.js': 73, 'doku/karo_r.webp': 67, 'veri/arazi.json': 66, 'veri/b_7_13.json': 63, 'hayat.js': 60, 'doku/seher.webp': 59, 'veri/b_6_12.json': 56, 'veri/b_8_13.json': 49, 'bina.js': 48, 'sehir.js': 47, 'veri/adlar.json': 47, 'yerler.js': 45, 'oyun.js': 42, 'esya.js': 38, 'veri/b_6_13.json': 37, 'aray.js': 36, 'anit.js': 35, 'yol.js': 31, 'doku/gok.webp': 30, 'kabin.js': 22, 'cadde.js': 20, 'insan.js': 15, 'kutuphane.js': 11, 'filo.js': 10, 'veri/soz.json': 10, 'ses.js': 8, 'veri/gok.json': 2, 'isci.js': 1 };
+/* Wersiýa belgisi: täze sahypa köne (önbellekdäki) faýly almasyn. Serwer belgini kabul etmese belgisiz alynýar */
+window.SURUM = '?s=98c30fc4';
 var inen = {}, bitti = false, hata = false;
 function cizgi() { var t = 0, n = 0, k; for (k in BOY) { t += BOY[k]; n += Math.min(BOY[k], (inen[k] || 0) / 1024); } if (bitti || hata || !t) return; $('cubuk').firstChild.style.width = Math.round(100 * n / t) + '%'; $('yalt').textContent = n > t - 2 ? 'Soňky taýýarlyk…' : (n / 1024).toFixed(1).replace('.', ',') + ' / ' + (t / 1024).toFixed(1).replace('.', ',') + ' MB'; if (n > t - 2) $('ybas').textContent = 'Şäher gurulýar…'; }
 window.HATA_GOSTER = function (b, a) { hata = true; ['hud', 'play', 'bsalon', 'bmenu', 'cubuk', 'menu', 'salon', 'uly', 'kart'].forEach(function (i) { $(i).hidden = true; }); $('start').hidden = $('yuk').hidden = $('tekrar').hidden = false; $('gara').style.opacity = 0; $('ybas').textContent = b; $('yalt').textContent = a; };
@@ -199,15 +201,15 @@ window.INDIR = async function (yol, tur) {
   for (var d = 0; ; d++) {
     var kes = new AbortController(), say, kur = function () { clearTimeout(say); say = setTimeout(function () { kes.abort(); }, 25000); };
     try {
-      kur(); var y = await fetch(KOK + yol + (d ? '?d=' + d : ''), { signal: kes.signal }); if (!y.ok) throw Error(y.status + ' ' + yol);
+      kur(); var s = d ? '?d=' + d : SURUM, y = await fetch(KOK + yol + s, { signal: kes.signal }); if (!y.ok) { if (!d && s && y.status < 500) { SURUM = ''; d--; continue; } throw Error(y.status + ' ' + yol); }
       var ham; if (y.body && y.body.getReader) { var o = y.body.getReader(), P = [], n = 0, p; while (!(p = await o.read()).done) { kur(); P.push(p.value); n += p.value.length; if (yol in BOY) { inen[yol] = n; cizgi(); } } ham = new Uint8Array(n); n = 0; P.forEach(function (q) { ham.set(q, n); n += q.length; }); } else ham = new Uint8Array(await y.arrayBuffer());
       clearTimeout(say); inen[yol] = 1e12; cizgi(); if (tur === 'json') return JSON.parse(new TextDecoder().decode(ham)); if (tur === 'blob') return new Blob([ham], { type: 'image/webp' }); return ham.buffer;
     } catch (h) { clearTimeout(say); if (d >= 4) throw h; if (yol in BOY && d) $('yalt').textContent = 'Baglanyşyk haýal, gaýtadan synanyşylýar…'; await bekle(700 * (1 << d)); }
   }
 };
 function betik(ad, d) {
-  return new Promise(function (o, h) { var s = document.createElement('script'); s.src = KOK + ad + (d ? '?d=' + d : ''); s.onload = function () { inen[ad] = 1e12; cizgi(); o(); }; s.onerror = function () { s.remove(); h(Error(ad)); }; document.head.appendChild(s); })
-    .catch(function (h) { d = d || 0; if (d >= 4) throw h; return bekle(700 * (1 << d)).then(function () { return betik(ad, d + 1); }); });
+  var b = d ? '?d=' + d : SURUM; return new Promise(function (o, h) { var s = document.createElement('script'); s.src = KOK + ad + b; s.onload = function () { inen[ad] = 1e12; cizgi(); o(); }; s.onerror = function () { s.remove(); h(Error(ad)); }; document.head.appendChild(s); })
+    .catch(function (h) { d = d || 0; if (!d && b) { SURUM = ''; return betik(ad); } if (d >= 4) throw h; return bekle(700 * (1 << d)).then(function () { return betik(ad, d + 1); }); });
 }
 var sirala = function (L) { return L.reduce(function (p, a) { return p.then(function () { return betik(a); }); }, Promise.resolve()); };
 async function basla() {
