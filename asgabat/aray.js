@@ -72,8 +72,20 @@ function ukCiz() {
   g.setTransform(1, 0, 0, 1, X(ben.x), Y(ben.z)); g.rotate(-ben.h); g.scale(p, p); g.fillStyle = '#d3222c'; g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 6); g.lineTo(-10, 11); g.closePath(); g.stroke(); g.fill();
 }
 let ukB = false; const ukIste = () => { if (ukB) return; ukB = true; requestAnimationFrame(() => { ukB = false; if (!$('uly').hidden) ukCiz(); }); };
-function ulyAc() { dur(); uk = { x: ben.x, z: ben.z, s: .14 }; sec = null; gizle('uly', false); gizle('git', true); gizle('menu', true); gizle('sanaw', true); ukIste(); }
-function ukSec(ad, x, z) { const b = YOL.enYakin(x, z, { r: 400, rk: 1 }); if (!b) return; sec = { x: b.x, z: b.z, ad: ad || b.e.ad || 'Saýlanan ýer' }; $('git').textContent = 'Şu ýere git'; gizle('git', false); ukIste(); }
+function ulyAc() { dur(); uk = { x: ben.x, z: ben.z, s: .14 }; sec = null; gizle('uly', false); gizle('ubar', true); gizle('menu', true); gizle('sanaw', true); ukIste(); }
+function ukSec(ad, x, z) { const b = YOL.enYakin(x, z, { r: 400, rk: 1 }); if (!b) return; sec = { x: b.x, z: b.z, px: x, pz: z, ad: ad || b.e.ad || 'Saýlanan ýer' }; const y = derrewYok(); $('derrew').textContent = 'Derrew bar: ' + (y || manat(GIDER)); $('derrew').disabled = !!y; gizle('derrew', onceki !== 'oyun'); gizle('ubar', false); ukIste(); }
+/* Derrew bar: saýlanan ýere bada-bat geçmek, her geçiş GIDER manat. Pul diňe baranyňyzda alynýar; karta ýüklenmese yzyna gaýdylýar */
+const GIDER = 50, derrewYok = () => { const H = window.HAYAT || {}; return H.yzarda && H.yzarda() ? 'polisiýa yzyňyzda' : H.is && H.is.id !== 'm1' || H.musderi ? 'ilki işiňizi tamamlaň' : OYUN.kilit ? 'häzir mümkin däl' : K.pul < GIDER ? 'puluňyz ýetmeýär' : ''; };
+async function derrew() {
+  if (!sec || derrewYok()) return; const s = sec, b = YOL.enYakin(s.x, s.z, { r: 60, rk: 1 }); if (!b) return;
+  const e = b.e, o = [0, 0, 0, 0, 0, 0], bekle = t => new Promise(r => setTimeout(r, t)), eski = [ben.x, ben.z, ben.h, ben.kot];
+  const nokat = (yon, du) => { YOL.yolda(e, yon, sinir((yon > 0 ? b.s : e.L - b.s) + du, 1, e.L - 1), YOL.seritYan(e, YOL.seritSay(e) - 1), o); return [o[0], o[1], Math.atan2(-o[2], -o[3]), o[4]]; }, uz = yon => { const q = nokat(yon, 0); return Math.hypot(q[0] - s.px, q[1] - s.pz); }, yon = e.tek || uz(1) <= uz(-1) ? 1 : -1; // iki taraply ýolda saýlanan ýeriň tarapy
+  const bar = async q => { OYUN.koy(...q); const t0 = performance.now(); while (performance.now() - t0 < 9000 && !OYUN.tam(170)) await bekle(60); return OYUN.tam(170); };
+  dowam(); gizle('hud', true); OYUN.kilit = true; ARAY.gara(true); await bekle(380); const boldy = await bar(nokat(yon, 0));
+  if (!boldy) await bar(eski); else for (const du of [0, 8, -8, 16, -16, 24]) { if (du) OYUN.koy(...nokat(yon, du)); const S = Math.sin(ben.h), C = Math.cos(ben.h); if (![-1.7, 0, 1.7].some(k => OYUN.temas(ben.x - S * k, ben.z - C * k, 1))) break; }
+  OYUN.kilit = false; gizle('hud', false); ARAY.gara(false); if (!boldy) { ARAY.mesaj('Karta ýüklenmedi', 'Internedi barlaň. Pul alynmady.', 5, true); return; }
+  const h = OYUN.hedef; if (h && h.erkin && Math.hypot(h.x - ben.x, h.z - ben.z) < 120) OYUN.hedefKoy(null); if (Math.abs(ben.kot) < 1) K.yer = [+ben.x.toFixed(1), +ben.z.toFixed(1), +ben.h.toFixed(3), 0]; ARAY.pul(-GIDER); ARAY.mesaj(s.ad, manat(-GIDER), 3);
+}
 /* Sanaw: raýon, mekdep we beýleki ýerler; basylanda karta şol ýere süýşýär */
 const SANAW = [['Raýonlar', () => rayon.map(q => [q[0], q[1], q[2]])], ['Mekdepler', () => yerler.filter(q => q[1] === 'okuw').map(q => [q[0], q[2], q[3]])], ['Söwda', /sowda|bazar/], ['Dynç alyş', /park|yadygarlik|sport|teatr|muzey|metjit/], ['Beýlekiler', /talyp|keselhana|wokzal|howa|yangyc|otel|edara|bank/]];
 let sb = 0;
@@ -172,6 +184,7 @@ function girdi() {
   }
   const bas = (id, f) => { $(id).onclick = e => { e.currentTarget.blur(); f(); }; }; bas('men', () => ARAY.menu('is')); bas('gapan', nol); bas('map', ulyAc); bas('play', ARAY.basla); bas('bsalon', salonAc); bas('bmenu', () => ARAY.menu('saz')); bas('dowam', dowam); bas('uyap', dowam); bas('usan', () => { const a = $('sanaw').hidden; gizle('sanaw', !a); if (a) sanawCiz(); }); bas('snk', () => salonGos(-1)); bas('ssg', () => salonGos(1)); bas('syap', salonYap);
   bas('git', () => { if (!sec) return; const s = sec; dowam(); if (window.HAYAT && (HAYAT.is && HAYAT.is.id !== 'm1' || HAYAT.musderi)) { ARAY.mesaj('Ýol üýtgedilmedi', 'Ilki häzirki işiňizi tamamlaň.', 3); return; } OYUN.hedefKoy({ x: s.x, z: s.z, r: 22, ad: s.ad, erkin: true }); });
+  bas('derrew', derrew);
   bas('sal', () => { const t = sira[si]; if (K.ulag.includes(t.ad)) { K.sec = t.ad; OYUN.sakla(); salonCiz(); } else if (K.pul >= t.fiyat) { ARAY.pul(-t.fiyat); K.ulag.push(t.ad); K.sec = t.ad; OYUN.sakla(); SES.ac(); SES.cal('varis', .5); SES.diz([['yol', 'ulag']], null, true); salonCiz(); yaz('smag', 'Täze ulagyňyz gutly bolsun!'); } });
 }
 

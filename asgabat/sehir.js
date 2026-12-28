@@ -130,6 +130,17 @@ function zemin(ox, oz, sinif, kat) {
       }
     }
   }
+  /* komşu yüzeylerin arasında yuvarlamadan kalan birkaç santimlik yarıklardan gök görünmesin: 35 cm aşağıda kaba toprak (çukurların üstü boş) */
+  {
+    const D = [], R = kat ? kat.delik : []; for (const pol of R) for (const r of pol) for (let i = 0, n = r.length; i < n; i += 2) { const X = r[(i + 2) % n] - r[i], Z = r[(i + 3) % n] - r[i + 1], m = Math.ceil(Math.hypot(X, Z) / 2); for (let k = 0; k < m; k++) D.push(r[i] + X * k / m, r[i + 1] + Z * k / m); }
+    const icte = (x, z) => R.some(pol => { let c = false; for (const r of pol) for (let i = 0, n = r.length; i < n; i += 2) { const a = r[i + 1], b = r[(i + 3) % n]; if (a > z !== b > z && x < r[i] + (r[(i + 2) % n] - r[i]) * (z - a) / (b - a)) c = !c; } return c; });
+    const alt = (x, z, s) => {
+      let d = false; for (let i = 0; i < D.length && !d; i += 2) d = D[i] > x - 1.3 && D[i] < x + s + 1.3 && D[i + 1] > z - 1.3 && D[i + 1] < z + s + 1.3;
+      if (d) { if (s > 4) for (const a of [0, s / 2]) for (const b of [0, s / 2]) alt(x + a, z + b, s / 2); return; } if (icte(x + s / 2, z + s / 2)) return;
+      const a = kose(x, z, -.35, 3), b = kose(x + s, z, -.35, 3), c = kose(x + s, z + s, -.35, 3), e = kose(x, z + s, -.35, 3); I.ekle(a, c, b); I.ekle(a, e, c);
+    };
+    for (let i = 0; i < SEK; i += IZ) for (let j = 0; j < SEK; j += IZ) alt(i, j, IZ);
+  }
   if (kat) for (const c of [0, 1]) {    // köprü ve alt geçit üst yüzeyleri (mutlak yükseklik)
     const v = kat.v, t = kat.t[c], N = new Float32Array(v.length), yer = new Int32Array(v.length / 3).fill(-1);
     for (let i = 0; i < t.length; i += 3) { const a = 3 * t[i], b = 3 * t[i + 1], d = 3 * t[i + 2], ux = v[b] - v[a], uy = v[b + 1] - v[a + 1], uz = v[b + 2] - v[a + 2], wx = v[d] - v[a], wy = v[d + 1] - v[a + 1], wz = v[d + 2] - v[a + 2], nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; for (const q of [a, b, d]) { N[q] += nx; N[q + 1] += ny; N[q + 2] += nz; } }

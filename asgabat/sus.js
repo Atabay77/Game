@@ -278,7 +278,7 @@ const golay = (k, f) => { let q = yerler.get(k); if (q === undefined) { q = f();
 const bosmu = (x, z, r) => !OYUN.asfalt(x, z) && !OYUN.temas(x, z, r);
 const YAKYN = { 3: 130, 4: 130, 5: 190, 6: 380, 7: 420, 8: 480, 9: 260, 11: 300, 13: 230, 16: 260, 17: 260, 18: 170, 2: 240, 20: 150, 14: 170 };
 const GENEL = { 2: ['ORTA MEKDEP', 'okuw'], 3: ['ÇAGALAR BAGY', 'okuw'], 4: ['UNIWERSITET', 'talyp'], 5: ['HASSAHANA', 'keselhana'], 6: ['BANK', 'bank'], 7: ['MYHMANHANA', 'otel'], 9: ['RESTORAN', 'nahar'], 10: ['ÝANGYÇ', 'yangyc'], 11: ['', 'edara'], 12: ['TEATR', 'teatr'], 16: ['SÖWDA MERKEZI', 'sowda'], 17: ['WOKZAL', 'wokzal'], 18: ['BAZAR', 'bazar'] };
-function jayAdy(tur, x, z) { const G = GENEL[tur]; if (!G) return ''; let en = null, d = 95; for (const q of adlar.yer) { const m = Math.hypot(q[2] - x, q[3] - z); if (m < d && (q[1] === G[1] || tur === 11 && /edara|bank|muzey|keselhana/.test(q[1]))) { d = m; en = q[0]; } } if (en && tur === 2 && !/mekdep/i.test(en)) en = null; return (en || G[0]).toUpperCase().replace(/\.$/, ''); }
+function jayAdy(tur, x, z) { const G = GENEL[tur]; if (!G) return ''; let en = null, d = tur === 2 ? 130 : 95; for (const q of adlar.yer) { const m = Math.hypot(q[2] - x, q[3] - z); if (m < d && (q[1] === G[1] || tur === 11 && /edara|bank|muzey|keselhana/.test(q[1]))) { d = m; en = q[0]; } } if (en && tur === 2 && !/mekdep/i.test(en)) en = null; return (en || G[0]).toUpperCase().replace(/\.$/, ''); }
 const DUKANJYK = ['DÜKAN', 'MARKET', 'AZYK-OWKAT', 'SUWLUKLAR', 'GAZET', 'ÇÖREK'];
 let son = [1e9, 0], sekN = 0, T_ = null, gezek = 0, dizim = null;
 SUS.engel = null;

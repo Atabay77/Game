@@ -272,7 +272,7 @@ function kerwenGit() { kerwen.forEach((c, i) => { c.sabit = 0; c.s = izUc() - 12
 function kerwenAdim(dt) { if (!kerwen.length) return; if (!HAYAT.is || HAYAT.is.id !== 'm4') { kerwen = kerwen.filter(c => { if (uz(c.x, c.z, ben.x, ben.z) > 90) { YOL.sil(c); return false; } c.v = 0; c.sabit = 1; return true; }); return; } if (dt) kerwen.forEach((c, i) => { if (c.s !== undefined) takyp(c, 12 + i * 11, dt, 24); }); }
 
 /* ---------- Ýol polisiýasy ---------- */
-let pol = null, polT = 25, isyk = null; const JERIME = as => as > 40 ? 200 : as > 20 ? 100 : 50, kes = { gor: 0, bek: 0 };
+let pol = null, polT = 25, isyk = null; HAYAT.yzarda = () => !!pol && pol.faz !== 'garas' && pol.faz !== 'git'; const JERIME = as => as > 40 ? 200 : as > 20 ? 100 : 50, kes = { gor: 0, bek: 0 };
 HAYAT.polis = () => pol; HAYAT.radar = () => radarDog();
 function radarDog() {                    // öňümizdäki ýolda agajyň yzynda gizlenen polisiýa
   const P = FILO.bul('polis'); if (!P.d) { FILO.yukle(P); return 1; } const R = OYUN.nav.R, fx = -Math.sin(ben.h), fz = -Math.cos(ben.h), L = [], q = [0, 0, 0, 0, 0, 0];
