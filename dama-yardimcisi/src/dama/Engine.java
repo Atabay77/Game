@@ -17,6 +17,8 @@ public final class Engine {
     public Ends ends;
     /** Beraberliğin arayan tarafa puanı: -contempt (zayıf rakibe karşı beraberlikten kaçınmak için). */
     public int contempt = 0;
+    /** Kombo: arayan tarafın bir hamlede aldığı ikiden sonraki her taşa ek puan (en çok bu kadar). */
+    public int combo = 0;
 
     private final long[] tt;
     private final int ttMask;
@@ -133,6 +135,12 @@ public final class Engine {
 
     private int drawScore(int ply) { return (ply & 1) == 0 ? -contempt : contempt; }
 
+    /** Bir hamlede 3 ve daha çok taş aldım: sonunda öndeysem ek puan, ama en çok kazancın iki katı; kombo uğruna üstünlük harcanmaz. */
+    private int shot(int more, int alpha, int beta, int depth, int ply) {
+        int v = -search(-beta, more - alpha, depth, ply, true);
+        return v > 0 && v < NEAR ? v + Math.min(more, 2 * v) : v;
+    }
+
     private int search(int alpha, int beta, int depth, int ply, boolean cut) {
         int i = base + ply, own = ho[i], opp = hp[i], kings = hk[i];
         if ((++nodes & 511) == 0 && (stop || nodes >= maxNodes || System.nanoTime() - deadline > 0)) throw STOP;
@@ -202,8 +210,9 @@ public final class Engine {
             }
             long m = l[j];
             push(i, m);
-            int v;
-            if (c == 0) v = -search(-beta, -alpha, next, ply + 1, true);
+            int v, more = (ply & 1) == 0 ? combo * (Integer.bitCount((int) m) - 2) : 0;
+            if (more > 0) v = shot(more, alpha, beta, next, ply + 1);
+            else if (c == 0) v = -search(-beta, -alpha, next, ply + 1, true);
             else {
                 int r = 0;
                 if (lmr && !cap && depth >= 3 && c >= (pv ? 4 : 2) && !(Gen.kingAfter(m) && Gen.irreversible(m)) && bestV > -NEAR) {
@@ -259,8 +268,9 @@ public final class Engine {
                     int a = lo, bv = -INF;
                     for (int c = 0; c < n; c++) {
                         push(base, l[c]);
-                        int x;
-                        if (c == 0) x = -search(-hi, -a, d - 1, 1, true);
+                        int x, more = combo * (Integer.bitCount((int) l[c]) - 2);
+                        if (more > 0) x = shot(more, a, hi, d - 1, 1);
+                        else if (c == 0) x = -search(-hi, -a, d - 1, 1, true);
                         else {
                             x = -search(-a - 1, -a, d - 1, 1, true);
                             if (x > a && x < hi) x = -search(-hi, -a, d - 1, 1, true);

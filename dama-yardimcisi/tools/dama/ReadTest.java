@@ -26,7 +26,7 @@ public class ReadTest {
         for (int s = 0; s < 32; s++) if (o[s] == 1) b.append(' ').append(Rules.name(s));
         b.append(" | opp");
         for (int s = 0; s < 32; s++) if (o[s] == -1) b.append(' ').append(Rules.name(s));
-        for (int s = 0; s < 32; s++) if (o[s] == Reader.UNSURE) b.append(" ?").append(Rules.name(s));
+        for (int s = 0; s < 32; s++) if (Reader.unsure(o[s])) b.append(Reader.full(o[s]) ? " #" : " ?").append(Rules.name(s));
         return b.toString();
     }
 
@@ -40,7 +40,9 @@ public class ReadTest {
             System.out.printf("%dx%d: arama %.0f ms%n", f.w, f.h, t / 1e6);
             if (b == null) { System.out.println("tahta yok"); continue; }
             System.out.printf("tahta x %.1f y %.1f kare %.2f ayna %b kalite %.1f%n", b.x, b.y, b.cell, b.mirror, b.quality);
-            Reader.Look k = Reader.learn(f, b, null);
+            Reader.Look k = Reader.known(f, b);
+            System.out.print(k == null ? "renkler ogrenildi: " : "bilinen oyun: ");
+            if (k == null) k = Reader.learn(f, b, null);
             System.out.printf("bos %06x benim %06x rakip %06x%n", k.wood, k.mine, k.opp);
             byte[] o = Reader.read(f, b, k, null);
             System.out.println(text(o));
@@ -48,12 +50,9 @@ public class ReadTest {
             System.out.print("oynayabilen:");
             for (int s = 0; s < 32; s++) if ((g >>> s & 1) != 0) System.out.print(" " + Rules.name(s));
             System.out.println();
-            for (int who = 1; who >= -1; who -= 2) {
-                int[] man = Reader.typical(f, b, o, who);
-                StringBuilder q = new StringBuilder();
-                for (int s = 0; s < 32; s++) if (o[s] == who) q.append(String.format(" %.1f", Reader.oddness(f, b, s, man, null)));
-                System.out.println((who == 1 ? "benim" : "rakip") + " taslarin farki:" + q);
-            }
+            System.out.print("damlar:");
+            for (int s = 0; s < 32; s++) if (o[s] != 0 && Reader.crown(f, b, s, null)) System.out.print(" " + Rules.name(s));
+            System.out.println();
         }
     }
 }

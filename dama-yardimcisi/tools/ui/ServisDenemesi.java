@@ -13,6 +13,8 @@ import android.view.WindowManager;
 import dama.Arrow;
 import dama.GameSim;
 import dama.Rules;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.ByteBuffer;
@@ -21,6 +23,7 @@ import java.util.List;
 import java.util.Random;
 import javax.imageio.ImageIO;
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -35,7 +38,10 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowSettings;
 import org.robolectric.shadows.ShadowSystemClock;
 
-/** Ekran izleme servisini taklit ekran görüntüsüyle baştan sona çalıştırır: izin -> yakalama -> tahta -> hamle -> ok. */
+/**
+ * Ekran izleme servisini taklit ekran görüntüsüyle baştan sona çalıştırır: izin -> yakalama -> tahta -> hamle -> ok.
+ *   -Dshot=<ekran.png> taşların ve tahtanın kesildiği görüntü; -Dshot2=<ekran.png> d4'ün c5'i yemek zorunda olduğu gerçek görüntü
+ */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "w384dp-h832dp-450dpi", shadows = ServisDenemesi.FakeReader.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -94,6 +100,8 @@ public class ServisDenemesi {
     }
 
     WatchService s;
+    ServiceController<WatchService> c;
+    Projection p;
 
     void step() throws Exception {
         ShadowSystemClock.advanceBy(Duration.ofMillis(75));
@@ -103,30 +111,76 @@ public class ServisDenemesi {
         Assert.assertNull(e, e);
     }
 
-    @Test public void serviceShowsMove() throws Exception {
+    void open() throws Exception {
         ShadowSettings.setCanDrawOverlays(true);
-        Projection p = new Projection();
+        p = new Projection();
         Bundle b = new Bundle();
         b.putBinder("android.media.projection.extra.EXTRA_MEDIA_PROJECTION", p);
         Intent in = new Intent(RuntimeEnvironment.getApplication(), WatchService.class).putExtra("code", -1).putExtra("data", new Intent().putExtras(b));
-        ServiceController<WatchService> c = Robolectric.buildService(WatchService.class, in).create().startCommand(0, 1);
+        c = Robolectric.buildService(WatchService.class, in).create().startCommand(0, 1);
         s = c.get();
         Assert.assertSame(s, WatchService.running);
         for (int i = 0; i < 1000 && s.reader == null; i++) step();
         System.out.println("yakalama " + s.reader.getWidth() + "x" + s.reader.getHeight());
-
         GameSim.cut(ImageIO.read(new File(System.getProperty("shot"))));
+    }
+
+    void close() {
+        c.destroy();
+        Assert.assertTrue(p.stopped);
+        Assert.assertNull(WatchService.running);
+    }
+
+    static BufferedImage draw(GameSim.View v) {
+        BufferedImage im = new BufferedImage(540, 1170, BufferedImage.TYPE_INT_RGB);
+        GameSim.draw(im, v);
+        return im;
+    }
+
+    /** Kullanıcının 1.0.0'da takıldığı oyun: diziliş, c3-d4, rakip b6-c5 ve pencere 83 piksel kayıyor; yemek zorunlu, öbür taşlar perdeli. */
+    @Test public void mustCapture() throws Exception {
+        Assume.assumeNotNull(System.getProperty("shot2"));
+        open();
+        GameSim.View v = new GameSim.View();
+        v.b = Rules.start();
+        FakeReader.screen = draw(v);
+        for (int i = 0; i < 600 && s.arrow.getVisibility() != View.VISIBLE; i++) step();
+        Assert.assertEquals(View.VISIBLE, s.arrow.getVisibility());
+        v.b[Rules.square(2, 2)] = 0;
+        v.b[Rules.square(3, 3)] = 1;
+        FakeReader.screen = draw(v);
+        for (int i = 0; i < 600 && s.arrow.getVisibility() == View.VISIBLE; i++) step();
+        BufferedImage im = ImageIO.read(new File(System.getProperty("shot2"))), half = new BufferedImage(540, 1170, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = half.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(im, 0, 0, 540, 1170, null);
+        g.dispose();
+        long t0 = android.os.SystemClock.uptimeMillis();
+        FakeReader.screen = half;
+        for (int i = 0; i < 600 && s.arrow.getVisibility() != View.VISIBLE; i++) step();
+        Assert.assertEquals(View.VISIBLE, s.arrow.getVisibility());
+        Arrow a = s.arrow.arrow;
+        System.out.printf("yemek zorunlu ekran: ok %.0f,%.0f -> %.0f,%.0f, ekrandaki saatle %d ms%n", a.x[0], a.y[0], a.x[1], a.y[1], android.os.SystemClock.uptimeMillis() - t0);
+        Assert.assertEquals(2, a.x.length);
+        Assert.assertArrayEquals(new float[]{241.7f, 652.2f, 128.9f, 539.4f}, new float[]{a.x[0], a.y[0], a.x[1], a.y[1]}, 2); // d4 -> b6, kaymış tahtada
+        close();
+    }
+
+    @Test public void serviceShowsMove() throws Exception {
+        open();
         GameSim.View v = new GameSim.View();
         v.b = Rules.start();
         Random r = new Random(5);
+        int forced = 0;
         for (int ply = 0; ply < 16; ply++) {
             boolean mine = ply % 2 == 0;
             byte[] q = mine ? v.b : Rules.flip(v.b);
             List<Rules.Step> l = Rules.legal(q.clone(), false);
-            v.glow = 0;
+            v.glow = v.veiled = 0;
+            v.must = l.get(0).captured != 0;
             if (mine) for (Rules.Step m : l) v.glow |= 1 << m.from();
-            BufferedImage im = new BufferedImage(540, 1170, BufferedImage.TYPE_INT_RGB);
-            GameSim.draw(im, v);
+            if (mine && v.must) { v.veiled = Rules.own(v.b) & ~v.glow; forced++; }
+            BufferedImage im = draw(v);
             long t0 = System.nanoTime();
             FakeReader.screen = im;
             Rules.Step m = null;
@@ -147,6 +201,8 @@ public class ServisDenemesi {
             byte[] n = Rules.play(q, m);
             v.b = mine ? n : Rules.flip(n);
         }
+        System.out.println("yemek zorunlu olan hamlem: " + forced);
+        Assert.assertTrue(forced > 0);
         // düğmeye dokununca baştan bakar, sürükleyince yer değiştirir
         int y = ((WindowManager.LayoutParams) s.button.getLayoutParams()).y;
         touch(0, 0);
@@ -159,9 +215,7 @@ public class ServisDenemesi {
         touch(0, -300); // tahtanın üstüne bırakıldı: hemen altına kaçar (tahtanın altı 1616)
         y = ((WindowManager.LayoutParams) s.button.getLayoutParams()).y;
         Assert.assertTrue("düğme " + y, y >= 1614 && y < 1660);
-        c.destroy();
-        Assert.assertTrue(p.stopped);
-        Assert.assertNull(WatchService.running);
+        close();
     }
 
     void touch(float dx, float dy) {

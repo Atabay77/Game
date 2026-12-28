@@ -37,6 +37,7 @@ public final class Tracker {
     private byte[] seen;
     private long since;
     private int looks; // sıra değişeli kaç kare görüldü
+    private long lit; // önceki karedeki ışıklar
     private boolean switched; // bu hamlede ışığa bakıp kural değişti mi
 
     public boolean ready() { return !line.isEmpty(); }
@@ -59,8 +60,13 @@ public final class Tracker {
             seen = occ.clone();
             since = now;
         }
-        int unsure = 0;
-        for (int s = 0; s < 32; s++) if (Reader.unsure(occ[s]) && !(ready() && Math.abs(board()[s]) == 2)) unsure++; // süslü dam zaten biliniyor
+        if (glow != lit) { // ışıklar yanıp sönerken bakılmaz
+            lit = glow;
+            glow = 0;
+        }
+        int unsure = 0, strange = 0;
+        for (int s = 0; s < 32; s++)
+            if (Reader.unsure(occ[s]) && !Reader.hidden(occ[s])) if (Reader.full(occ[s])) strange++; else unsure++;
         long age = now - since;
         if (unsure > 3 || unsure > 0 && age < MID) return false; // hareket sürüyor olabilir; durduysa kalanı oyunun gidişinden anlaşılır
         looks++;
@@ -93,21 +99,32 @@ public final class Tracker {
                     return true;
                 }
         }
-        if (age < (ready() ? SLOW * 2 : QUICK * 2)) return false;
+        if (age < (ready() ? SLOW * 2 : QUICK * 2) || unsure + strange > 3) return false;
         if (!ready() && begins(occ)) return true;
         byte[] p = new byte[32];
         int mine = 0, opp = 0;
         for (int s = 0; s < 32; s++) {
             p[s] = Reader.unsure(occ[s]) && ready() ? board()[s] : Reader.guess(occ[s]); // okunamayan karede bilinen taş durur
+            if (p[s] == 0 && Reader.full(occ[s]) && (p[s] = Reader.guess(occ[s])) == 0) return false; // kimin taşı belli değil
             if (p[s] > 0) mine++; else if (p[s] < 0) opp++;
         }
         if (mine > 12 || opp > 12 || mine + opp == 0) return false;
         if (ready() && age < 5000) { // taş sayısı artmaz: oyunun seçim ışıkları taş sanılmış olabilir
+            if (mid(line.get(line.size() - 1), occ, rus)) return false;
             for (byte b : board()) if (b > 0) mine--; else if (b < 0) opp--;
             if (mine > 0 || opp > 0) return false;
         }
         for (int s = 0; s < 32; s++)
-            if (Math.abs(p[s]) == 1 && (Rules.row(s) == (p[s] > 0 ? 7 : 0) || look != null && look.isKing(s))) p[s] *= 2;
+            if (Math.abs(p[s]) == 1)
+                if (ready() && Integer.signum(board()[s]) == p[s]) p[s] = board()[s]; // yerinde duran taş neyse odur
+                else if (Rules.row(s) == (p[s] > 0 ? 7 : 0) || look != null && look.isKing(s)) p[s] *= 2;
+        for (int k = -2; k <= 2 && ready(); k += 4) { // yer değiştiren tek taş damsa hâlâ damdır
+            int from = -1, to = -1, n = 0;
+            for (int s = 0; s < 32; s++)
+                if (p[s] * k <= 0 && board()[s] * k > 0) { from = s; n++; }
+                else if (p[s] * k > 0 && board()[s] * k <= 0) { to = s; n += 9; }
+            if (n == 10 && board()[from] == k) p[to] = (byte) k;
+        }
         line.clear();
         add(new Node(p, 1, 0));
         return true;
@@ -122,11 +139,18 @@ public final class Tracker {
         switched = false;
     }
 
-    /** Okunan diliş bu konum mu? Okunamayan kareler ve damın rengi (üstündeki süs yanıltabilir) sayılmaz. */
+    /** Okunan diliş bu konum mu? Okunamayan kareler, rengi bilinmeyen taş ve damın rengi (üstündeki süs yanıltabilir) sayılmaz. */
     static boolean same(byte[] pos, byte[] occ) {
         for (int s = 0; s < 32; s++)
-            if (!Reader.unsure(occ[s]) && (Math.abs(pos[s]) == 2 ? occ[s] == 0 : Integer.signum(pos[s]) != occ[s])) return false;
+            if (Reader.full(occ[s]) ? pos[s] == 0 : !Reader.unsure(occ[s]) && (Math.abs(pos[s]) == 2 ? occ[s] == 0 : Integer.signum(pos[s]) != occ[s])) return false;
         return true;
+    }
+
+    /** Kaç dam okunandan başka renkte? Dilişi birden çok hamle açıklıyorsa bunun en az olduğu doğrudur. */
+    private static int wrong(byte[] pos, byte[] occ) {
+        int n = 0;
+        for (int s = 0; s < 32; s++) if (Math.abs(pos[s]) == 2 && pos[s] * Reader.guess(occ[s]) < 0) n++;
+        return n;
     }
 
     /** Yeni oyun mu: başlangıç dizilişi ya da rakibin ilk hamlesi? */
@@ -142,12 +166,13 @@ public final class Tracker {
     /** Sırası gelenin bir hamlesi bu dilişi veriyorsa ondan sonraki konum, yoksa null. */
     private static Node next(Node n, byte[] occ, boolean rules) {
         byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
+        Node best = null;
         for (Rules.Step m : Rules.legal(b.clone(), rules)) {
             byte[] r = Rules.play(b, m);
             if (n.turn != 1) r = Rules.flip(r);
-            if (same(r, occ)) return new Node(r, -n.turn, code(b, m));
+            if (same(r, occ) && (best == null || wrong(r, occ) < wrong(best.pos, occ))) best = new Node(r, -n.turn, code(b, m));
         }
-        return null;
+        return best;
     }
 
     private boolean one(Node n, byte[] occ, boolean rules) {
@@ -169,14 +194,33 @@ public final class Tracker {
     /** Arada bir kare kaçtıysa: bir hamle ve hemen cevabı. */
     private boolean two(Node n, byte[] occ, boolean rules) {
         byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
+        Node first = null, best = null;
         for (Rules.Step m : Rules.legal(b.clone(), rules)) {
             byte[] r = Rules.play(b, m);
             Node k = new Node(n.turn != 1 ? Rules.flip(r) : r, -n.turn, code(b, m)), z = next(k, occ, rules);
-            if (z == null) continue;
-            add(k);
-            add(z);
-            return true;
+            if (z == null || best != null && wrong(z.pos, occ) >= wrong(best.pos, occ)) continue;
+            first = k;
+            best = z;
         }
+        if (best == null) return false;
+        add(first);
+        add(best);
+        return true;
+    }
+
+    /** Çoklu yemenin ortası mı: taş ara karede bekliyor, hamle bitmedi. Geçilen taşlar kalkmış ya da daha duruyor olabilir. */
+    private static boolean mid(Node n, byte[] occ, boolean rules) {
+        byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
+        for (Rules.Step m : Rules.legal(b.clone(), rules))
+            for (int i = 1; i < m.path.length - 1; i++) {
+                byte[] r = b.clone();
+                r[m.from()] = 0;
+                r[m.path[i]] = b[m.from()];
+                if (n.turn != 1) r = Rules.flip(r);
+                int cap = n.turn == 1 ? m.captured : Integer.reverse(m.captured);
+                for (int s = 0; s < 32; s++) if ((cap >>> s & 1) != 0 && occ[s] == 0) r[s] = 0;
+                if (same(r, occ)) return true;
+            }
         return false;
     }
 
@@ -184,7 +228,8 @@ public final class Tracker {
         return Gen.move(m.from(), m.to(), m.captured, m.king ? 1 : 0, m.captured != 0 || b[m.from()] == Rules.MAN ? 1 : 0);
     }
 
-    private static int movers(byte[] b, boolean rules) {
+    /** Benim oynayabilen taşlarım. */
+    static int movers(byte[] b, boolean rules) {
         int f = 0;
         for (Rules.Step m : Rules.legal(b.clone(), rules)) f |= 1 << m.from();
         return f;

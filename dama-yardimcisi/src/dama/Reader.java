@@ -12,6 +12,8 @@ public final class Reader {
         public float x, y, cell;
         /** Taşlar sol alt kareye konmuyorsa tahta aynalıdır. */
         public boolean mirror;
+        /** Taş konan kareler öbürlerinden koyu mu? */
+        boolean dark;
         public float quality;
 
         /** Oynanan karenin ekrandaki ortası. */
@@ -20,18 +22,15 @@ public final class Reader {
         int col(int s) { return mirror ? 7 - Rules.col(s) : Rules.col(s); }
     }
 
-    /** Oyunun görünüşü: boş kare ve taş renkleri, düz taşın resmi (damı ayırmak için). */
+    /** Oyunun görünüşü: boş kare ve taş renkleri. */
     public static final class Look {
         public int wood, mine, opp;
-        public int[] manMine, manOpp;
 
         void swap() {
-            int c = mine; mine = opp; opp = c;
-            int[] m = manMine; manMine = manOpp; manOpp = m;
+            int c = mine;
+            mine = opp;
+            opp = c;
         }
-
-        /** Bu renkteki düz taşın bilinen resmi; bilinmiyorsa null. */
-        int[] man(int color) { return dist(color, mine) < 40 ? manMine : dist(color, opp) < 40 ? manOpp : null; }
     }
 
     /** Ekranda bizim çizdiğimiz yerler okumaya katılmaz. */
@@ -41,13 +40,20 @@ public final class Reader {
 
     /** Okunamayan kare: UNSURE - 1 / UNSURE / UNSURE + 1 (en çok rakibe / boşa / bana benziyor). */
     public static final int UNSURE = 9;
-    static final int GRID = 16;
+    /** Boş olmadığı kesin, taşın rengi bilinmiyor: FULL - 1 / FULL / FULL + 1. */
+    public static final int FULL = 19;
+    /** Okumuz ya da düğmemiz örtüyor: HIDDEN - 1 / HIDDEN / HIDDEN + 1. */
+    public static final int HIDDEN = 29;
     /** Üç renge de bundan uzak nokta (süs, ışık) oy vermez. Gerçek ekranda taşların en çok %6'sı böyle. */
     private static final int STRANGE = 60 * 60;
+    /** Zeminin açığı ve koyusu aynı tondadır: gerçek ağaçta sapma en çok 10, ışıklı karede 18; perdenin altındaki altın 45, kırmızı 39. */
+    private static final int TONE = 25 * 25;
 
     static boolean unsure(byte b) { return b > 1; }
+    static boolean hidden(byte b) { return b >= HIDDEN - 1; }
+    static boolean full(byte b) { return b >= FULL - 1 && b <= FULL + 1; }
     /** Okunamayan karede en yakın tahmin. */
-    static byte guess(byte b) { return b > 1 ? (byte) (b - UNSURE) : b; }
+    static byte guess(byte b) { return (byte) (hidden(b) ? b - HIDDEN : full(b) ? b - FULL : b > 1 ? b - UNSURE : b); }
 
     // ---- renk ----
 
@@ -57,6 +63,22 @@ public final class Reader {
     }
 
     static double dist(int a, int b) { return Math.sqrt(dist2(a, b)); }
+
+    /** Yemek zorunluyken oyun, oynayamayan taşların üstüne yarı saydam kahverengi (85, 33, 6) bir perde çeker. */
+    static int veil(int c) { return ((c >> 16 & 255) + 85) / 2 << 16 | ((c >> 8 & 255) + 33) / 2 << 8 | ((c & 255) + 6) / 2; }
+
+    /** Zemin rengine uzaklık; aynı tonda değilse zemin sayılmaz. */
+    private static int ground(int c, int wood) {
+        int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, x = wood >> 16 & 255, y = wood >> 8 & 255, z = wood & 255;
+        float dot = r * x + g * y + b * z;
+        return r * r + g * g + b * b - dot * dot / (x * x + y * y + z * z + 1) > TONE ? STRANGE + 1 : dist2(c, wood);
+    }
+
+    /** Altın sarısı mı: damın tacı ve seçilen taşın gideceği karelerdeki nokta (perdeli de olsa). Sarılık oranı taşlarda ve zeminde en çok .25, taçta .47-.55. */
+    static boolean gold(int c) {
+        int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+        return r >= g && (g - b) * 10 > r * 3;
+    }
 
     static int median(int[] c, int n) {
         int out = 0;
@@ -125,21 +147,23 @@ public final class Reader {
                 if (near > 45) pieces[p]++;
             }
         b.mirror = pieces[0] == pieces[1] ? tone[1] < tone[0] : pieces[1] > pieces[0];
+        b.dark = b.mirror == tone[1] < tone[0];
         b.quality = check(f, b);
         return b.quality < 2 ? null : b;
     }
 
-    /** Tahtanın yerini bir daha ölçer (açılırken hareket ediyor olabilir). Kaydıysa düzeltir ve true döner. */
+    /** Tahtanın yerini bir daha ölçer (açılırken hareket ediyor olabilir). Belirgin kaydıysa true. */
     static boolean moved(Frame f, Board b) {
         Board n = new Board();
         n.x = b.x;
         n.y = b.y;
         n.cell = b.cell;
-        if (!align(f, n) || Math.abs(n.x - b.x) + Math.abs(n.y - b.y) + 8 * Math.abs(n.cell - b.cell) < .04f * b.cell) return false;
+        if (!align(f, n)) return false;
+        boolean far = Math.abs(n.x - b.x) + Math.abs(n.y - b.y) + 8 * Math.abs(n.cell - b.cell) >= .04f * b.cell;
         b.x = n.x;
         b.y = n.y;
         b.cell = n.cell;
-        return true;
+        return far;
     }
 
     static int light(int c) { return (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); }
@@ -237,11 +261,12 @@ public final class Reader {
         return f.rgb(X < 0 ? 0 : X >= f.w ? f.w - 1 : X, Y < 0 ? 0 : Y >= f.h ? f.h - 1 : Y);
     }
 
-    /** Tahta hâlâ orada mı? 2'nin altı: yok (başka ekran, pencere açık...). */
+    /** Tahta hâlâ orada mı? 2'nin altı: yok (başka ekran, pencere açık, tahta kaymış...). */
     public static float check(Frame f, Board b) {
         if (b.x < -1 || b.y < -1 || b.x + 8 * b.cell > f.w + 1 || b.y + 8 * b.cell > f.h + 1) return 0;
         int[] n = new int[2];
         double[] m = new double[2], v = new double[2];
+        int[][][] line = new int[2][16][17]; // her satırın ve sütunun köşeleri (sonuncu: kaç tane)
         for (int i = 0; i < 8; i++)
             for (int j = 0; j < 8; j++) {
                 int play = ((i + 7 + j) & 1) == (b.mirror ? 1 : 0) ? 1 : 0; // taş konan kare mi
@@ -249,25 +274,44 @@ public final class Reader {
                     float o = k == 0 ? 0 : .40f, cx = b.x + (j + .5f + ((k & 1) == 0 ? -o : o)) * b.cell, cy = b.y + (i + .5f + (k <= 2 ? -o : o)) * b.cell;
                     int l = light(at(f, cx, cy));
                     n[play]++; m[play] += l; v[play] += (double) l * l;
+                    if (k == 0) continue;
+                    line[play][i][line[play][i][16]++] = l;
+                    line[play][8 + j][line[play][8 + j][16]++] = l;
                 }
             }
-        double a = m[0] / n[0], c = m[1] / n[1];
-        return Math.abs(a - c) < 60 ? 0 : (float) (Math.abs(a - c) / Math.sqrt(v[0] / n[0] - a * a + v[1] / n[1] - c * c + 100));
+        double a = m[0] / n[0], c = m[1] / n[1], d = b.dark ? a - c : c - a;
+        if (d < 60) return 0;
+        // iki renk her satırda ve her sütunda ayrı ayrı görünmeli; yoksa tahta kaymış ya da bir yanı kapanmıştır
+        for (int i = 0; i < 16; i++) {
+            java.util.Arrays.sort(line[0][i], 0, 16);
+            java.util.Arrays.sort(line[1][i], 0, 16);
+            int e = line[0][i][8] - line[1][i][8];
+            if ((b.dark ? e : -e) < .4 * d) return 0;
+        }
+        return (float) (d / Math.sqrt(v[0] / n[0] - a * a + v[1] / n[1] - c * c + 100));
     }
 
     // ---- taşları okuma ----
 
-    /** Karedeki taş bölgesinin örnek noktaları (kare boyuna göre, ortadan). */
+    /** Karenin örnek noktaları (kare boyuna göre, ortadan): önce CORE tane orta nokta, sonra taşın kenar bölgesi. */
     private static final float[] PX, PY;
+    private static final int CORE;
 
     static {
-        int n = 0;
+        int n = 0, core = 0;
         float[] x = new float[400], y = new float[400];
-        for (int i = -7; i <= 7; i++)
-            for (int j = -7; j <= 7; j++)
-                if (i * i + j * j <= 45) { x[n] = j * .054f; y[n++] = i * .054f; }
+        for (int z = 0; z < 2; z++)
+            for (int i = -8; i <= 8; i++)
+                for (int j = -8; j <= 8; j++) {
+                    int q = i * i + j * j;
+                    if (z == 0 ? q > 28 : q <= 28 || q > 57) continue;
+                    x[n] = j * .054f;
+                    y[n++] = i * .054f - z * .02f;
+                    if (z == 0) core = n;
+                }
         PX = java.util.Arrays.copyOf(x, n);
         PY = java.util.Arrays.copyOf(y, n);
+        CORE = core;
     }
 
     private static int cellColor(Frame f, Board b, int s, Mask mask) {
@@ -280,14 +324,29 @@ public final class Reader {
         return n < 8 ? -1 : median(c, n);
     }
 
+    /** Kullanıcının oyunundaki renkler; tahta o tahtaya benzemiyorsa null. */
+    static Look known(Frame f, Board b) {
+        Look k = new Look();
+        k.wood = 0x7E4E3A;
+        k.mine = 0xFFFCCB;
+        k.opp = 0xCF4447;
+        return dist(k.wood, wood(f, b)) < 25 ? k : null;
+    }
+
+    /** Taş konan karelerin zemini (köşelerinden). */
+    private static int wood(Frame f, Board b) {
+        int[] c = new int[128];
+        for (int s = 0; s < 32; s++)
+            for (int i = 0; i < 4; i++)
+                c[s * 4 + i] = at(f, b.cx(s) + ((i & 1) == 0 ? -.42f : .42f) * b.cell, b.cy(s) + (i < 2 ? -.42f : .42f) * b.cell);
+        return median(c, 128);
+    }
+
     /** Renkleri bu kareden öğrenir. Taşlar iki belirgin renge ayrılmıyorsa null. */
     public static Look learn(Frame f, Board b, Mask mask) {
         Look k = new Look();
-        int[] cor = new int[128], col = new int[32];
-        for (int s = 0; s < 32; s++)
-            for (int i = 0; i < 4; i++)
-                cor[s * 4 + i] = at(f, b.cx(s) + ((i & 1) == 0 ? -.42f : .42f) * b.cell, b.cy(s) + (i < 2 ? -.42f : .42f) * b.cell);
-        k.wood = median(cor, 128);
+        int[] col = new int[32];
+        k.wood = wood(f, b);
         int far = -1;
         double fd = 0;
         boolean[] piece = new boolean[32];
@@ -321,70 +380,73 @@ public final class Reader {
         return k;
     }
 
-    /** Her karede: 0 boş, 1 benim, -1 rakip; okunamazsa UNSURE'a yakın bir değer. */
+    /**
+     * Her karede: 0 boş, 1 benim, -1 rakip; okunamazsa UNSURE'a, FULL'a ya da HIDDEN'a yakın bir değer.
+     * Gerçek ekranda boş karenin ortası hep zemindir (son hamlenin halkası kenardadır); hamle noktası ortayı kaplar, kenarda zemin görünür;
+     * taş kenarına kadar kapatır, damın tacı da dahil.
+     */
     public static byte[] read(Frame f, Board b, Look k, Mask mask) {
         byte[] r = new byte[32];
+        int vm = veil(k.mine), vo = veil(k.opp), edge = PX.length - CORE;
         for (int s = 0; s < 32; s++) {
-            int w = 0, m = 0, o = 0, seen = 0;
+            int mid = 0, seen = 0, mw = 0, w = 0, m = 0, o = 0, gold = 0, au = 0; // mid, mw, gold: ortada görünen nokta, zemin, altın; seen, w, au: bütün karede
             for (int i = 0; i < PX.length; i++) {
                 float x = b.cx(s) + PX[i] * b.cell, y = b.cy(s) + PY[i] * b.cell;
                 if (mask != null && mask.covers(x, y)) continue;
+                int c = at(f, x, y);
+                boolean core = i < CORE;
                 seen++;
-                int c = at(f, x, y), dw = dist2(c, k.wood), dm = dist2(c, k.mine), dn = dist2(c, k.opp);
+                if (core) mid++;
+                if (gold(c)) { au++; if (core) gold++; continue; }
+                int dw = ground(c, k.wood), dm = Math.min(dist2(c, k.mine), dist2(c, vm)), dn = Math.min(dist2(c, k.opp), dist2(c, vo));
                 if (Math.min(dw, Math.min(dm, dn)) > STRANGE) continue;
-                if (dw <= dm && dw <= dn) w++; else if (dm <= dn) m++; else o++;
+                if (dw <= dm && dw <= dn) { w++; if (core) mw++; } else if (dm <= dn) m++; else o++;
             }
-            int n = w + m + o, top = Math.max(w, Math.max(m, o)), like = top == w ? 0 : top == m ? 1 : -1;
-            // yarıdan azı görünen kareye güvenilmez (kenardaki ince şerit yanıltır); çoğu yabancı renkse boş da sayılmaz
-            boolean sure = seen * 2 >= PX.length && top * 100 >= n * 58 && (like != 0 || n * 2 >= seen);
-            r[s] = (byte) (n < 12 ? UNSURE : sure ? like : UNSURE + like);
+            int top = Math.max(m, o), like = Integer.signum(m - o), rim = seen - mid;
+            if (seen * 2 < PX.length || mid * 3 < CORE) r[s] = (byte) (HIDDEN + (w > top ? 0 : like)); // ince şerit yanıltır
+            else if (mw * 4 >= mid * 3 || gold * 10 >= mid * 7 || rim * 3 >= edge && (w - mw) * 5 >= rim * 3) r[s] = 0;
+            else if (w * 4 > seen) r[s] = (byte) (UNSURE + (w > top ? 0 : like)); // hareket eden taş (perdeli taşın alt kenarı da %13 zemine benzer)
+            else r[s] = (byte) (top * 2 >= seen - au && top >= 3 * Math.min(m, o) ? like : FULL + like); // altın kimsenin rengi değil
         }
         return r;
     }
 
-    /** Taşın ortasının küçük resmi. */
-    static int[] face(Frame f, Board b, int s) {
-        int[] g = new int[GRID * GRID];
-        for (int i = 0; i < GRID; i++)
-            for (int j = 0; j < GRID; j++)
-                g[i * GRID + j] = at(f, b.cx(s) + ((j + .5f) / GRID - .5f) * .6f * b.cell, b.cy(s) + ((i + .5f) / GRID - .5f) * .6f * b.cell);
-        return g;
-    }
-
-    /** Karelerdeki taşların ortak (ortanca) resmi: düz taş böyle görünür. */
-    public static int[] typical(Frame f, Board b, byte[] occ, int who) {
-        int n = 0;
-        int[][] all = new int[32][];
-        for (int s = 0; s < 32; s++) if (occ[s] == who) all[n++] = face(f, b, s);
-        if (n == 0) return null;
-        int[] out = new int[GRID * GRID], c = new int[n];
-        for (int i = 0; i < out.length; i++) {
-            for (int j = 0; j < n; j++) c[j] = all[j][i];
-            out[i] = median(c, n);
+    /** Karedeki taşın üstünde altın taç var mı? (Gerçek damda ortanın %47'si altın, düz taşta %0.) */
+    static boolean crown(Frame f, Board b, int s, Mask mask) {
+        int n = 0, gold = 0;
+        for (int i = 0; i < CORE; i++) {
+            float x = b.cx(s) + PX[i] * b.cell, y = b.cy(s) + PY[i] * b.cell;
+            if (mask != null && mask.covers(x, y)) continue;
+            n++;
+            if (gold(at(f, x, y))) gold++;
         }
-        return out;
+        return n * 3 >= CORE && gold * 7 >= n;
     }
 
-    /** Taşın düz taş resminden farkı (0-255 ortalama renk farkı); damda belirgin büyüktür. */
-    public static double oddness(Frame f, Board b, int s, int[] man, Mask mask) {
-        double sum = 0;
-        int n = 0;
-        for (int i = 0; i < GRID; i++)
-            for (int j = 0; j < GRID; j++) {
-                float x = b.cx(s) + ((j + .5f) / GRID - .5f) * .6f * b.cell, y = b.cy(s) + ((i + .5f) / GRID - .5f) * .6f * b.cell;
-                if (mask != null && mask.covers(x, y)) continue;
-                sum += dist(at(f, x, y), man[i * GRID + j]);
-                n++;
-            }
-        return n < 30 ? 0 : sum / n;
+    /** Bu renkteki taş perdenin altında mı? (Gerçek ekranda perdeli taşta kendi rengi hiç görünmez; perdesiz damın gölgeleri de perdeye benzer: 48'e 74 nokta.) */
+    private static boolean veiled(Frame f, Board b, int s, int color, Mask mask) {
+        int v = veil(color), open = 0, dim = 0;
+        for (int i = 0; i < PX.length; i++) {
+            float x = b.cx(s) + PX[i] * b.cell, y = b.cy(s) + PY[i] * b.cell;
+            if (mask != null && mask.covers(x, y)) continue;
+            int c = at(f, x, y), a = dist2(c, color), d = dist2(c, v);
+            if (Math.min(a, d) <= STRANGE) if (a <= d) open++; else dim++;
+        }
+        return dim > 4 * open;
     }
 
     /**
-     * Oynayabilen taşlarımın altındaki sarı ışık (oyun gösteriyorsa sıra bendedir): alt 32 bit ışıklı kareler,
-     * üst 32 bit bizim ok ya da düğmemiz örttüğü için bakılamayan kareler.
+     * Oyunun «oynayabilir» diye gösterdiği taşlarım (gösteriyorsa sıra bendedir): altında sarı, yemek zorunluysa kırmızı ışık olanlar.
+     * Öbür taşlar perdenin altındaysa perdesizler. Alt 32 bit bu kareler, üst 32 bit bizim ok ya da düğmemiz örttüğü için bakılamayanlar.
+     * Bir taş seçiliyken 0: öbür taşların ışığı söner.
      */
     public static long glow(Frame f, Board b, Look k, byte[] occ, Mask mask) {
         long g = 0;
+        int free = 0, dim = 0;
+        for (int s = 0; s < 32; s++)
+            if (occ[s] == 1) if (veiled(f, b, s, k.mine, mask)) dim |= 1 << s; else free |= 1 << s;
+            else if (occ[s] == 0 && crown(f, b, s, mask)) return 0; // seçilen taşın gideceği karedeki nokta
+        if (dim != 0) return free & 0xFFFFFFFFL;
         for (int s = 0; s < 32; s++) {
             if (occ[s] != 1) continue;
             float x = b.cx(s), y = b.cy(s), low = .465f * b.cell, c = .41f * b.cell, r = .02f * b.cell;
@@ -392,12 +454,19 @@ public final class Reader {
                 g |= 1L << s + 32;
                 continue;
             }
-            int cor = light(patch(f, x - c, y - c, r)) + light(patch(f, x + c, y - c, r)) + light(patch(f, x - c, y + c, r)) + light(patch(f, x + c, y + c, r));
-            // son oynanan taşın karesi bütünüyle aydınlıktır, o sayılmaz
-            if (yellow(patch(f, x, y + low, r)) - yellow(k.wood) > 25 && cor / 4 - light(k.wood) < 32) g |= 1L << s;
+            int p = patch(f, x, y + low, r), yel = -4 * yellow(k.wood), red = 4 * red(p); // yel: köşelerin sarısı, red: köşelerden ne kadar kırmızı
+            for (int i = 0; i < 4; i++) {
+                int q = patch(f, (i & 1) == 0 ? x - c : x + c, i < 2 ? y - c : y + c, r);
+                yel += yellow(q);
+                red -= red(q);
+            }
+            // son oynanan taşın karesi köşelerine kadar sarıdır (köşe başına 13-20, ışıksız en çok 5), o sayılmaz. Gerçek ekranda sarı ışık: taşta 39-56,
+            // damda 26, ışıksız en çok 4; kırmızı ışık: taşta 20, ışıksız en çok 2 (damda görülmedi, yarısı sayıldı; ağacın deseni yüzünden aynı karenin köşelerine bakılır)
+            if ((yellow(p) - yellow(k.wood) > 11 || red > 24) && yel < 40) g |= 1L << s;
         }
         return g;
     }
 
     private static int yellow(int c) { return (c >> 8 & 255) - (c & 255); }
+    private static int red(int c) { return (c >> 16 & 255) - (c >> 8 & 255); }
 }

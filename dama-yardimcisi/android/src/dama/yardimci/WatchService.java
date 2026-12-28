@@ -366,7 +366,7 @@ public final class WatchService extends Service {
             lastImage = now;
         }
         // ekran değişmeyince yeni görüntü gelmez; karar için biraz daha bakılır, sonra beklenir
-        if (shot.w == 0 || now - lastImage > 4000) return;
+        if (shot.w == 0 || now - lastImage > 6000) return;
         helper.frame(shot, now);
         if (helper.tracker.rus != savedRule) {
             savedRule = helper.tracker.rus;
