@@ -108,9 +108,9 @@ let onceki = 'oyun', sekme = 'is';
 function dur() { if (OYUN.mod !== 'dur') onceki = OYUN.mod; OYUN.mod = 'dur'; gizle('hud', true); birak(); }
 function dowam() { for (const k of ['menu', 'uly', 'salon']) gizle(k, true); OYUN.mod = onceki; if (onceki === 'menu') gizle('start', false); else gizle('hud', false); }
 ARAY.menu = s => { if (s) sekme = s; dur(); gizle('menu', false); gizle('uly', true); gizle('salon', true); gizle('start', true); menuCiz(); };
-const TAB = [['is', 'Tabşyryklar'], ['ust', 'Üstünlikler'], ['karta', 'Karta'], ['salon', 'Awtosalon'], ['saz', 'Sazlamalar']];
+const PROG = location.hash === '#pc', TAB = [['is', 'Tabşyryklar'], ['ust', 'Üstünlikler'], ['karta', 'Karta'], ['salon', 'Awtosalon'], ['saz', 'Sazlamalar']]; if (PROG) TAB.push(['cyk', 'Çyk']); // PROG: Windows programmasy (öz penjiresi)
 function menuCiz() {
-  pulYaz('mpul'); const t = $('tab'); t.textContent = ''; for (const [k, ad] of TAB) { const b = el('button', 'btn' + (k === sekme ? ' ak' : ' gara'), ad); b.onclick = () => { if (k === 'karta') ulyAc(); else if (k === 'salon') salonAc(); else { sekme = k; menuCiz(); } }; t.append(b); }
+  pulYaz('mpul'); const t = $('tab'); t.textContent = ''; for (const [k, ad] of TAB) { const b = el('button', 'btn' + (k === sekme ? ' ak' : ' gara'), ad); b.onclick = () => { if (k === 'karta') ulyAc(); else if (k === 'salon') salonAc(); else if (k === 'cyk') close(); else { sekme = k; menuCiz(); } }; t.append(b); }
   const o = $('ic'), yer = o.dataset.s === sekme ? o.scrollTop : 0; o.dataset.s = sekme; o.textContent = ''; const kart = (b, m, ek, dugme, s) => { const e = el('div', 'is' + (s || '')); e.append(el('b', '', b)); if (m) e.append(el('p', '', m)); if (ek) e.append(el('i', '', ek)); for (const [yz, f, bs, dis] of dugme || []) { const d = el('button', 'btn' + (bs ? ' bas' : ' gara'), yz); d.disabled = !!dis; d.onclick = f; e.append(d); } o.append(e); return e; };
   if (sekme === 'is') {
     const H = window.HAYAT; if (!H) return; if (H.is) kart(H.is.ad, 'Häzir ýerine ýetirilýär.', '', [['Tabşyrygy ýatyr', () => { H.isBes(); menuCiz(); }]]);
@@ -124,7 +124,7 @@ function menuCiz() {
     const ses = sur('Sesler', '', [['masyn', 'Maşyn sesi'], ['adam', 'Adam sesleri'], ['saher', 'Şäher sesleri']]), sd = el('button', 'btn gara', K.ses ? 'Sesi ýap' : 'Sesi aç'); sd.onclick = () => { SES.kapat(K.ses); OYUN.sakla(); menuCiz(); }; ses.append(sd);
     sur('Duýgurlyk', '', [['rul', 'Rul'], ['goz', 'Töwerege seretmek'], ['gaz', 'Gaz we tormoz']]);
     if (onceki !== 'menu') kart('Ýola gaýt', 'Maşyn ilişip galan bolsa, iň ýakyn ýoluň üstüne goýulýar.', '', [['Ýola gaýt', () => { dowam(); OYUN.yolaKoy(); }, 1]]);
-    kart('Düwmeler', matchMedia('(pointer:coarse)').matches ? 'Çepde rul, sagda gaz we tormoz. Duran maşynda tormoz basyp dursaňyz, yza gidýär. Göz: basyp saklaň we barmagyňyzy süýşüriň, töwerege seredersiňiz; bir gezek bassaňyz, maşynyň içinden görünýär. Fotoapparat: ekrandan hemme zat aýrylýar, düwmeler işläp durýar; yzyna gaýtarmak üçin ýene şol ýere basyň.' : 'W A S D ýa-da oklar: sürmek. Boşluk: el tormozy. H: signal. V: içinden/daşyndan görnüş. Syçanjygy basyp süýşüriň: töwerege seretmek. C: kamera mody. M: karta. Esc: menýu. R: ýola gaýtmak.');
+    kart('Düwmeler', matchMedia('(pointer:coarse)').matches ? 'Çepde rul, sagda gaz we tormoz. Duran maşynda tormoz basyp dursaňyz, yza gidýär. Göz: basyp saklaň we barmagyňyzy süýşüriň, töwerege seredersiňiz; bir gezek bassaňyz, maşynyň içinden görünýär. Fotoapparat: ekrandan hemme zat aýrylýar, düwmeler işläp durýar; yzyna gaýtarmak üçin ýene şol ýere basyň.' : 'W A S D ýa-da oklar: sürmek (duran maşynda S yza gidýär). Boşluk: el tormozy. H: signal. V: içinden/daşyndan görnüş. Syçanjygy basyp süýşüriň: töwerege seretmek. C: kamera mody. M: karta. R: ýola gaýtmak. 1, 2, 3: ekrandaky kartyň düwmeleri. F11: doly ekran. Esc: menýu.');
     kart('Täzeden başla', 'Pul, maşynlar we tabşyryklar pozulýar.', '', [[silB ? 'Hawa, poz' : 'Täzeden başla', () => { if (!silB) { silB = true; menuCiz(); setTimeout(() => { silB = false; }, 6000); return; } OYUN.sifirdan(); location.reload(); }]]);
     const c = el('div', 'is'); c.id = 'cesmeler'; c.append(el('b', '', 'Çeşmeler'), el('p', '', CESME), el('i', '', OYUN.bilgi())); o.append(c);
   } o.scrollTop = yer;
@@ -154,12 +154,22 @@ let nolT = 0;
 function nol() { OYUN.nol = !OYUN.nol; $('gapan').setAttribute('aria-pressed', OYUN.nol); clearTimeout(nolT); if (OYUN.nol) { ARAY.mesaj('Kamera mody', 'Yzyna gaýtarmak üçin ýene şu düwmä basyň.', 1.7); nolT = setTimeout(() => $('kok').classList.add('nol'), 1600); } else $('kok').classList.remove('nol'); }
 
 /* ---------- Girişler ---------- */
+/* Kompýuter düwmeleri: Enter başlaýar ýa-da saýlaýar, çep-sag awtosalonda geçýär, 1–3 kartyň düwmelerini basýar, M kartany ýapýar */
+function kompTus(e) {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return false; const k = e.code, m = OYUN.mod, od = document.activeElement, bos = !od || od === document.body, enter = k === 'Enter' || k === 'NumpadEnter', bas = b => !!b && !b.hidden && !b.disabled && (b.click(), true);
+  if (m === 'menu') return enter && bos && !$('start').hidden && bas($('play')); if (m === 'dur') { if (k !== 'KeyM' || $('uly').hidden) return false; dowam(); return true; }
+  if (m === 'salon') { const d = /^(ArrowLeft|KeyA)$/.test(k) ? -1 : /^(ArrowRight|KeyD)$/.test(k) ? 1 : 0; if (d) salonGos(d); return !!d || enter && (bos || od.id === 'sal') && bas($('sal')); }
+  const n = /^(Digit|Numpad)([1-3])$/.exec(k); return !!n && !$('kart').hidden && bas($('kart').children[3].children[n[2] - 1]);
+}
 const { tus, pad } = OYUN, parmak = new Map(), TUSLAR = /^(Arrow|Space$|Key[WASDRHVCM]$|Escape$)/;
 function birak() { for (const k in tus) tus[k] = false; for (const k in pad) pad[k] = false; parmak.clear(); bak.tut = false; document.querySelectorAll('#pads .on,#goz.on').forEach(b => b.classList.remove('on')); }
 function girdi() {
   addEventListener('keydown', e => {
+    if (kompTus(e)) { e.preventDefault(); return; }
     if (!TUSLAR.test(e.code) || e.ctrlKey || e.metaKey) return; if (e.code === 'Escape') { if (OYUN.mod === 'oyun') ARAY.menu(); else if (OYUN.mod === 'salon') salonYap(); else if (OYUN.mod === 'dur') dowam(); return; } if (OYUN.mod !== 'oyun') return; e.preventDefault(); if (!e.repeat) { if (e.code === 'KeyR') OYUN.yolaKoy(); else if (e.code === 'KeyH') SES.cal('korna', 1); else if (e.code === 'KeyV') bak.ic = !bak.ic; else if (e.code === 'KeyC') nol(); else if (e.code === 'KeyM') { ulyAc(); return; } } tus[e.code] = true;
   }); addEventListener('keyup', e => { tus[e.code] = false; }); addEventListener('blur', birak); addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('visibilitychange', () => { if (document.hidden) birak(); });
+  // kompýuter: doly ekrandan Esc bilen çykylsa menýu açylýar; syçanjyk 2,5 sek gymyldamasa görkezijisi gizlenýär
+  if (CIZIM.pc) { let t = 0; document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && OYUN.mod === 'oyun') ARAY.menu(); }); addEventListener('pointermove', () => { const s = $('kok').classList; s.remove('gizli'); clearTimeout(t); t = setTimeout(() => s.add('gizli'), 2500); }); }
   // basylgy barmak goňşy düwmä süýşüp bilýär: ◀ ▶ arasynda we tormoz–gaz arasynda
   for (const [a, b] of ['LR', 'BG']) {
     const goy = () => { for (const k of [a, b]) $(k).classList.toggle('on', pad[k] = [...parmak.values()].includes(k)); }, secim = e => { if (e.type === 'pointermove' && !parmak.has(e.pointerId)) return; const A = OYUN.kutu($(a)), B = OYUN.kutu($(b)); parmak.set(e.pointerId, OYUN.nokta(e)[0] > (A[2] + B[0]) / 2 ? b : a); goy(); };
@@ -189,7 +199,10 @@ function girdi() {
 }
 
 /* ---------- Başlangyç ---------- */
-function dolyEkran() { if (!matchMedia('(pointer:coarse)').matches) return; try { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; const y = f && f.call(d, { navigationUI: 'hide' }); if (y && y.then) y.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } catch { } }
+function dolyEkran() {
+  const pc = !matchMedia('(pointer:coarse)').matches; if (pc && (PROG || document.fullscreenElement || matchMedia('(display-mode:fullscreen)').matches)) return; // eýýäm doly ekran
+  try { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; const y = f && f.call(d, { navigationUI: 'hide' }); if (y && y.then) y.then(() => pc ? navigator.keyboard && navigator.keyboard.lock && navigator.keyboard.lock(['Escape']) : screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { }); } catch { } // Esc oýnuň menýusyna galýar
+}
 ARAY.basla = async () => {
   SES.ac(); dolyEkran(); gizle('start', true); const ilk = !K.yer, y = K.yer; ARAY.gara(true); OYUN.mod = 'oyun'; if (OYUN.arac.t.ad !== K.sec) await OYUN.ulagSec(K.sec);
   if (y) { OYUN.koy(y[0], y[1], y[2], y[3]); OYUN.yolaKoy(); } else OYUN.cykys(); OYUN.kilit = true; const t0 = performance.now(); while (performance.now() - t0 < 9000 && !OYUN.tam(170)) await new Promise(o => setTimeout(o, 60)); OYUN.kilit = false; gizle('hud', false); ARAY.gara(false); SES.diz([['yol', 'hos']], null, true); if (window.HAYAT) HAYAT.basla(ilk);

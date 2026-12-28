@@ -31,7 +31,7 @@ F.belgiKur = () => {
   F.bayrakK = C.bayrakCiz(96); pk = document.createElement('canvas'); pk.width = KOL * PW; pk.height = 1024; const x = pk.getContext('2d'); F.yazi = [];
   for (let i = 0; i < PN; i++) { F.yazi.push(F.belgi()); belgiCiz(x, (i % KOL) * PW, (i / KOL | 0) * PH, F.yazi[i]); }
   pt = new T.CanvasTexture(pk); pt.colorSpace = T.SRGBColorSpace; pt.anisotropy = 8; pt.flipY = false;
-  const q = new T.InstancedBufferGeometry(), g = new T.PlaneGeometry(1, 1); q.index = g.index; for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); const N = 120, at = ['iP', 'iQ', 'iR'].map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(4 * N), 4); a.setUsage(T.DynamicDrawUsage); q.setAttribute(k, a); return a; }); q.instanceCount = 0;
+  const q = new T.InstancedBufferGeometry(), g = new T.PlaneGeometry(1, 1); q.index = g.index; for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); const N = C.pc ? 360 : 120, at = ['iP', 'iQ', 'iR'].map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(4 * N), 4); a.setUsage(T.DynamicDrawUsage); q.setAttribute(k, a); return a; }); q.instanceCount = 0;
   const m = C.yama({ map: pt }, { ad: 'belgi', vPar: `attribute vec4 iP, iQ, iR; mat3 eks(vec3 a) { float y = a.x, p = a.y, r = a.z; mat3 Y = mat3(cos(y),0.,-sin(y), 0.,1.,0., sin(y),0.,cos(y)); mat3 P = mat3(1.,0.,0., 0.,cos(p),sin(p), 0.,-sin(p),cos(p)); mat3 R = mat3(cos(r),sin(r),0., -sin(r),cos(r),0., 0.,0.,1.); return Y * P * R; }`,
     vNor: 'mat3 Rn = eks(vec3(iP.w, iQ.x, iQ.y)); float uc_ = iR.y; vec3 nl = vec3(0., sin(iR.z), uc_ * cos(iR.z)); vec3 objectNormal = Rn * nl;',
     vPos: `vec3 yl = vec3(position.x * .52 * uc_, position.y * .108 * cos(iR.z), -position.y * .108 * sin(iR.z) * uc_) + vec3(0., iQ.z, iQ.w + uc_ * .012); vec3 transformed = Rn * yl + iP.xyz; vMapUv = vec2((mod(iR.x, ${KOL}.) + position.x + .5) / ${KOL}., (floor(iR.x / ${KOL}.) + .5 - position.y) * ${PH}. / 1024.);` });
@@ -59,19 +59,19 @@ F.ana = async t => {
 
 /* ---- çyzgy ---- */
 F.sifirla = () => { for (const t of F.L) if (t.d) { t.yakin.sifirla(); t.uzak.sifirla(); } pg.sifirla(); };
-F.ekle = (t, uz, x, y, z, h, p, r, spin, dir, renk, fren, no) => { (uz < C.kalite.araba * (t.yb > 4 ? 1.6 : 1) ? t.yakin : t.uzak).ekle(x, y, z, h, p, r, spin % 6.28318, dir, renk[0], renk[1], renk[2], fren); if (uz < 55) pg.ekle([x, y, z, h, p, r], t.plaka, no); };
+F.ekle = (t, uz, x, y, z, h, p, r, spin, dir, renk, fren, no) => { (uz < C.kalite.araba * (t.yb > 4 ? 1.6 : 1) ? t.yakin : t.uzak).ekle(x, y, z, h, p, r, spin % 6.28318, dir, renk[0], renk[1], renk[2], fren); if (uz < 55 * C.kalite.oy) pg.ekle([x, y, z, h, p, r], t.plaka, no); };
 F.benEkle = (t, x, y, z, h, p, r) => pg.ekle([x, y, z, h, p, r], t.plaka, 0);
 /* ---- duran arabalar: iň golaýdakylar ulag modeli bilen, galany ýeňil göwre bilen çyzylýar ---- */
 const DURAN = ['camry', 'corolla', 'vaz2107', 'optima', 'rav4', 'lc200', 'es', 'vaz2106'], GOWRE = [0, 1, 2, 0, 3, 4, 0, 2]; let gw = null, dL = [], dM = [1e9, 0, 0];
 F.duranKur = v => { gw = S.agCoz(v).map(p => ({ k: C.Kume(p, 90, { mal: C.esyaMal(), golge: false }), kutu: C.golgeKutu(p.v) })); };
 F.duran = (kp, yon, alti) => {
-  if (!gw) return; if (Math.hypot(kp.x - dM[0], kp.z - dM[1]) > 9 || C.sek.size !== dM[2]) { dM = [kp.x, kp.z, C.sek.size]; dL = []; for (const s of C.sek.values()) { if (Math.abs(s.cx - kp.x) > 490 || Math.abs(s.cz - kp.z) > 490) continue; const p = s.park; for (let i = 0; i < p.length; i += 7) { const m = Math.hypot(p[i] - kp.x, p[i + 2] - kp.z); if (m < 235) dL.push([m, p, i]); } } dL.sort((a, b) => a[0] - b[0]); }
+  if (!gw) return; const oy = C.kalite.oy; if (Math.hypot(kp.x - dM[0], kp.z - dM[1]) > 9 || C.sek.size !== dM[2]) { dM = [kp.x, kp.z, C.sek.size]; dL = []; for (const s of C.sek.values()) { if (Math.abs(s.cx - kp.x) > 255 + 235 * oy || Math.abs(s.cz - kp.z) > 255 + 235 * oy) continue; const p = s.park; for (let i = 0; i < p.length; i += 7) { const m = Math.hypot(p[i] - kp.x, p[i + 2] - kp.z); if (m < 235 * oy) dL.push([m, p, i]); } } dL.sort((a, b) => a[0] - b[0]); }
   let ny = 0, nu = 0, na = 0, n = 0; for (const g of gw) g.k.sifirla();
   for (const [, p, i] of dL) {
     const x = p[i], y = p[i + 1], z = p[i + 2], kx = kp.x - x, kz = kp.z - z, m = Math.hypot(kx, kz); if (m > 9 && kx * yon.x + kz * yon.z > -.45 * m) continue; const h = p[i + 3], P = p[i + 4], R = p[i + 5], M_ = p[i + 6] >> 4, c = RENK[p[i + 6] & 15], t = F.bul(DURAN[M_]), g = gw[GOWRE[M_]], fx = -Math.sin(h), fz = -Math.cos(h);
-    if (m < 4 && Math.abs(kx * fx + kz * fz) < 2.9 && Math.abs(kx * -fz + kz * fx) < 1.5 && kp.y - y < 2) continue; if (++n > 150) break;
-    if (t.d && (m < 10 && ny < 3 || m < 55 && nu < 22)) { if (m < 10 && ny < 3) { ny++; t.yakin.ekle(x, y, z, h, P, R, 0, 0, c[0], c[1], c[2], 0); } else { nu++; t.uzak.ekle(x, y, z, h, P, R, 0, 0, c[0], c[1], c[2], 0); } if (m < 30) pg.ekle([x, y, z, h, P, R], t.plaka, 1 + (i * 7 + p.length) % (PN - 1)); } else g.k.ekle(x, y, z, h, P, R, 0, 0, c[0], c[1], c[2], 0);
-    if (m < 110 && na < 90) { na++; const a = Math.tan(P), b = Math.tan(R); alti.ekle(x, y, z, h, fx * a - fz * b, fz * a + fx * b, g.kutu); }
+    if (m < 4 && Math.abs(kx * fx + kz * fz) < 2.9 && Math.abs(kx * -fz + kz * fx) < 1.5 && kp.y - y < 2) continue; if (++n > 150 * oy) break;
+    if (t.d && (m < 10 * oy && ny < 3 * oy || m < 55 * oy && nu < 22 * oy)) { if (m < 10 * oy && ny < 3 * oy) { ny++; t.yakin.ekle(x, y, z, h, P, R, 0, 0, c[0], c[1], c[2], 0); } else { nu++; t.uzak.ekle(x, y, z, h, P, R, 0, 0, c[0], c[1], c[2], 0); } if (m < 30 * oy) pg.ekle([x, y, z, h, P, R], t.plaka, 1 + (i * 7 + p.length) % (PN - 1)); } else g.k.ekle(x, y, z, h, P, R, 0, 0, c[0], c[1], c[2], 0);
+    if (m < 110 * oy && na < 90 * oy) { na++; const a = Math.tan(P), b = Math.tan(R); alti.ekle(x, y, z, h, fx * a - fz * b, fz * a + fx * b, g.kutu); }
   }
   for (const g of gw) g.k.bitir();
 };

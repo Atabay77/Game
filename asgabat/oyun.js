@@ -172,7 +172,7 @@ let renk = [.80, .80, .79]; OYUN.renk = r => { renk = r; };
 async function ulagSec(ad) { const a = await FILO.ana(FILO.bul(ad)); if (arac && arac !== a) arac.gor(false); arac = a; arac.gor(true); oz = ozellik(arac.t); ben.yb = arac.t.yb; ben.vites = 1; if (arac.cu) arac.cu.uIc.value = 0; return a; }
 function trafikCiz() {
   FILO.sifirla(); alti.sifirla(); { const p = Math.tan(ben.ey), q = Math.tan(ben.ez), fx = -Math.sin(ben.h), fz = -Math.cos(ben.h); alti.ekle(ben.x, ben.y - .01, ben.z, ben.h, fx * p - fz * q, fz * p + fx * q, arac.kutu); FILO.benEkle(arac.t, ben.x, ben.y, ben.z, ben.h, ben.ey + ben.dal, ben.ez - ben.yat); }
-  const kp = C.kam.position; for (const c of YOL.A) { const fx = -Math.sin(c.h), fz = -Math.cos(c.h), kx = kp.x - c.x, kz = kp.z - c.z, m = Math.hypot(kx, kz); if (m > 14 && kx * yonV.x + kz * yonV.z > -.45 * m) continue; /* kameranyň yzynda */ if (Math.abs(kx * fx + kz * fz) < c.T.yb + .8 && Math.abs(kx * -fz + kz * fx) < c.T.en / 2 + .6 && Math.abs(kp.y - c.y - 1) < c.T.yuk) continue; /* kameranyň içinde galan ulag çyzylmaýar */ S.egim(c.x, c.z, egO); const p = c.ph, r = Math.atan(egO[0] * -fz + egO[1] * fx), te = Math.tan(p); FILO.ekle(c.T, c.d, c.x, c.y, c.z, c.h, p, r, c.spin, c.dir, c.renk, c.fren, c.pno); if (c.d < 130) alti.ekle(c.x, c.y, c.z, c.h, fx * te - fz * Math.tan(r), fz * te + fx * Math.tan(r), c.T.kutu); }
+  const kp = C.kam.position; for (const c of YOL.A) { const fx = -Math.sin(c.h), fz = -Math.cos(c.h), kx = kp.x - c.x, kz = kp.z - c.z, m = Math.hypot(kx, kz); if (m > 14 && kx * yonV.x + kz * yonV.z > -.45 * m) continue; /* kameranyň yzynda */ if (Math.abs(kx * fx + kz * fz) < c.T.yb + .8 && Math.abs(kx * -fz + kz * fx) < c.T.en / 2 + .6 && Math.abs(kp.y - c.y - 1) < c.T.yuk) continue; /* kameranyň içinde galan ulag çyzylmaýar */ S.egim(c.x, c.z, egO); const p = c.ph, r = Math.atan(egO[0] * -fz + egO[1] * fx), te = Math.tan(p); FILO.ekle(c.T, c.d, c.x, c.y, c.z, c.h, p, r, c.spin, c.dir, c.renk, c.fren, c.pno); if (c.d < 130 * C.kalite.oy) alti.ekle(c.x, c.y, c.z, c.h, fx * te - fz * Math.tan(r), fz * te + fx * Math.tan(r), c.T.kutu); }
   FILO.duran(kp, yonV, alti); FILO.bitir(); alti.bitir();
 }
 
@@ -181,7 +181,7 @@ let isikYer = [], isikM = [1e9, 0], isikI = '';
 function isiklar() {
   if (Math.hypot(ben.x - isikM[0], ben.z - isikM[1]) > 25) {
     isikM = [ben.x, ben.z]; isikI = ''; isikYer = []; const o = [0, 0, 0, 0];
-    for (const I of YOL.Y.isik.values()) { const e = YOL.Y.E[I.e], v = I.uc ? e.b : e.a; if (Math.hypot(YOL.Y.D[2 * v] - ben.x, YOL.Y.D[2 * v + 1] - ben.z) > 280 || isikYer.length >= 118) continue; const yon = I.uc ? 1 : -1; YOL.yolda(e, yon, Math.max(0, e.L - I.of + 1.2), e.w / 2 + 1, o); let x = o[0], z = o[1]; for (let k = 0; k < 6 && asfalt(x, z); k++) { x -= o[3] * .8; z += o[2] * .8; } isikYer.push([x, z, Math.atan2(-o[2], -o[3]), I.k, I.faz]); }
+    for (const I of YOL.Y.isik.values()) { const e = YOL.Y.E[I.e], v = I.uc ? e.b : e.a; if (Math.hypot(YOL.Y.D[2 * v] - ben.x, YOL.Y.D[2 * v + 1] - ben.z) > 280 * C.kalite.oy || isikYer.length >= 118 * C.kalite.oy) continue; const yon = I.uc ? 1 : -1; YOL.yolda(e, yon, Math.max(0, e.L - I.of + 1.2), e.w / 2 + 1, o); let x = o[0], z = o[1]; for (let k = 0; k < 6 && asfalt(x, z); k++) { x -= o[3] * .8; z += o[2] * .8; } isikYer.push([x, z, Math.atan2(-o[2], -o[3]), I.k, I.faz]); }
   }
   let s = ''; for (const p of isikYer) s += YOL.isikDurum(p[3], p[4], YOL.zaman); if (s === isikI) return; isikI = s; const Q = C.E.isik; Q.sifirla(); isikYer.forEach((p, i) => { const q = +s[i]; Q.ekle(p[0], yerY(p[0], p[1]), p[1], p[2], 0, 0, 0, 0, q === 2 ? 1 : 0, q === 1 ? 1 : 0, q === 0 ? 1 : 0); }); Q.bitir();
 }
@@ -195,9 +195,10 @@ function engelli(ax, az, bx, bz) {       // görüş çyzygyny kesýän beýik d
   for (let i = 0; i <= 3; i++) dene(ax + (bx - ax) * i / 3, az + (bz - az) * i / 3); return en;
 }
 const uzak = (k, n) => { if (k.near !== n) { k.near = n; k.updateProjectionMatrix(); } };
+let vitrin = true; // başlangyç sahnasy: oýun başlaýança, menýu açylsa-da
 function kamera(dt) {
-  const k = C.kam, t = arac.t, buy = Math.max(0, t.yb - 2.3) * 1.3 + Math.max(0, t.yuk - 1.5) * 1.6; if (!bak.tut) { const q = Math.exp(-dt * 5); bak.y *= q; bak.p *= q; }
-  if (mod === 'menu' || mod === 'salon') { // başlangyç we awtosalon: maşynyň töwereginden
+  if (mod === 'menu' || mod === 'oyun') vitrin = mod === 'menu'; const k = C.kam, t = arac.t, buy = Math.max(0, t.yb - 2.3) * 1.3 + Math.max(0, t.yuk - 1.5) * 1.6; if (!bak.tut) { const q = Math.exp(-dt * 5); bak.y *= q; bak.p *= q; }
+  if (vitrin || mod === 'salon') { // başlangyç we awtosalon: maşynyň töwereginden
     const sl = mod === 'salon', a = sl ? ben.h + 2.45 + bak.orbit + (sakin ? 0 : saat * .1) : .11 + (sakin ? 0 : Math.sin(saat * .11) * .12), R = 5.7 + buy, x = ben.x + Math.sin(a) * R, z = ben.z + Math.cos(a) * R; uzak(k, .35); k.position.set(x, Math.max(ben.y, zeminY(x, z, ben.y + 1)) + 1.2 + buy * .15, z); k.lookAt(ben.x, ben.y + (sl ? .75 : 1.9), ben.z);
     if (k.fov !== 50) k.fov = 50; k.setViewOffset(W, H, sl ? 0 : -W * .235, sl ? H * .03 : 0, W, H); k.updateProjectionMatrix(); k.updateMatrixWorld(); return;
   }
@@ -236,16 +237,28 @@ function cykys() { const b = YOL.enYakin(CIKIS.x, CIKIS.z, { h: CIKIS.h, rk: 4 }
 /* ---------- Çyzgy aýlawy ---------- */
 const agacM = [1e9, 0], ek = [0, 0, 0]; let son = 0, birik = 0, cift = false, akT = 0, kaybol = false; OYUN.olcum = { fps: 0 };
 /* ek: soňky fizika ädiminden bäri geçen galyndy wagt boýunça öňe süýşürme: maşyn ekranda endigan barýar */
-function boyut() { olc(); const r = C.r; r.setPixelRatio(oran); r.setSize(W, H, false); C.kam.aspect = W / H; C.kam.updateProjectionMatrix(); if (OYUN.boyutla) OYUN.boyutla(); }
+function boyut() { olc(); if (C.pc) oran = ekrOran(); const r = C.r; r.setPixelRatio(oran); r.setSize(W, H, false); C.kam.aspect = W / H; C.kam.updateProjectionMatrix(); if (OYUN.boyutla) OYUN.boyutla(); }
 /* Suratyň takyklygy hemişelik: ekranyň her CSS nokadyna gowşak kartlarda 2, beýlekilerde 2.5 nokat.
    Kart düýbünden ýetişmese (yzly-yzyna iki ölçegde 34 kadrdan az) bir gezek kiçelýär we ýatda galýar. */
-let kartAd = ''; const ekrOran = () => Math.min(devicePixelRatio || 1, K.saz.cz || (/Mali-(T|G[357]\d\b)|Adreno \(TM\) [3-6]\d\d|PowerVR/i.test(kartAd) ? 2 : 2.5));
-const OLC = { L: [], t: 0, az: 0 }; OYUN.bilgi = () => $('c').width + ' × ' + $('c').height + (OYUN.olcum.fps ? ' · ' + Math.round(OYUN.olcum.fps) + ' kadr/sek' : '') + (kartAd ? ' · ' + kartAd : '');
+let kartAd = ''; const ekrOran = () => C.pc ? Math.min((devicePixelRatio || 1) * SEV[sev][1], Math.sqrt(SEV[sev][0] * 1e6 / (W * H))) : Math.min(devicePixelRatio || 1, K.saz.cz || (/Mali-(T|G[357]\d\b)|Adreno \(TM\) [3-6]\d\d|PowerVR/i.test(kartAd) ? 2 : 2.5));
+/* Kompýuter: görnüş derejesi [iň köp million nokat, ekranyň öz nokadyna görä ululyk, ýüklenýän aralyk (m), ýakyn aralyklaryň essesi].
+   Aýratyn karty bolan 4-den, beýlekiler 3-den başlaýar; 45 kadr ýetmese bir dereje aşak düşýär we indiki gezek şonuň bir ýokarsyndan başlaýar.
+   Iň aşakda-da çaltlanmasa (ekranyň özi haýal), başky derejä gaýdyp galýar. */
+const SEV = [[1, .7, 780, 1], [1.5, .85, 780, 1], [2.1, 1, 900, 1.2], [3.7, 1, 1200, 1.6], [8.3, 1.5, 1500, 2.2]]; let sev = 3, sevB = null, sevK = false;
+function seviye(n) { sev = n; const [, , y, oy] = SEV[n]; C.kaliteKoy({ yaricap: y, simge: 2.8 * y, trafik: 26 + 3 * n, araba: 46 * oy, adam: 22 * oy, oy }); if (window.SUS) SUS.boz(); agacM[0] = isikM[0] = 1e9; OLC.L = []; OLC.t = 0; boyut(); }
+function olcegPc(ham) {
+  if (ham > 3 || document.hidden || mod === 'dur' || OYUN.kilit || !OLC.bas && saat < 20) return; OLC.L.push(ham); if ((OLC.t += ham) < 2) return;
+  const L = OLC.L.sort((a, b) => a - b), m = Math.ceil(L.length * .85); let t = 0; for (let i = 0; i < m; i++) t += L[i]; const f = OYUN.olcum.fps = m / t; OLC.L = []; OLC.t = 0; if (sevK || OLC.bek-- > 0) return;
+  if (f >= 45) { OLC.az = 0; sevB = null; return; } if ((OLC.az += f < 25 ? 2 : 1) < 2) return; OLC.az = 0; OLC.bek = 1;
+  if (sev) { sevB = sevB || [sev, f]; seviye(sev - 1); } else { sevK = true; if (sevB && f < sevB[1] * 1.1) seviye(sevB[0]); } K.saz.sv = sev; OYUN.sakla();
+}
+const OLC = { L: [], t: 0, az: 0, bek: 1, bas: false }; OYUN.bilgi = () => $('c').width + ' × ' + $('c').height + (OYUN.olcum.fps ? ' · ' + Math.round(OYUN.olcum.fps) + ' kadr/sek' : '') + (kartAd ? ' · ' + kartAd : '');
 function olceg(ham) {
+  if (C.pc) return olcegPc(ham);
   if (ham > 3 || document.hidden || mod === 'dur') return; OLC.L.push(ham); if ((OLC.t += ham) < 3) return; OLC.L.sort((a, b) => a - b); const f = OYUN.olcum.fps = 1 / OLC.L[OLC.L.length >> 1]; OLC.L = []; OLC.t = 0;
   if (f >= 34) OLC.az = 0; else if (++OLC.az > 1 && !K.saz.cz && ekrOran() > 1.5) { K.saz.cz = 1.5; OYUN.sakla(); oran = ekrOran(); boyut(); }
 }
-function kare(simdi) { requestAnimationFrame(kare); if (kaybol || simdi - son < 12.5) return; const ham = (simdi - son) / 1000; son = simdi; ilerlet(Math.min(.1, ham)); ciz(); olceg(ham); } // sekuntda iň köp 60 kadr: telefon gyzmasyn
+function kare(simdi) { requestAnimationFrame(kare); if (kaybol || simdi - son < (C.pc ? 1 : 12.5)) return; const ham = (simdi - son) / 1000; son = simdi; ilerlet(Math.min(.1, ham)); ciz(); olceg(ham); } // telefonda sekuntda iň köp 60 kadr: gyzmasyn; kompýuterde ekranyňky ýaly
 function ilerlet(dt) {
   saat += dt; C.G.gZaman.value = saat % 3600; C.odak[0] = ben.x; C.odak[1] = ben.z; const yor = mod === 'oyun' ? dt : 0;
   if (yor) { ben.x -= ek[0]; ben.z -= ek[1]; ben.h -= ek[2]; birik += dt; while (birik >= DT) { adim(DT, cift = !cift); birik -= DT; } ek[0] = ben.vx * birik; ek[1] = ben.vz * birik; ek[2] = ben.w * birik; ben.x += ek[0]; ben.z += ek[1]; ben.h += ek[2]; YOL.trafik(dt, ben, C.kalite.trafik); for (const c of YOL.A) { if (c.ivx || c.ivz) { const q = Math.exp(-dt * 4.5); c.ox = sinir(c.ox + c.ivx * dt, -2.2, 2.2); c.oz = sinir(c.oz + c.ivz * dt, -2.2, 2.2); c.ivx *= q; c.ivz *= q; if (Math.abs(c.ivx) + Math.abs(c.ivz) < .02) c.ivx = c.ivz = 0; } if (c.korna && c.d < 60 && window.SES) SES.cal('korna', .5 * (1 - c.d / 60), .95 + (c.no % 5) * .03); } }
@@ -259,14 +272,14 @@ function ciz() {
 OYUN.tam = r => { for (let j = 0; j < C.NZ; j++) for (let i = 0; i < C.NX; i++) if (kutuUz(i, j, ben.x, ben.z) < r && !C.sek.has(i + ',' + j)) return false; return true; };
 OYUN.durum = () => ({ mod, R: nav.R, rs: nav.s, oran, sektor: C.sek.size, kuyruk: hazir.length + durum.size, cizim: C.r.info.render.calls, ucgen: C.r.info.render.triangles, isci: !!isci, trafik: YOL.A.length, sokak: nav.sokak, fps: OYUN.olcum.fps });
 Object.assign(OYUN, { koy, yolaKoy, cykys, ilerlet, ciz, kamera, zeminY, yerY, asfalt, engelli, duvarlar, sektorBul, ulagSec, rotaKur, temas: (x, z, r) => temas(x, z, r) ? enG : null, araba: async ad => { await ulagSec(ad); arabaPoz(1); }, dondur: v => { kaybol = v; son = performance.now(); } });
-for (const [k, g, s] of [['arac', () => arac], ['mod', () => mod, v => { mod = v; }], ['saat', () => saat], ['kamH', () => kamH], ['oz', () => oz]]) Object.defineProperty(OYUN, k, { get: g, set: s });
+for (const [k, g, s] of [['arac', () => arac], ['mod', () => mod, v => { mod = v; }], ['saat', () => saat], ['kamH', () => kamH], ['oz', () => oz], ['sev', () => sev, v => { sevK = true; seviye(v); }]]) Object.defineProperty(OYUN, k, { get: g, set: s });
 
 /* ---------- Kurmak ---------- */
 const bekle = t => new Promise(o => setTimeout(o, t)), ara = () => new Promise(o => requestAnimationFrame(() => setTimeout(o, 0)));
 OYUN.kur = async () => {
   const J = ad => INDIR(`veri/${ad}.json`, 'json'), D = ad => INDIR(`doku/${ad}.webp`, 'blob').then(b => C.resim(ad, b));
   const [arazi, gok, yol, agac, zr, ig, ia, cr, kr, km, sh] = await Promise.all([...['arazi', 'gok', 'yol', 'agac'].map(J), ...['zemin', 'gok', 'agac', 'cephe', 'karo_r', 'karo_m', 'seher'].map(D)]);
-  S.araziKur(arazi); const tuval = $('c'); C.kur(tuval, gok); { const g = C.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); kartAd = String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '').replace(/^ANGLE \([^,]*, *|, *(OpenGL|Vulkan|Direct3D|D3D).*$/g, ''); oran = ekrOran(); } tuval.addEventListener('webglcontextlost', e => { e.preventDefault(); kaybol = true; window.HATA_GOSTER('Ekran kartynyň ýady doldy', 'Beýleki programmalary ýapyp, sahypany täzeden açyň.'); }); boyut(); addEventListener('resize', boyut); kaba.addEventListener('change', boyut);
+  S.araziKur(arazi); const tuval = $('c'); C.kur(tuval, gok); kartAd = C.kart; if (C.pc) seviye(Math.min(C.guclu ? 4 : /Basic|Swift/.test(kartAd) ? 0 : 3, (K.saz.sv ?? 9) + 1)); else oran = ekrOran(); tuval.addEventListener('webglcontextlost', e => { e.preventDefault(); kaybol = true; window.HATA_GOSTER('Ekran kartynyň ýady doldy', 'Beýleki programmalary ýapyp, sahypany täzeden açyň.'); }); boyut(); addEventListener('resize', boyut); kaba.addEventListener('change', boyut);
   isciKur(arazi); YOL.kur(yol); const vb = new Map(); for (const [i, j] of [[0, 0], [90, 0], [-90, 0], [0, 90], [0, -140]]) { const a = Math.floor((VITRIN.x + i - C.X0) / 512) >> 1, b = Math.floor((VITRIN.z + j - C.Z0) / 512) >> 1; vb.set(a + ',' + b, 1); } const vk = Promise.all([...vb.keys()].map(karoIndir)), vs = simgeIndir('garassyzlyk');
   C.gokKur(ig); C.zeminMalzeme(C.diziDoku(zr, 512, 6), C.duzDoku(sh)); C.cizgiMalzeme(); C.cepheMalzeme(C.diziDoku(cr, 512, 8), C.karoDoku(kr, km));
   await ara(); C.agacKur(S.agCoz(agac), ia); C.ortamKur(); C.esyaKur(); await FILO.kur(); C.r.compile(C.sahne, C.kam); if (!K.ulag.length || !K.ulag.every(a => (FILO.bul(a) || {}).fiyat >= 0) || !K.ulag.includes(K.sec)) { K.ulag = ['vaz2107']; K.sec = 'vaz2107'; } if (!K.belgi) { K.belgi = FILO.belgi(); OYUN.sakla(); } await ulagSec(K.sec); FILO.belgim(K.belgi); alti = C.alti(150); hedefKur(); await ara();
@@ -278,6 +291,6 @@ async function arkaplan() {              // uzak görnüş, galan maşynlar we a
   const J = ad => INDIR(`veri/${ad}.json`, 'json'), D = ad => INDIR(`doku/${ad}.webp`, 'blob').then(b => C.resim(ad, b));
   await Promise.all([J('parkli').then(FILO.duranKur), Promise.all([J('dag'), D('dag')]).then(([o, i]) => C.dagKur(o, i)), D('uzak').then(i => C.uzakZemin(i)), J('ufuk').then(o => C.ufukCiz(S.ufukKur(o, C.X0, C.Z0)))].map(p => p.catch(h => console.warn(h))));
   if (window.HAYAT) HAYAT.kur(); if (window.SUS) SUS.kur(); if (window.YERLER) await YERLER.kur().catch(h => console.warn(h));
-  for (let k = 4; k < 32; k++) for (const kb of [1, 0]) { C.direkKume(k, kb); await bekle(15); } await C.hazirla([C.bayrakMalzeme(false), KABIN.mal, KABIN.ekr]).catch(h => console.warn(h)); await FILO.arkada();
+  for (let k = 4; k < 32; k++) for (const kb of [1, 0]) { C.direkKume(k, kb); await bekle(15); } await C.hazirla([C.bayrakMalzeme(false), KABIN.mal, KABIN.ekr]).catch(h => console.warn(h)); OLC.bas = true; await FILO.arkada();
 }
 })();

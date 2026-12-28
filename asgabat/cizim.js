@@ -4,7 +4,8 @@
 (function () {
 'use strict';
 const T = THREE, S = SEHIR, KOK = 'asgabat/';
-const C = window.CIZIM = { kalite: { yaricap: 780, simge: 2200, trafik: 26, araba: 38, adam: 22 } }; // aralyklar (m) we sanlar
+const PC = !matchMedia('(pointer:coarse)').matches; // kompýuter: jikme-jikler has uzaga çenli, kölege we dokumalar has inçe
+const C = window.CIZIM = { pc: PC, kalite: { yaricap: 780, simge: 2200, trafik: 26, araba: 38, adam: 22, oy: 1 } }; // aralyklar (m) we sanlar; oy: ýakyn aralyklaryň essesi (diňe kompýuterde 1-den uly)
 
 /* ---- ortak uniform'lar ---- */
 const G = C.G = {
@@ -77,7 +78,8 @@ C.yama = yama;
 const hf = v => { const f = new Float32Array([v]), i = new Int32Array(f.buffer)[0], e = ((i >> 23) & 255) - 112; return v <= 0 || e <= 0 ? 0 : (e << 10) | ((i >> 13) & 1023); };
 C.kur = (tuval, gok) => {
   const gl = tuval.getContext('webgl2', { alpha: false, depth: true, stencil: false, antialias: true, powerPreference: 'high-performance' }); if (!gl) throw new Error('WEBGL'); // alfasız tuval: kapsama maskesi kenarları parlatmasın
-  const r = C.r = new T.WebGLRenderer({ canvas: tuval, context: gl });
+  const r = C.r = new T.WebGLRenderer({ canvas: tuval, context: gl }), kb = gl.getExtension('WEBGL_debug_renderer_info');
+  C.kart = String(kb ? gl.getParameter(kb.UNMASKED_RENDERER_WEBGL) : '').replace(/^ANGLE \([^,]*, *|, *(OpenGL|Vulkan|Direct3D|D3D).*$/g, ''); C.guclu = PC && /RTX|GTX (9[5-9]0|1[06]\d0)|\bRX \d{3}|Radeon Pro|Arc\(TM\) [AB]\d|Apple M\d/.test(C.kart); // aýratyn ekran karty
   r.debug.checkShaderErrors = /^(127\.|localhost)/.test(location.hostname); // barlag kompilýasiýany garaşdyrýar: diňe synagda
   r.toneMapping = T.NoToneMapping; r.info.autoReset = false; r.sortObjects = true;
   C.sahne = new T.Scene(); C.golge = new T.Scene(); C.golgeU = new T.Scene(); // golge: yakın (duran nesneler), golgeU: uzak
@@ -101,7 +103,7 @@ const GOL = {};
 function golgeKur() {
   const yap = n => { const d = new T.DepthTexture(n, n, T.UnsignedShortType); d.compareFunction = 515; d.magFilter = d.minFilter = T.LinearFilter; const r = new T.WebGLRenderTarget(n, n, { depthTexture: d, depthBuffer: true, format: T.RedFormat, generateMipmaps: false }); r.texture.minFilter = r.texture.magFilter = T.NearestFilter; return r; };
   const kat = (yari, n, uzak, sahne, ad) => ({ yari, n, sahne, ad, kam: new T.OrthographicCamera(-yari, yari, yari, -yari, 1, uzak), on: yap(n), arka: yap(n), M: new T.Matrix4(), mer: new T.Vector3(1e9, 0, 0), is: null });
-  GOL.y = kat(66, 2048, 500, C.golge, 'gYakin'); GOL.u = kat(520, 2048, 2000, C.golgeU, 'gUzak'); G.gYakin.value = GOL.y.on.depthTexture; G.gUzak.value = GOL.u.on.depthTexture;
+  const n = C.guclu ? 4096 : 2048; GOL.y = kat(66, n, 500, C.golge, 'gYakin'); GOL.u = kat(520, n, 2000, C.golgeU, 'gUzak'); G.gYakin.value = GOL.y.on.depthTexture; G.gUzak.value = GOL.u.on.depthTexture;
 }
 DM.duz = new T.ShaderMaterial({ vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }', side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2.2, polygonOffsetUnits: 4 });
 C.DM = DM;
@@ -120,7 +122,7 @@ function golgeDilim(g, butce) { // bütçe: üçgen
   if (s.i < s.L.length) return; const t = g.arka; g.arka = g.on; g.on = t; g.is = null; g.mer.copy(s.mer); g.M.copy(_b).multiply(g.kam.projectionMatrix).multiply(g.kam.matrixWorldInverse); G[g.ad].value = g.on.depthTexture;
   if (g === GOL.y) G.gYM.value.copy(g.M); const e = _m.copy(GOL.y.M).invert().premultiply(GOL.u.M).elements; G.gUS.value.set(e[0], e[5], e[10]); G.gUO.value.set(e[12], e[13], e[14]); C.golgeSayac = (C.golgeSayac || 0) + 1;
 }
-let uzakBoz = true; C.uzakGolgeBoz = () => { uzakBoz = true; }; C.yakinGolgeBoz = () => { GOL.y.boz = true; };
+let uzakBoz = true; C.uzakGolgeBoz = () => { uzakBoz = true; }; C.kaliteKoy = q => { Object.assign(C.kalite, q); yakinM[0] = 1e9; C.esyaBoz(); }; C.yakinGolgeBoz = () => { GOL.y.boz = true; };
 C.golgeler = (odak, yon) => {
   const r = C.r, y = GOL.y, u = GOL.u, m = new T.Vector3().copy(odak).addScaledVector(yon, 22), d = m.distanceTo(y.mer), D = u.mer.distanceTo(odak); r.autoClear = false;
   if (!y.is && (d > 8 || y.boz)) { y.boz = false; golgeBasla(y, m); }
@@ -136,7 +138,7 @@ C.resim = (ad, b) => new Promise((ok, hata) => { // b: Blob
   const u = URL.createObjectURL(b), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); hata(new Error('resim: ' + ad)); }; i.src = u;
 });
 function pikseller(img, w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; }
-const dizi = (d, n, L, srgb) => { const t = new T.DataArrayTexture(d, n, n, L); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, C.r.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
+const dizi = (d, n, L, srgb) => { const t = new T.DataArrayTexture(d, n, n, L); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(PC ? 16 : 4, C.r.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
 C.diziDoku = (img, n, L) => dizi(new Uint8Array(pikseller(img, n, n * L).buffer), n, L, true); // dikey dizilmiş kare katmanlar
 /* cephe karoları: 6 sütunlu iki resim -> renk + duvar çarpanı, cam + perde kıvrımı + girinti */
 C.karoDoku = (ri, mi) => {
@@ -144,7 +146,7 @@ C.karoDoku = (ri, mi) => {
   for (let l = 0, q = 0; l < L; l++) for (let y = 0; y < n; y++) { let k = 4 * (((l / K | 0) * n + y) * W + l % K * n); for (let x = 0; x < n; x++, k += 4, q += 4) { a[q] = P[k]; a[q + 1] = P[k + 1]; a[q + 2] = P[k + 2]; a[q + 3] = Q[k]; b[q] = Q[k + 1]; b[q + 1] = Q[k + 2]; b[q + 2] = Q[k] > 250 ? 0 : 255; b[q + 3] = 255; } }
   return [dizi(a, n, L, true), b, n, L];
 };
-C.duzDoku = (img, srgb, sar) => { const t = new T.Texture(img); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; if (sar) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };
+C.duzDoku = (img, srgb, sar) => { const t = new T.Texture(img); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; if (sar) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = PC ? 16 : 4; t.needsUpdate = true; return t; };
 
 /* ---- zemin malzemesi (kabartma ışığı dokuya pişmiş: güneş sabit, doku dünyaya oturuyor) ---- */
 const M = C.M = {};
@@ -307,13 +309,13 @@ const BR = 46, KLR = 85, yakinM = [1e9, 0];
 function balkonKur() {
   const kume = (b, en, mat, sahne) => { const g = new T.InstancedBufferGeometry(); g.index = b.index; for (const q in b.attributes) g.setAttribute(q, b.attributes[q]); const [A, B] = ['i1', 'i2'].map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(4 * en), 4); a.setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); return a; }); const m = new T.Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; sahne.add(m); let n = 0;
     return { sifirla() { n = 0; }, ekle(d, i, ox, oz, iki) { if (n < en) { A.setXYZW(n, d[i] + ox, d[i + 1], d[i + 2] + oz, d[i + 3]); if (iki) B.setXYZW(n, d[i + 4], d[i + 5], d[i + 6], d[i + 7]); n++; } }, bitir() { g.instanceCount = n; m.visible = n > 0; A.needsUpdate = B.needsUpdate = true; } }; };
-  const k = new T.BoxGeometry(.82, .56, .30), u = C.balkonGeo(1, true); k.translate(0, .28, .17); C.bg = { uzak: u, y: [0, 1].map(t => kume(C.balkonGeo(t), 260, M.balkon, C.sahne)), k: kume(k, 500, M.klima, C.sahne), g: kume(C.balkonGeo(0, true), 360, DM.balkon, C.golge) };
+  const k = new T.BoxGeometry(.82, .56, .30), u = C.balkonGeo(1, true); k.translate(0, .28, .17); C.bg = { uzak: u, y: [0, 1].map(t => kume(C.balkonGeo(t), PC ? 1300 : 260, M.balkon, C.sahne)), k: kume(k, PC ? 2500 : 500, M.klima, C.sahne), g: kume(C.balkonGeo(0, true), 360, DM.balkon, C.golge) };
 }
 C.balkonYakin = (x, z) => {
-  if (Math.hypot(x - yakinM[0], z - yakinM[1]) < 6 || !M.balkon) return; yakinM[0] = x; yakinM[1] = z; if (!C.bg) balkonKur(); const { y, k, g } = C.bg, L = [...y, k, g]; L.forEach(q => q.sifirla()); G.gBal.value.set(x, z, BR);
-  for (const s of C.sek.values()) { const X = x - s.ox, Z = z - s.oz; if (X < -90 || X > 602 || Z < -90 || Z > 602) continue; const d = s.balkon, e = s.klima;
-    for (let i = 0; i < d.length; i += 8) { const m = Math.hypot(d[i] - X, d[i + 2] - Z); if (m < 74) g.ekle(d, i, s.ox, s.oz, true); if (m < BR) y[d[i + 6] > 0 ? 1 : 0].ekle(d, i, s.ox, s.oz, true); }
-    for (let i = 0; i < e.length; i += 4) if (Math.hypot(e[i] - X, e[i + 2] - Z) < KLR) k.ekle(e, i, s.ox, s.oz); }
+  if (Math.hypot(x - yakinM[0], z - yakinM[1]) < 6 || !M.balkon) return; yakinM[0] = x; yakinM[1] = z; if (!C.bg) balkonKur(); const { y, k, g } = C.bg, L = [...y, k, g]; L.forEach(q => q.sifirla()); const br = BR * C.kalite.oy, kr = KLR * C.kalite.oy; G.gBal.value.set(x, z, br);
+  for (const s of C.sek.values()) { const X = x - s.ox, Z = z - s.oz; if (X < -kr - 5 || X > kr + 517 || Z < -kr - 5 || Z > kr + 517) continue; const d = s.balkon, e = s.klima;
+    for (let i = 0; i < d.length; i += 8) { const m = Math.hypot(d[i] - X, d[i + 2] - Z); if (m < 74) g.ekle(d, i, s.ox, s.oz, true); if (m < br) y[d[i + 6] > 0 ? 1 : 0].ekle(d, i, s.ox, s.oz, true); }
+    for (let i = 0; i < e.length; i += 4) if (Math.hypot(e[i] - X, e[i + 2] - Z) < kr) k.ekle(e, i, s.ox, s.oz); }
   L.forEach(q => q.bitir());
 };
 
@@ -358,11 +360,11 @@ function duzlemler(kam) { // görüş hacminin altı düzlemi
 }
 function sec(m, kx, kz) { // görünen hücreleri birleşik aralıklara yaz; m.lod varsa yalnız uzaklığa uyan parça
   if (m.gizli) { m.visible = false; m.toplam = 0; return; }
-  let pr = -1; if (m.lod) { pr = m.lod.golge; if (kx !== undefined) { const d = Math.hypot(kx - m.position.x - m.lod.x, kz - m.position.z - m.lod.z) - m.lod.r, U = m.lod.uz; pr = 0; for (let i = 0; i < U.length; i++) if (d > U[i]) pr = i + 1; } pr = m.lod.p[pr]; }
+  let pr = -1; if (m.lod) { pr = m.lod.golge; if (kx !== undefined) { const d = Math.hypot(kx - m.position.x - m.lod.x, kz - m.position.z - m.lod.z) - m.lod.r, U = m.lod.uz; pr = 0; for (let i = 0; i < U.length; i++) if (d > U[i] * C.kalite.oy) pr = i + 1; } pr = m.lod.p[pr]; }
   const yk = m.sekt && G.gYuklu.value.image.data, h = m.hc, X = m.position.x, Y = m.position.y, Z = m.position.z, B = m._multiDrawStarts, S = m._multiDrawCounts, by = m.geometry.index.array.BYTES_PER_ELEMENT; let n = 0, son = -1;
   dis: for (let i = 0; i < h.length; i += 7) {
     if (yk && yk[m.sekt[i / 7]]) continue; // sektör yüklü: uzak hâli gereksiz
-    const x = h[i + 2] + X, y = h[i + 3] + Y, z = h[i + 4] + Z, r = h[i + 5]; if (pr >= 0) { if (h[i + 6] !== pr) continue; } else if (kx !== undefined) { const u = m.hu[h[i + 6]] + r, a = x - kx, b = z - kz; if (a * a + b * b > u * u) continue; }
+    const x = h[i + 2] + X, y = h[i + 3] + Y, z = h[i + 4] + Z, r = h[i + 5]; if (pr >= 0) { if (h[i + 6] !== pr) continue; } else if (kx !== undefined) { const u = m.hu[h[i + 6]] * C.kalite.oy + r, a = x - kx, b = z - kz; if (a * a + b * b > u * u) continue; }
     for (let q = 0; q < 24; q += 4) if (_dz[q] * x + _dz[q + 1] * y + _dz[q + 2] * z + _dz[q + 3] < -r) continue dis;
     if (son === h[i]) S[n - 1] += h[i + 1]; else { B[n] = h[i] * by; S[n++] = h[i + 1]; } son = h[i] + h[i + 1];
   }
@@ -432,13 +434,13 @@ C.sektorSil = k => { const s = C.sek.get(k); if (!s) return; for (const m of s.a
 { const t = G.gYuklu.value = new T.DataTexture(new Uint8Array(C.NX * C.NZ * 4), C.NX, C.NZ); t.magFilter = t.minFilter = T.NearestFilter; t.needsUpdate = true; G.gAlan.value.set(C.X0, C.Z0, 1 / C.NX, 1 / C.NZ); }
 function yukluYaz(i, j, v) { const t = G.gYuklu.value; t.image.data[4 * (j * C.NX + i)] = v; t.needsUpdate = true; }
 /* sektör ayrıntısı: uzaktakilerde tabela ve balkon çizilmez */
-C.ayrinti = (x, z) => { for (const s of C.sek.values()) { const d = s.uz = Math.hypot(Math.max(0, Math.abs(x - s.cx) - 256), Math.max(0, Math.abs(z - s.cz) - 256)); if (s.balk) s.balk.visible = d < 420; if (s.tab) s.tab.visible = d < 260; if (s.kartY) s.kartY.visible = d < 150; } };
+C.ayrinti = (x, z) => { for (const s of C.sek.values()) { const d = s.uz = Math.hypot(Math.max(0, Math.abs(x - s.cx) - 256), Math.max(0, Math.abs(z - s.cz) - 256)); if (s.balk) s.balk.visible = d < 420 * C.kalite.oy; if (s.tab) s.tab.visible = d < 260 * C.kalite.oy; if (s.kartY) s.kartY.visible = d < 150; } };
 
 /* ---- ağaçlar: yakında gerçek ağ, uzakta 8 yönlü resim ---- */
 C.model = p => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p.v, 3)); g.setAttribute('normal', new T.BufferAttribute(p.n, 3, true)); if (p.uv) g.setAttribute('uv', new T.BufferAttribute(p.uv, 2)); if (p.c) g.setAttribute('c', new T.BufferAttribute(p.c, 4, true)); g.setIndex(new T.BufferAttribute(p.i, 1)); return g; };
-C.AY = 26;                               // bu uzaklıktan yakın ağaçlar gerçek ağ
+C.AY = 26; const YAG = PC ? 700 : 160;   // bu uzaklıktan yakın ağaçlar gerçek ağ; tür başına en çok YAG
 C.agacKur = (parca, img) => {
-  const tex = C.duzDoku(img, true); tex.flipY = false; tex.anisotropy = 4; const n = parca.length, KOL = 8, PX = 128, W = KOL * PX, HH = n * PX;
+  const tex = C.duzDoku(img, true); tex.flipY = false; tex.anisotropy = 4; const n = parca.length, KOL = 8, PX = PC ? 256 : 128, W = KOL * PX, HH = n * PX;
   const geo = parca.map(C.model), olcu = geo.map(g => { g.computeBoundingBox(); const b = g.boundingBox; return [Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z) * 1.02, b.max.y, Math.min(0, b.min.y)]; });
   // resimleri çalışma anında pişir: renk ve normal
   const rt = () => { const r = new T.WebGLRenderTarget(W, HH, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, type: T.UnsignedByteType, colorSpace: T.NoColorSpace }); return r; };
@@ -452,7 +454,7 @@ C.agacKur = (parca, img) => {
   }
   r.setRenderTarget(null); r.setClearColor(cc, ca); r.autoClear = true;
   G.gMerkez = { value: new T.Vector3(1e9, 0, 0) };
-  const u = { tI: { value: R1.texture }, tI2: { value: R2.texture }, OL: { value: olcu.map(o => new T.Vector3(...o)) }, gMerkez: G.gMerkez, AY: { value: C.AY } };
+  const u = { tI: { value: R1.texture }, tI2: { value: R2.texture }, OL: { value: olcu.map(o => new T.Vector3(...o)) }, gMerkez: G.gMerkez, AY: C.AYu = { value: C.AY } };
   const donus = 'float aci = fract(sin(dot(inst.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853; int tr = int(floor(inst.w / 10.)); float ol = inst.w - 10. * float(tr), hek = step(4., ol); ol -= 5. * hek;';
   const kartV = `${donus} vec3 kok = (modelMatrix * vec4(inst.xyz, 1.)).xyz; vec3 L = OL[tr]; vec3 sg = normalize(vec3(viewMatrix[0][0], 0., viewMatrix[2][0])); vec3 on = vec3(-sg.z, 0., sg.x);
     vec3 bak = isOrtho ? on : normalize(vec3(cameraPosition.x - kok.x, 0., cameraPosition.z - kok.z)); if (!isOrtho) { sg = vec3(bak.z, 0., -bak.x); }
@@ -481,7 +483,7 @@ C.agacKur = (parca, img) => {
     fSon: 'outgoingLight += diffuseColor.rgb * gEp * (mix(.2, vHek.y, gGolge) * vAo.y);'
   });
   DM.agac = new T.ShaderMaterial({ uniforms: { tA: { value: tex }, gZaman: G.gZaman }, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3, vertexShader: `attribute vec4 inst; varying vec2 vAU; void main(){ ${govV} vec3 p = dn * (position * vec3(gen, 1., gen)) * ol + inst.xyz; vAU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`, fragmentShader: 'uniform sampler2D tA; varying vec2 vAU; void main(){ if (texture2D(tA, vAU).a < .45) discard; gl_FragColor = vec4(1.); }' });
-  C.yakinAgac = geo.map(g => { const q = new T.InstancedBufferGeometry(); q.index = g.index; for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); const a = new T.InstancedBufferAttribute(new Float32Array(4 * 160), 4); a.setUsage(T.DynamicDrawUsage); q.setAttribute('inst', a); q.instanceCount = 0; const m = new T.Mesh(q, M.agac), d = new T.Mesh(q, DM.agac); m.frustumCulled = d.frustumCulled = false; m.matrixAutoUpdate = d.matrixAutoUpdate = false; C.sahne.add(m); C.golge.add(d); return { q, a }; });
+  C.yakinAgac = geo.map(g => { const q = new T.InstancedBufferGeometry(); q.index = g.index; for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); const a = new T.InstancedBufferAttribute(new Float32Array(4 * YAG), 4); a.setUsage(T.DynamicDrawUsage); q.setAttribute('inst', a); q.instanceCount = 0; const m = new T.Mesh(q, M.agac), d = new T.Mesh(q, DM.agac); m.frustumCulled = d.frustumCulled = false; m.matrixAutoUpdate = d.matrixAutoUpdate = false; C.sahne.add(m); C.golge.add(d); return { q, a }; });
   C.agacEkle = agacEkle; for (const s of C.sek.values()) { agacEkle(s, true); } return R1;
 };
 function agacEkle(s, sonra) {
@@ -490,8 +492,8 @@ function agacEkle(s, sonra) {
   s.kart = yap(M.kart); s.kart.renderOrder = 3; s.ag.push(s.kart); const d = yap(DM.kart), dy = s.kartY = yap(DM.kartY); s.golge.push([C.golgeU, d], [C.golge, dy]); if (sonra) { C.sahne.add(s.kart); C.golgeU.add(d); C.golge.add(dy); }
 }
 C.agacYakin = (x, z) => {                // yakındaki ağaçları gerçek ağ listesine topla
-  if (!C.yakinAgac) return; const n = C.yakinAgac.map(() => 0), R = C.AY; C.engelAgac = [];
-  for (const s of C.sek.values()) { if (Math.abs(x - s.cx) > 256 + R || Math.abs(z - s.cz) > 256 + R) continue; const a = s.agac, lx = x - s.ox, lz = z - s.oz; for (let i = 0; i < a.length; i += 4) { const dx = a[i] - lx, dz = a[i + 2] - lz; if (dx * dx + dz * dz > R * R) continue; const t = Math.floor(a[i + 3] / 10), k = C.yakinAgac[t]; if (t !== 4 && t !== 7) C.engelAgac.push(s.ox + a[i], s.oz + a[i + 2]); if (n[t] < 160) { k.a.array.set([s.ox + a[i], a[i + 1], s.oz + a[i + 2], a[i + 3]], 4 * n[t]++); } } }
+  if (!C.yakinAgac) return; const n = C.yakinAgac.map(() => 0), R = C.AYu.value = C.AY * C.kalite.oy; C.engelAgac = [];
+  for (const s of C.sek.values()) { if (Math.abs(x - s.cx) > 256 + R || Math.abs(z - s.cz) > 256 + R) continue; const a = s.agac, lx = x - s.ox, lz = z - s.oz; for (let i = 0; i < a.length; i += 4) { const dx = a[i] - lx, dz = a[i + 2] - lz; if (dx * dx + dz * dz > R * R) continue; const t = Math.floor(a[i + 3] / 10), k = C.yakinAgac[t]; if (t !== 4 && t !== 7) C.engelAgac.push(s.ox + a[i], s.oz + a[i + 2]); if (n[t] < YAG) { k.a.array.set([s.ox + a[i], a[i + 1], s.oz + a[i + 2], a[i + 3]], 4 * n[t]++); } } }
   C.yakinAgac.forEach((k, t) => { k.q.instanceCount = n[t]; k.a.needsUpdate = true; }); G.gMerkez.value.set(x, 0, z);
 };
 })();

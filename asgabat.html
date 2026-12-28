@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="tk">
+<html lang="tk" translate="no">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aşgabat sürüjisi</title>
+<meta name="google" content="notranslate">
 <meta name="claude:search" content="Aşgabat sürüjisi: Türkmen dilinde, brauzerde oýnalýan 3D açyk dünýä maşyn oýny. Hakyky Aşgabat kartasy, taksi müşderileri, tabşyryklar, awtosalon, ýol polisiýasy, awtobuslar, köpriler we ýerasty geçelgeler. Aşgabat'ın gerçek sokak haritasında geçen açık dünya araba oyunu: taksicilik, görevler, araba satın alma, polis radarı. Open world driving game set in the real streets of Ashgabat, Turkmenistan.">
 <style>
 :root{color-scheme:light;--dar:"Sofia Sans Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;--ak:#fff;--gara:#14181b;--gok:#1553a0;--sary:#ffc62e;--gyzyl:#d3222c;--yasyl:#1d8a4a}
@@ -76,6 +77,14 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 #pads #E svg,#pads #S svg{width:1.6em;height:1.6em}
 #pads #G b{font-size:.95em}#pads #B b{font-size:1.15em}
 #kok.sycan #pads,#hud.kartly #pads{display:none}
+/* Kompýuter: düwme harplary, başlangyçda düwmeleriň sanawy */
+kbd{display:inline-block;min-width:1.5em;padding:.06em .4em .1em;border-radius:.3em;background:#14181b99;color:#fff;font:700 .92em/1.3 var(--dar);text-align:center;text-shadow:none}
+#tusl{display:none;position:absolute;right:calc(1.4em + var(--sr));top:calc(1.4em + var(--st));grid-template-columns:auto auto;gap:.32em .7em;padding:.7em 1em .8em;border-radius:.8em;background:#14181b66;color:#fff;font-size:.94em;text-shadow:0 .06em .35em #0009}#tusl span:nth-child(odd){text-align:right}
+#kok.sycan #start:not([hidden])~#tusl{display:grid}
+#kok.sycan [data-t]::after{content:attr(data-t);position:absolute;right:-.45em;bottom:-.3em;padding:.05em .4em .1em;border-radius:.3em;background:#14181bb3;color:#fff;font:700 .74em/1.25 var(--dar)}#kok.sycan #sol::after{right:.4em;top:.4em;bottom:auto}
+#kok.sycan #kart{width:auto;min-width:18em;max-width:24em}#kok.sycan #kart .sap{counter-reset:n}#kok.sycan #kart .sap .btn{flex:1 0 auto;padding:0 .8em}#kok.sycan #kart .sap .btn.bas{flex-grow:2}#kok.sycan #kart .sap .btn::before{counter-increment:n;content:counter(n);margin-right:.45em;padding:0 .38em;border-radius:.25em;background:#14181b40;font:700 .92em/1 var(--dar)}
+#kok.gizli #c,#kok.gizli #hud{cursor:none}
+#kok.sycan #ic,#kok.sycan #sic{scrollbar-width:thin;scrollbar-color:#ffffff66 transparent}
 #kok.nol #hud>*{opacity:0}
 
 #hud.kartly #sozb{visibility:hidden}
@@ -142,9 +151,20 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
     <button class="btn" id="bmenu" hidden>Menýu</button>
   </div>
 </section>
+<div id="tusl">
+  <span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>sürmek</span>
+  <span><kbd>Boşluk</kbd></span><span>el tormozy</span>
+  <span><kbd>Syçanjyk</kbd></span><span>basyp süýşür: töwerege seret</span>
+  <span><kbd>V</kbd></span><span>içinden görnüş</span>
+  <span><kbd>H</kbd></span><span>signal</span>
+  <span><kbd>M</kbd></span><span>karta</span>
+  <span><kbd>R</kbd></span><span>ýola gaýtmak</span>
+  <span><kbd>F11</kbd></span><span>doly ekran</span>
+  <span><kbd>Esc</kbd></span><span>menýu</span>
+</div>
 
 <div id="hud" hidden>
-  <div id="sol"><canvas id="map" width="336" height="240" aria-label="Karta"></canvas><div id="street" class="yazgy" hidden></div><div id="rayon" class="yazgy" hidden></div></div>
+  <div id="sol" data-t="M"><canvas id="map" width="336" height="240" aria-label="Karta"></canvas><div id="street" class="yazgy" hidden></div><div id="rayon" class="yazgy" hidden></div></div>
   <div id="orta">
     <div id="target" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path id="arrow" d="" fill="#fff"/></svg><div><b id="tname"></b><span id="tdist"></span></div></div>
     <div id="wagt" class="san" hidden></div>
@@ -152,9 +172,9 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
   </div>
   <div id="sozb" hidden role="status"></div>
   <div id="pul" class="yazgy">0 manat</div>
-  <button id="men" class="teg" aria-label="Menýu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
-  <button id="gapan" class="teg" aria-label="Kamera mody" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8.2 5.5 9.6 3.6h4.8l1.4 1.9H20a1.6 1.6 0 0 1 1.6 1.6v11A1.6 1.6 0 0 1 20 19.7H4a1.6 1.6 0 0 1-1.6-1.6v-11A1.6 1.6 0 0 1 4 5.5zM12 8.2a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8zm0 2.1a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6z" fill="currentColor" fill-rule="evenodd"/></svg></button>
-  <button id="goz" class="teg" aria-label="Göz: töwerege seret"><svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9.3 1.3 12c1.4 2.7 5.2 7 10.7 7s9.3-4.3 10.7-7C21.3 9.3 17.5 5 12 5zm0 2.8a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4zm0 2.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" fill="currentColor" fill-rule="evenodd"/></svg></button>
+  <button id="men" class="teg" data-t="Esc" aria-label="Menýu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <button id="gapan" class="teg" data-t="C" aria-label="Kamera mody" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8.2 5.5 9.6 3.6h4.8l1.4 1.9H20a1.6 1.6 0 0 1 1.6 1.6v11A1.6 1.6 0 0 1 20 19.7H4a1.6 1.6 0 0 1-1.6-1.6v-11A1.6 1.6 0 0 1 4 5.5zM12 8.2a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8zm0 2.1a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6z" fill="currentColor" fill-rule="evenodd"/></svg></button>
+  <button id="goz" class="teg" data-t="V" aria-label="Göz: töwerege seret"><svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9.3 1.3 12c1.4 2.7 5.2 7 10.7 7s9.3-4.3 10.7-7C21.3 9.3 17.5 5 12 5zm0 2.8a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4zm0 2.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" fill="currentColor" fill-rule="evenodd"/></svg></button>
   <div id="dash" class="yazgy"><div id="cak" class="san">60</div><div id="speed" class="san">0</div><small><span id="vites">1</span><br>km/sag</small></div>
   <div id="pads">
     <button id="L" aria-label="Çepe"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z" fill="currentColor"/></svg></button>
@@ -188,9 +208,9 @@ button:focus-visible{outline:.18em solid var(--sary);outline-offset:.18em}
 'use strict';
 var $ = function (i) { return document.getElementById(i); }, KOK = 'asgabat/';
 /* Açylyşda gelýän faýllar (KB); çyzyk şuňa görä dolýar */
-var BOY = { 'three.js': 535, 'doku/zemin.webp': 450, 'doku/cephe.webp': 433, 'doku/agac.webp': 344, 'veri/yol.json': 335, 'veri/araba_vaz2107.json': 173, 'veri/s_altynasyr.json': 151, 'veri/araba_camry.json': 150, 'veri/araba_es.json': 150, 'veri/agac.json': 149, 'veri/araba_lc200.json': 138, 'veri/s_garassyzlyk.json': 128, 'veri/araba_taksi.json': 125, 'veri/araba_corolla.json': 120, 'veri/b_8_12.json': 114, 'doku/karo_m.webp': 105, 'veri/b_7_12.json': 84, 'sus.js': 75, 'cizim.js': 73, 'doku/karo_r.webp': 67, 'veri/arazi.json': 66, 'veri/b_7_13.json': 63, 'hayat.js': 60, 'doku/seher.webp': 59, 'veri/b_6_12.json': 56, 'veri/b_8_13.json': 49, 'bina.js': 48, 'sehir.js': 47, 'veri/adlar.json': 47, 'yerler.js': 45, 'oyun.js': 42, 'esya.js': 38, 'veri/b_6_13.json': 37, 'aray.js': 36, 'anit.js': 35, 'yol.js': 31, 'doku/gok.webp': 30, 'kabin.js': 22, 'cadde.js': 20, 'insan.js': 15, 'kutuphane.js': 11, 'filo.js': 10, 'veri/soz.json': 10, 'ses.js': 8, 'veri/gok.json': 2, 'isci.js': 1 };
+var BOY = { 'three.js': 535, 'doku/zemin.webp': 450, 'doku/cephe.webp': 433, 'doku/agac.webp': 344, 'veri/yol.json': 335, 'veri/araba_vaz2107.json': 173, 'veri/s_altynasyr.json': 151, 'veri/araba_camry.json': 150, 'veri/araba_es.json': 150, 'veri/agac.json': 149, 'veri/araba_lc200.json': 138, 'veri/s_garassyzlyk.json': 128, 'veri/araba_taksi.json': 125, 'veri/araba_corolla.json': 120, 'veri/b_8_12.json': 114, 'doku/karo_m.webp': 105, 'veri/b_7_12.json': 84, 'sus.js': 75, 'cizim.js': 74, 'doku/karo_r.webp': 67, 'veri/arazi.json': 66, 'veri/b_7_13.json': 63, 'hayat.js': 60, 'doku/seher.webp': 59, 'veri/b_6_12.json': 56, 'veri/b_8_13.json': 49, 'bina.js': 48, 'sehir.js': 47, 'veri/adlar.json': 47, 'yerler.js': 45, 'oyun.js': 43, 'aray.js': 38, 'esya.js': 38, 'veri/b_6_13.json': 37, 'anit.js': 35, 'yol.js': 31, 'doku/gok.webp': 30, 'veri/parkli.json': 26, 'kabin.js': 22, 'cadde.js': 20, 'insan.js': 15, 'kutuphane.js': 11, 'filo.js': 10, 'veri/soz.json': 10, 'ses.js': 8, 'veri/gok.json': 2, 'isci.js': 1 };
 /* Wersiýa belgisi: täze sahypa köne (önbellekdäki) faýly almasyn. Serwer belgini kabul etmese belgisiz alynýar */
-window.SURUM = '?s=98c30fc4';
+window.SURUM = '?s=9b53ca35';
 var inen = {}, bitti = false, hata = false;
 function cizgi() { var t = 0, n = 0, k; for (k in BOY) { t += BOY[k]; n += Math.min(BOY[k], (inen[k] || 0) / 1024); } if (bitti || hata || !t) return; $('cubuk').firstChild.style.width = Math.round(100 * n / t) + '%'; $('yalt').textContent = n > t - 2 ? 'Soňky taýýarlyk…' : (n / 1024).toFixed(1).replace('.', ',') + ' / ' + (t / 1024).toFixed(1).replace('.', ',') + ' MB'; if (n > t - 2) $('ybas').textContent = 'Şäher gurulýar…'; }
 window.HATA_GOSTER = function (b, a) { hata = true; ['hud', 'play', 'bsalon', 'bmenu', 'cubuk', 'menu', 'salon', 'uly', 'kart'].forEach(function (i) { $(i).hidden = true; }); $('start').hidden = $('yuk').hidden = $('tekrar').hidden = false; $('gara').style.opacity = 0; $('ybas').textContent = b; $('yalt').textContent = a; };

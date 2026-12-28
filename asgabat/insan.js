@@ -53,6 +53,7 @@ const VP = `attribute vec3 kb; attribute vec3 kw; attribute vec4 iP; attribute v
 const TIP = { talypgyz: { k: 1 }, okgyz: { k: 1, c: 1 }, ayal: { k: 1, renk: [[.62, .10, .16], [.10, .34, .52], [.42, .12, .44], [.08, .42, .34], [.70, .32, .10], [.16, .18, .48]] }, gyz: { k: 1, renk: [[.86, .30, .42], [.20, .52, .62], [.72, .60, .30], [.52, .30, .62]] }, ene: { k: 1, renk: [[.34, .20, .22], [.20, .26, .30], [.36, .28, .18]] }, talyp: {}, okoglan: { c: 1 }, erkek: { renk: [[1, 1, 1], [.62, .74, .92], [.86, .82, .74], [.72, .78, .74]] }, erkek2: { renk: [[1, 1, 1], [.50, .62, .80], [.40, .42, .48], [.78, .66, .58]] }, yasuly: {}, erkek3: {}, polis: {} };
 const AK = [1, 1, 1]; let hepsi = [], yer = null; const eg = [0, 0];
 function kume(parca, en, mal) {
+  if (C.pc) en *= 3;
   const P = parca[0], K = parca[1], q = new T.InstancedBufferGeometry(); q.setAttribute('position', new T.BufferAttribute(P.v, 3)); q.setAttribute('normal', new T.BufferAttribute(P.n, 3, true)); q.setAttribute('uv', new T.BufferAttribute(P.uv, 2)); q.setIndex(new T.BufferAttribute(P.i, 1));
   q.setAttribute('kb', new T.BufferAttribute(Uint8Array.from(K.v, Math.round), 3)); const w = new Uint8Array(K.v.length); for (let i = 0; i < K.c.length / 4; i++) for (let j = 0; j < 3; j++) w[3 * i + j] = K.c[4 * i + j]; q.setAttribute('kw', new T.BufferAttribute(w, 3, true));
   const at = ['iP', 'iQ', 'iR'].map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(4 * en), 4); a.setUsage(T.DynamicDrawUsage); q.setAttribute(k, a); return a; }); q.instanceCount = 0; const o = new T.Mesh(q, mal); o.frustumCulled = false; o.matrixAutoUpdate = false; C.sahne.add(o);
@@ -71,8 +72,8 @@ window.INSAN = {
   sifirla() { for (const t of hepsi) { t.yakin.sifirla(); t.uzak.sifirla(); } if (!yer) yer = C.alti(60); yer.sifirla(); kon.copy(C.kam.position); C.kam.getWorldDirection(don); },
   /* ad, yer, yön (motor yönü h), klip, geçen süre (sn; yürürken yol/adım), renk no, boy */
   ekle(ad, x, y, z, h, klip, s, renk = 0, boy = 1, y0 = false) { // y0: ulagyň içinde, ýere kölege düşmeýär
-    const t = TIP[ad]; if (!t.var) { yukle(ad); return; } const dx = x - kon.x, dz = z - kon.z, m = Math.hypot(dx, dz); if (m > 170) return; const k = SIRA[klip] || SIRA.dur, f = s / k[2], r = k[0] + Math.floor((f - Math.floor(f)) * k[1]) % k[1], c = t.renk ? t.renk[renk % t.renk.length] : AK, a = h + Math.PI;
-    if (m < 60 && !y0) { const e = klip.startsWith('otur') ? .74 : 1; S.egim(x, z, eg); yer.ekle(x, y, z, h, eg[0], eg[1], [.21, .13, 1.4 * boy * e, 1.7 * boy * e, -.1, .1]); } if (!INSAN.elemesiz && m > 4 && dx * don.x + dz * don.z < m * .25) return; (m < (C.kalite.adam || 26) ? t.yakin : t.uzak).ekle(x, y, z, a, r, boy, c);
+    const t = TIP[ad]; if (!t.var) { yukle(ad); return; } const dx = x - kon.x, dz = z - kon.z, m = Math.hypot(dx, dz), oy = C.kalite.oy; if (m > 170 * oy) return; const k = SIRA[klip] || SIRA.dur, f = s / k[2], r = k[0] + Math.floor((f - Math.floor(f)) * k[1]) % k[1], c = t.renk ? t.renk[renk % t.renk.length] : AK, a = h + Math.PI;
+    if (m < 60 * oy && !y0) { const e = klip.startsWith('otur') ? .74 : 1; S.egim(x, z, eg); yer.ekle(x, y, z, h, eg[0], eg[1], [.21, .13, 1.4 * boy * e, 1.7 * boy * e, -.1, .1]); } if (!INSAN.elemesiz && m > 4 && dx * don.x + dz * don.z < m * .25) return; (m < (C.kalite.adam || 26) ? t.yakin : t.uzak).ekle(x, y, z, a, r, boy, c);
   },
   bitir() { for (const t of hepsi) { t.yakin.bitir(); t.uzak.bitir(); } yer.bitir(); },
   /* heýkel üçin: bir pozada doňdurylan ýönekeý ag {v, n, i} (n: -127..127) */
