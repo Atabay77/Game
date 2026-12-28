@@ -77,9 +77,12 @@ public class GameSim {
         int fading;           // silinen taşlar
         float fade = 1;
         int selected = -1;
+        int targets;          // seçilen taşın gidebileceği kareler
+        int targetLook;       // 0 nokta, 1 bütün kare boyalı, 2 büyük daire
         Arrow arrow;
         int style;
         boolean covered;      // üstünde pencere
+        float zoom = 1;       // açılışta büyüyerek gelir
         float bx = -1, by;    // programın yuvarlak düğmesi (yarı boy piksel)
     }
 
@@ -115,6 +118,12 @@ public class GameSim {
         Graphics2D g = t.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        if (v.zoom != 1) {
+            g.setColor(new Color(0xD8691E));
+            g.fillRect(0, 0, 540, 1170);
+            g.translate(270 * (1 - v.zoom), 700 * (1 - v.zoom));
+            g.scale(v.zoom, v.zoom);
+        }
         g.drawImage(emptyHalf, 0, 0, null);
         g.scale(.5, .5);
         for (int s = 0; s < 32; s++) {
@@ -132,6 +141,11 @@ public class GameSim {
             if ((v.glow >>> s & 1) != 0 && s != v.moving) {
                 g.setPaint(new RadialGradientPaint(cx, cy + 6, 62, new float[]{.6f, 1}, new Color[]{new Color(190, 150, 30, 230), new Color(190, 150, 30, 0)}));
                 g.fill(new Ellipse2D.Float(cx - 62, cy - 40, 124, 104));
+            }
+            if ((v.targets >>> s & 1) != 0) {
+                g.setColor(v.targetLook == 1 ? new Color(230, 200, 60, 150) : new Color(255, 225, 110, 220));
+                if (v.targetLook == 1) g.fill(new Rectangle2D.Float(x + 1, y + 1, C - 2, C - 2));
+                else { float q = v.targetLook == 0 ? 17 : 40; g.fill(new Ellipse2D.Float(cx - q, cy - q, 2 * q, 2 * q)); }
             }
             if (s == v.selected) { g.setColor(new Color(0xFFE070)); g.setStroke(new BasicStroke(5)); g.draw(new Ellipse2D.Float(cx - 53, cy - 55, 106, 106)); }
         }
@@ -200,6 +214,7 @@ public class GameSim {
     long now = 0, busy = 0;
     int frames = 0, state = -1;
     static File dump;
+    static final boolean TRACE = Boolean.getBoolean("trace");
     static int dumped;
     String err;
 
@@ -212,9 +227,10 @@ public class GameSim {
             public void arrow(Arrow a) {
                 if (a != null) busy = now + (r.nextInt(8) == 0 ? 0 : 600); // telefonda düşünürken kare okunmaz
                 shown = a;
+                if (TRACE) System.out.println(now + " ok " + (a == null ? "gizle" : Math.round(a.x[0]) + "," + Math.round(a.y[0])));
                 lag.add(new Object[]{Math.max(now, busy) + 80, a});
             }
-            public void state(int s) { state = s; }
+            public void state(int s) { state = s; if (TRACE) System.out.println(now + " durum " + s); }
         });
         h.tracker.rus = helperRules;
         h.thinkMillis = 60000;
@@ -252,7 +268,13 @@ public class GameSim {
         int cap = m.captured;
         if (!mine) { for (int i = 0; i < path.length; i++) path[i] = 31 - path[i]; cap = Integer.reverse(cap); }
         v.glow = 0;
-        if (mine && r.nextInt(2) == 0) { v.selected = path[0]; wait(120 + r.nextInt(400)); v.selected = -1; }
+        if (mine && r.nextInt(2) == 0) { // taşı seçti, gideceği kareler yandı; bazen uzun düşünür
+            v.selected = path[0];
+            for (Rules.Step k : Rules.legal(v.b.clone(), rules)) if (k.from() == path[0]) v.targets |= 1 << k.path[1];
+            wait(r.nextInt(5) == 0 ? 2500 : 120 + r.nextInt(400));
+            v.selected = -1;
+            v.targets = 0;
+        }
         v.lastFrom = v.lastTo = -1;
         v.moving = path[0];
         boolean removeEach = r.nextBoolean();
@@ -288,6 +310,15 @@ public class GameSim {
         v.lastTo = to;
     }
 
+    /** Aynı yardımcıyla ikinci oyun: bitiş penceresi, sonra yeni diziliş (renkler değişebilir). */
+    void next() {
+        v.covered = true;
+        wait(1200);
+        v.lastFrom = v.lastTo = -1;
+        v.b = Rules.start();
+        v.covered = false;
+    }
+
     /** Bir oyun; hata yoksa null. stat: [hamle, doğru okunan, geç kalan ms toplamı, kural değişimi, kazanç...] */
     String play(long[] stat, boolean glow, boolean cream, int startAt) {
         v.meCream = cream;
@@ -304,6 +335,8 @@ public class GameSim {
         }
         if (startAt > 0 && !mine) return null;
         v.b = b.clone();
+        if (startAt == 0) for (v.zoom = .7f; v.zoom < 1; v.zoom += .01f + r.nextFloat() * .06f) tick();
+        v.zoom = 1;
         for (int ply = 0; ply < 160; ply++) {
             byte[] q = mine ? v.b.clone() : Rules.flip(v.b);
             List<Rules.Step> l = Rules.legal(q.clone(), rules);
@@ -382,7 +415,13 @@ public class GameSim {
             if (only >= 0 && i != only) continue;
             GameSim s = new GameSim(rules, hr, es, 100 + i + style * 1000, style);
             if (i % 3 == 1) s.button(44 + s.r.nextInt(452), 356 + s.r.nextInt(452));
+            s.v.targetLook = i % 3;
             String e = s.play(st, i % 3 != 2, i % 4 != 3, i % 5 == 4 ? 20 : 0);
+            if (e == null && i % 2 == 1) { // arka arkaya ikinci oyun
+                s.next();
+                e = s.play(st, i % 3 != 2, i % 8 < 4, 0);
+                if (e != null) e = "2. oyun " + e;
+            }
             fr += s.frames;
             if (e != null) { bad++; System.out.println("oyun " + i + (s.v.bx > 0 ? " (düğme tahtada)" : "") + ": " + e); }
         }

@@ -7,7 +7,9 @@ import android.media.projection.IMediaProjection;
 import android.media.projection.IMediaProjectionCallback;
 import android.os.Bundle;
 import android.os.Looper;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowManager;
 import dama.Arrow;
 import dama.GameSim;
 import dama.Rules;
@@ -145,10 +147,25 @@ public class ServisDenemesi {
             byte[] n = Rules.play(q, m);
             v.b = mine ? n : Rules.flip(n);
         }
-        s.button.performClick();
+        // düğmeye dokununca baştan bakar, sürükleyince yer değiştirir
+        int y = ((WindowManager.LayoutParams) s.button.getLayoutParams()).y;
+        touch(0, 0);
+        for (int i = 0; i < 200 && s.arrow.getVisibility() == View.VISIBLE; i++) step();
+        Assert.assertNotEquals(View.VISIBLE, s.arrow.getVisibility());
+        for (int i = 0; i < 200 && s.arrow.getVisibility() != View.VISIBLE; i++) step();
+        Assert.assertEquals(View.VISIBLE, s.arrow.getVisibility());
+        touch(0, -300);
+        Assert.assertEquals(y - 300, ((WindowManager.LayoutParams) s.button.getLayoutParams()).y);
         c.destroy();
         Assert.assertTrue(p.stopped);
         Assert.assertNull(WatchService.running);
+    }
+
+    void touch(float dx, float dy) {
+        long t = android.os.SystemClock.uptimeMillis();
+        s.button.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 20, 20, 0));
+        if (dx != 0 || dy != 0) s.button.dispatchTouchEvent(MotionEvent.obtain(t, t + 50, MotionEvent.ACTION_MOVE, 20 + dx, 20 + dy, 0));
+        s.button.dispatchTouchEvent(MotionEvent.obtain(t, t + 90, MotionEvent.ACTION_UP, 20 + dx, 20 + dy, 0));
     }
 
     /** Ok, tahtada bu hamlenin karelerine mi değiyor? (yarı boy ekran: köşe 44.25, 356.75, kare 56.43) */

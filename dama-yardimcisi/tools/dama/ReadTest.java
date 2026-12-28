@@ -44,7 +44,7 @@ public class ReadTest {
             System.out.printf("bos %06x benim %06x rakip %06x%n", k.wood, k.mine, k.opp);
             byte[] o = Reader.read(f, b, k, null);
             System.out.println(text(o));
-            int g = Reader.glow(f, b, k, o);
+            int g = (int) Reader.glow(f, b, k, o, null);
             System.out.print("oynayabilen:");
             for (int s = 0; s < 32; s++) if ((g >>> s & 1) != 0) System.out.print(" " + Rules.name(s));
             System.out.println();

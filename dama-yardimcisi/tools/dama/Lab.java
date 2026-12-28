@@ -8,10 +8,13 @@ import java.util.concurrent.atomic.*;
  * Deneme tezgâhı.
  *   java dama.Lab match <rus|us> <saniye> <n:düğüm | t:ms> <A> <B>      iki motoru oynatır
  *   java dama.Lab data  <rus|us> <saniye> <düğüm> <A> <dosya> [tohum]   öğrenme için oyun üretir
- * Motor tarifi: puan dosyası ya da 0; ardından virgülle ayarlar, örn. pat1.bin,lmr=0,prob=60
+ * Motor tarifi: puan dosyası ya da 0; ardından virgülle ayarlar, örn. pat1.bin,lmr=0,prob=60,n=300
+ * -Dfull=1: oyun, tabloya düşünce bitirilmez, sonuna kadar oynanır (zayıf rakibi yenme denemesi)
  */
 public class Lab {
     static final int THREADS = 4;
+    static final boolean FULL = System.getProperty("full") != null;
+    static final Map<Engine, Long> LIMIT = Collections.synchronizedMap(new IdentityHashMap<>());
     static String endsDir = System.getProperty("ends", "/tmp/claude-0/s/626456955537/scratchpad/ends");
 
     static Ends ends(boolean rus) throws IOException {
@@ -36,6 +39,7 @@ public class Lab {
                 case "q": e.qLimit = v; break;
                 case "ends": if (v == 0) e.ends = null; break;
                 case "cont": e.contempt = v; break;
+                case "n": LIMIT.put(e, (long) v); break; // bu motorun kendi düğüm sınırı
                 default: throw new IllegalArgumentException(k);
             }
         }
@@ -73,11 +77,11 @@ public class Lab {
             Engine e = at ? a : b;
             if (e.isDraw()) return 0;
             int own = e.own(), opp = e.opp(), k = e.kings();
-            if (Integer.bitCount(own | opp) <= 4 && own != 0 && opp != 0 && !e.gen.canCapture(own, opp, k)) {
+            if (!FULL && Integer.bitCount(own | opp) <= 4 && own != 0 && opp != 0 && !e.gen.canCapture(own, opp, k)) {
                 int v = ends.probe(own, opp, k);
                 return v == 0 ? 0 : ((v & 1) == 0) == at ? 1 : -1;
             }
-            long m = e.go(ms, 99, nodes);
+            long m = e.go(ms, 99, LIMIT.getOrDefault(e, nodes));
             if (m == 0) return at ? -1 : 1;
             if (e.depth > 0) { int q = at ? 0 : 3; stat[q] += e.nodes; stat[q + 1] += e.depth; stat[q + 2]++; }
             a.play(m); b.play(m);

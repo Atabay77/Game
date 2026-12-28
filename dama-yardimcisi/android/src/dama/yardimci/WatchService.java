@@ -220,7 +220,6 @@ public final class WatchService extends Service {
                         return true;
                     case MotionEvent.ACTION_UP:
                         if (drag) prefs.edit().putInt("x", buttonAt.x).putInt("y", buttonAt.y).apply();
-                        else if (e.getEventTime() - e.getDownTime() > 450) startActivity(new Intent(WatchService.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                         else again();
                         return true;
                 }

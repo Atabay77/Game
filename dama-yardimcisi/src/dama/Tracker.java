@@ -37,6 +37,7 @@ public final class Tracker {
     private byte[] seen;
     private long since;
     private int looks; // sıra değişeli kaç kare görüldü
+    private boolean switched; // bu hamlede ışığa bakıp kural değişti mi
 
     public boolean ready() { return !line.isEmpty(); }
     public byte[] board() { return line.get(line.size() - 1).pos; }
@@ -51,9 +52,9 @@ public final class Tracker {
     /**
      * Yeni okunan diliş. Konum ya da sıra değiştiyse true.
      * @param occ  0 boş, 1 benim, -1 rakip, ya da okunamadı (Reader.unsure)
-     * @param glow oyunun «oynayabilir» diye ışıklandırdığı taşlarım (yoksa 0)
+     * @param glow oyunun «oynayabilir» diye ışıklandırdığı taşlarım (Reader.glow)
      */
-    public boolean see(byte[] occ, int glow, long now, Kings look) {
+    public boolean see(byte[] occ, long glow, long now, Kings look) {
         if (seen == null || !java.util.Arrays.equals(seen, occ)) {
             seen = occ.clone();
             since = now;
@@ -64,8 +65,8 @@ public final class Tracker {
         if (unsure > 3 || unsure > 0 && age < MID) return false; // hareket sürüyor olabilir; durduysa kalanı oyunun gidişinden anlaşılır
         looks++;
         if (ready() && same(board(), occ)) {
-            if (turn() == 1 && looks <= 12 && age >= QUICK && rulesFromGlow(glow)) return true;
-            if (turn() == -1 && glow != 0 && age >= SLOW && glow == movers(board(), rus)) { // oyun beni bekliyor: sıra bende
+            if (turn() == 1 && looks <= 12 && age >= QUICK && rulesFromGlow(occ, glow)) return true;
+            if (turn() == -1 && age >= SLOW && lights(occ, glow, rus)) { // oyun beni bekliyor: sıra bende
                 add(board(), 1, 0);
                 return true;
             }
@@ -75,7 +76,7 @@ public final class Tracker {
         if (ready()) {
             Node n = line.get(line.size() - 1);
             if (one(n, occ, rus) || other(n, occ, rus)) {
-                if (turn() == 1) rulesFromGlow(glow);
+                if (turn() == 1) rulesFromGlow(occ, glow);
                 return true;
             }
             if (age < MID) return false;
@@ -96,8 +97,12 @@ public final class Tracker {
         byte[] p = new byte[32];
         int mine = 0, opp = 0;
         for (int s = 0; s < 32; s++) if ((p[s] = Reader.guess(occ[s])) == 1) mine++; else if (p[s] == -1) opp++;
-        if (same(Rules.start(), occ)) p = Rules.start(); // görünmeyen kare varsa da oyun başı bellidir
         if (mine > 12 || opp > 12 || mine + opp == 0) return false;
+        if (same(Rules.start(), occ)) p = Rules.start(); // görünmeyen kare varsa da oyun başı bellidir
+        else if (ready() && age < 5000) { // taş sayısı artmaz: oyunun seçim ışıkları taş sanılmış olabilir
+            for (byte b : board()) if (b > 0) mine--; else if (b < 0) opp--;
+            if (mine > 0 || opp > 0) return false;
+        }
         for (int s = 0; s < 32; s++)
             if (p[s] != 0 && (Rules.row(s) == (p[s] > 0 ? 7 : 0) || look != null && look.isKing(s))) p[s] *= 2;
         line.clear();
@@ -108,6 +113,7 @@ public final class Tracker {
     private void add(byte[] pos, int turn, long move) {
         line.add(new Node(pos, turn, move));
         looks = 0;
+        switched = false;
     }
 
     /** Okunan diliş bu konum mu? Okunamayan kareler ve damın rengi (üstündeki süs yanıltabilir) sayılmaz. */
@@ -162,13 +168,18 @@ public final class Tracker {
         return f;
     }
 
+    /** Işıklı taşlar bu kuralda oynayabilenlerle aynı mı? Bakılamayan ve rengi yanlış okunan taşlar sayılmaz. */
+    private boolean lights(byte[] occ, long glow, boolean rules) {
+        int hidden = (int) (glow >>> 32);
+        for (int s = 0; s < 32; s++) if (board()[s] > 0 && occ[s] != 1) hidden |= 1 << s;
+        return (int) glow != 0 && (int) glow == (movers(board(), rules) & ~hidden);
+    }
+
     /** Oyunun ışıklandırdığı taşlar sadece öbür kurala uyuyorsa kural odur. */
-    private boolean rulesFromGlow(int glow) {
-        if (!auto || glow == 0) return false;
-        int cur = movers(board(), rus), other = movers(board(), !rus);
-        if (glow == cur || glow != other) return false;
+    private boolean rulesFromGlow(byte[] occ, long glow) {
+        if (!auto || switched || lights(occ, glow, rus) || !lights(occ, glow, !rus)) return false;
         rus = !rus;
-        return true;
+        return switched = true;
     }
 
     /** Motoru bu konuma getirir (tekrarları görmesi için bilinen geçmişle). */

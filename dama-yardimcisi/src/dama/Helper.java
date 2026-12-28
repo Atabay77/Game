@@ -25,7 +25,7 @@ public final class Helper {
     /** Oyunun üstünde duran düğmemiz (varsa); altındaki kareler okunmaz. */
     public Reader.Mask cover;
     private Arrow arrow, old;
-    private long changed, lost = -1, tried = Long.MIN_VALUE / 2;
+    private long changed, lost = -1, tried = Long.MIN_VALUE / 2, measure;
     private int state = -1;
     /** Son hamlenin puanı (100 = bir taş) ve derinliği. */
     public int score, depth;
@@ -34,6 +34,7 @@ public final class Helper {
     public Helper(Engine[] engines, Output out) {
         this.engines = engines;
         this.out = out;
+        for (Engine e : engines) e.contempt = 30; // beraberlik yerine oyunu sürdür
     }
 
     /** Baştan bak: tahtayı ve oyunu unut (renkler ve kural kalır). */
@@ -67,6 +68,7 @@ public final class Helper {
             if (last != null && Math.abs(last.x - board.x) + Math.abs(last.y - board.y) < .1f * last.cell && Math.abs(last.cell - board.cell) < .02f * last.cell) board = last;
             last = board;
             lost = -1;
+            measure = now + 400;
         }
         if (now - changed > 500) old = null;
         if (Reader.check(f, board) < 2) { // başka ekran ya da üstünde pencere var
@@ -75,6 +77,7 @@ public final class Helper {
             return;
         }
         lost = -1;
+        if (now >= measure && arrow == null && old == null) measure = Reader.moved(f, board) ? now + 400 : Long.MAX_VALUE;
         Reader.Look first = null;
         if (look == null) {
             first = look = Reader.learn(f, board, mask);
@@ -100,7 +103,7 @@ public final class Helper {
             }
         }
         final byte[] o = read = occ;
-        boolean news = tracker.see(occ, Reader.glow(f, board, look, occ), now, new Tracker.Kings() {
+        boolean news = tracker.see(occ, Reader.glow(f, board, look, occ, mask), now, new Tracker.Kings() {
             @Override public boolean isKing(int s) {
                 int[] man = o[s] == 1 ? look.manMine : look.manOpp;
                 return man != null && Reader.oddness(f, board, s, man, mask) > KING_LOOK;

@@ -119,6 +119,19 @@ public final class Reader {
         return b.quality < 2 ? null : b;
     }
 
+    /** Tahtanın yerini bir daha ölçer (açılırken hareket ediyor olabilir). Kaydıysa düzeltir ve true döner. */
+    static boolean moved(Frame f, Board b) {
+        Board n = new Board();
+        n.x = b.x;
+        n.y = b.y;
+        n.cell = b.cell;
+        if (!align(f, n) || Math.abs(n.x - b.x) + Math.abs(n.y - b.y) + 8 * Math.abs(n.cell - b.cell) < .04f * b.cell) return false;
+        b.x = n.x;
+        b.y = n.y;
+        b.cell = n.cell;
+        return true;
+    }
+
     static int light(int c) { return (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); }
 
     private static float box(int[] sum, int w, int h, float x, float y, int r) {
@@ -351,15 +364,22 @@ public final class Reader {
         return n < 30 ? 0 : sum / n;
     }
 
-    /** Oynayabilen taşlarımın altındaki sarı ışık (oyun gösteriyorsa sıra bendedir): karelerin bit kümesi. */
-    public static int glow(Frame f, Board b, Look k, byte[] occ) {
-        int g = 0;
+    /**
+     * Oynayabilen taşlarımın altındaki sarı ışık (oyun gösteriyorsa sıra bendedir): alt 32 bit ışıklı kareler,
+     * üst 32 bit bizim ok ya da düğmemiz örttüğü için bakılamayan kareler.
+     */
+    public static long glow(Frame f, Board b, Look k, byte[] occ, Mask mask) {
+        long g = 0;
         for (int s = 0; s < 32; s++) {
             if (occ[s] != 1) continue;
-            int low = patch(f, b.cx(s), b.cy(s) + .465f * b.cell, .02f * b.cell), cor = 0;
-            for (int i = 0; i < 4; i++) cor += light(patch(f, b.cx(s) + ((i & 1) == 0 ? -.41f : .41f) * b.cell, b.cy(s) + (i < 2 ? -.41f : .41f) * b.cell, .02f * b.cell));
+            float x = b.cx(s), y = b.cy(s), low = .465f * b.cell, c = .41f * b.cell, r = .02f * b.cell;
+            if (mask != null && (mask.covers(x, y + low) || mask.covers(x - c, y - c) || mask.covers(x + c, y - c) || mask.covers(x - c, y + c) || mask.covers(x + c, y + c))) {
+                g |= 1L << s + 32;
+                continue;
+            }
+            int cor = light(patch(f, x - c, y - c, r)) + light(patch(f, x + c, y - c, r)) + light(patch(f, x - c, y + c, r)) + light(patch(f, x + c, y + c, r));
             // son oynanan taşın karesi bütünüyle aydınlıktır, o sayılmaz
-            if (yellow(low) - yellow(k.wood) > 25 && cor / 4 - light(k.wood) < 32) g |= 1 << s;
+            if (yellow(patch(f, x, y + low, r)) - yellow(k.wood) > 25 && cor / 4 - light(k.wood) < 32) g |= 1L << s;
         }
         return g;
     }
