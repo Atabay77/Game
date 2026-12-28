@@ -39,10 +39,7 @@ public class Helper {
     public Helper(Engine[] engines, Output out) {
         this.engines = engines;
         this.out = out;
-        for (Engine e : engines) {
-            e.contempt = 30; // beraberlik yerine oyunu sürdür
-            e.combo = 300; // bir hamlede 3-4 taş almaya yönel
-        }
+        for (Engine e : engines) e.contempt = 30; // beraberlik yerine oyunu sürdür
     }
 
     /** Baştan bak: tahtayı ve oyunu yeniden tanı, renkleri gözden geçir (kural kalır). */

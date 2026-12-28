@@ -1,6 +1,6 @@
 # Dama Yardımcısı
 
-**İndir:** [DamaYardimcisi-1.0.1.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.0.1.apk) (3,2 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
+**İndir:** [DamaYardimcisi-1.0.2.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.0.2.apk) (3,2 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
 
 Ekrandaki dama oyununa bakar, sıra sana gelince oynayacağın taşı ve gideceği yeri mavi okla gösterir.
 Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz, hiçbir yere bir şey göndermez, senin yerine oynamaz.
@@ -15,7 +15,6 @@ Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz
 
 Kural: «Hepsi 1 kare gider» (taş sadece öne gider ve alır, dam da 1 kare gider; Amerikan / İngiliz daması) ya da «Rus daması».
 Oyunda öbür kurala uyan bir hamle görülürse program kendisi değiştirir.
-Birkaç iyi hamle varsa bir hamlede 3 ve daha çok taş aldıranı seçer (gerekirse önce taş vererek), ama sonunda önde kalıyorsa.
 
 ## Nasıl çalışır
 
@@ -23,7 +22,7 @@ Birkaç iyi hamle varsa bir hamlede 3 ve daha çok taş aldıranı seçer (gerek
 |---|---|
 | `src/dama/Reader.java` | Ekran karesinde tahtayı bulur, taşları renginden, damı altın tacından okur; oyunun ışıklarına ve perdesine bakar (yer elle verilmez, renkleri kendisi de öğrenir) |
 | `src/dama/Tracker.java` | Okunan dizilişlerden kimin ne oynadığını, sıranın kimde olduğunu, damları ve kuralı çıkarır |
-| `src/dama/Engine.java` | Hamle arama (alfa-beta); `combo`: bir hamlede çok taş almaya ek puan |
+| `src/dama/Engine.java` | Hamle arama (alfa-beta) |
 | `src/dama/Gen.java`, `Rules.java` | Kurallar: hızlı üretici ve onu denetleyen yavaş, açık yazım |
 | `src/dama/Eval.java` | Konum puanı; tabloları motor kendi kendine oynayarak öğrendi (`veri/*.eval`) |
 | `src/dama/Ends.java` | En çok 4 taşlı bütün oyun sonlarının kesin sonucu (`veri/*.ends`) |
@@ -46,6 +45,13 @@ kurulsun diye aynı anahtarla imzalanmalıdır (sertifika SHA-256: `0d5391e4…d
 - `tools/dama/Lab` motorları karşılaştırır ve öğrenme oyunları üretir, `Train` puan tablolarını, `EndsBuild` oyun sonu tablolarını yapar.
 
 ## Çalışma günlüğü
+
+**28.12.2026 — 1.0.2** (kullanıcı: «fazla taşı boş verelim, kazanması yeterli»)
+- 1.0.1'de çok taş almaya verilen ek puan kaldırıldı; motor 1.0.0'daki hâline döndü (80 konumda aynı seçimler) ve yalnız kazanmaya bakıyor. Okuma 1.0.1 ile aynı.
+- Kazanma oranı değişmedi: orta rakibe karşı ek puanla %79,0 (820 oyun), ek puansız %78,5 (834 oyun).
+- Beraberlikten kaçınma ayarı (`contempt`) yeniden ölçüldü, orta rakibe karşı 280–380'er oyun: 0 / 30 / 80 / 200 için kazanılan %74 / %77 / %75 / %75, kaybedilen %2,7 / %2,0 / %2,2 / %12,9.
+  İlk üçü arasındaki fark ölçüm hatası kadar, 200 çok kaybettiriyor; 30 kaldı.
+- APK'nın kendi koduyla 32 taklit oyun (907 hamle) hatasız, dört gerçek ekranın dördünde de ok doğru. Gerçek telefonda henüz denenmedi.
 
 **28.12.2026 — 1.0.1** (kullanıcının üç ekran görüntüsüne göre: «bir kez söyleyip durdu», «geri git dedi», «kendi damımın üstüne git dedi», «taş verip 3-4 taş alsın»)
 - **Durma:** yemek zorunluyken oyun öbür taşlara koyu perde çekiyor, ışığı sarıdan kırmızıya çeviriyor ve tahta 83 piksel kayıyor; 1.0.0 bunları tanımıyordu.

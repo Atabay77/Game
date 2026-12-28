@@ -40,7 +40,6 @@ public class Lab {
                 case "q": e.qLimit = v; break;
                 case "ends": if (v == 0) e.ends = null; break;
                 case "cont": e.contempt = v; break;
-                case "combo": e.combo = v; break;
                 case "n": LIMIT.put(e, (long) v); break; // bu motorun kendi düğüm sınırı
                 case "d": DEPTH.put(e, v); break;
                 case "rnd": RANDOM.put(e, v); break;
