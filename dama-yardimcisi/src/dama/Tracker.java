@@ -1,0 +1,164 @@
+package dama;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Ekrandan okunan dizilişleri oyuna çevirir: kim ne oynadı, sıra kimde, hangi taş dam, hangi kural.
+ * Tahta hep benim gözümden: benim taşlarım artı işaretli ve yukarı oynar.
+ */
+public final class Tracker {
+    /** Aynı dizilişin görülmesi gereken süre (ms): beklenen hamle / arada kaçan hamle / beklenmeyen değişiklik. */
+    static final long QUICK = 120, MID = 300, SLOW = 700;
+
+    private static final class Node {
+        final byte[] pos;
+        final int turn;
+        final long move; // buraya getiren hamle (oynayanın gözünden); 0 = burada başladı
+
+        Node(byte[] pos, int turn, long move) {
+            this.pos = pos;
+            this.turn = turn;
+            this.move = move;
+        }
+    }
+
+    /** Taşın görünüşüne göre dam mı? Bilinmiyorsa false. */
+    public interface Kings {
+        boolean isKing(int square);
+    }
+
+    /** true: Rus daması (geriye alır, dam uzağa gider); false: hepsi 1 kare. */
+    public boolean rus;
+    /** Oyunda öbür kurala uyan bir hamle görülürse kural kendiliğinden değişsin mi? */
+    public boolean auto = true;
+
+    private final List<Node> line = new ArrayList<>();
+    private byte[] seen;
+    private long since;
+    private long turnSince;
+
+    public boolean ready() { return !line.isEmpty(); }
+    public byte[] board() { return line.get(line.size() - 1).pos; }
+    /** 1: sıra bende, -1: rakipte. */
+    public int turn() { return line.get(line.size() - 1).turn; }
+
+    public void reset() {
+        line.clear();
+        seen = null;
+    }
+
+    /**
+     * Yeni okunan diliş. Konum ya da sıra değiştiyse true.
+     * @param occ  0 boş, 1 benim, -1 rakip, Reader.UNSURE
+     * @param glow oyunun «oynayabilir» diye ışıklandırdığı taşlarım (yoksa 0)
+     */
+    public boolean see(byte[] occ, int glow, long now, Kings look) {
+        if (seen == null || !java.util.Arrays.equals(seen, occ)) {
+            seen = occ.clone();
+            since = now;
+        }
+        for (byte b : occ) if (b == Reader.UNSURE) return false;
+        long age = now - since;
+        if (ready() && same(board(), occ)) {
+            if (turn() == 1 && auto && glow != 0 && now - turnSince < 600 && age >= QUICK && rulesFromGlow(glow)) return true;
+            if (turn() == -1 && glow != 0 && age >= SLOW && glow == movers(board(), rus)) { // oyun beni bekliyor: sıra bende
+                add(board(), 1, 0, now);
+                return true;
+            }
+            return false;
+        }
+        if (age < QUICK) return false;
+        if (ready()) {
+            Node n = line.get(line.size() - 1);
+            if (one(n, occ, rus, now)) return true;
+            if (age < MID) return false;
+            if (two(n, occ, rus, now)) return true;
+            if (age < SLOW) return false;
+            if (auto && (one(n, occ, !rus, now) || two(n, occ, !rus, now))) {
+                rus = !rus;
+                return true;
+            }
+            for (int i = line.size() - 2; i >= 0; i--) // oyunda geri alındı
+                if (same(line.get(i).pos, occ) && line.get(i).turn == 1) {
+                    while (line.size() > i + 1) line.remove(line.size() - 1);
+                    turnSince = now;
+                    return true;
+                }
+        }
+        if (age < (ready() ? SLOW * 2 : QUICK * 2)) return false;
+        int mine = 0, opp = 0;
+        for (byte b : occ) if (b == 1) mine++; else if (b == -1) opp++;
+        if (mine > 12 || opp > 12 || mine + opp == 0) return false;
+        byte[] p = occ.clone();
+        for (int s = 0; s < 32; s++)
+            if (p[s] != 0 && (Rules.row(s) == (p[s] > 0 ? 7 : 0) || look != null && look.isKing(s))) p[s] *= 2;
+        line.clear();
+        add(p, 1, 0, now);
+        return true;
+    }
+
+    private void add(byte[] pos, int turn, long move, long now) {
+        line.add(new Node(pos, turn, move));
+        turnSince = now;
+    }
+
+    static boolean same(byte[] pos, byte[] occ) {
+        for (int s = 0; s < 32; s++) if (Integer.signum(pos[s]) != occ[s]) return false;
+        return true;
+    }
+
+    /** Sırası gelenin bir hamlesi bu dilişi veriyor mu? */
+    private boolean one(Node n, byte[] occ, boolean rules, long now) {
+        byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
+        for (Rules.Step m : Rules.legal(b.clone(), rules)) {
+            byte[] r = Rules.play(b, m);
+            if (n.turn != 1) r = Rules.flip(r);
+            if (!same(r, occ)) continue;
+            add(r, -n.turn, code(b, m), now);
+            return true;
+        }
+        return false;
+    }
+
+    /** Arada bir kare kaçtıysa: bir hamle ve hemen cevabı. */
+    private boolean two(Node n, byte[] occ, boolean rules, long now) {
+        byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
+        for (Rules.Step m : Rules.legal(b.clone(), rules)) {
+            byte[] r = Rules.play(b, m);
+            Node k = new Node(n.turn != 1 ? Rules.flip(r) : r, -n.turn, code(b, m));
+            line.add(k);
+            if (one(k, occ, rules, now)) return true;
+            line.remove(line.size() - 1);
+        }
+        return false;
+    }
+
+    private static long code(byte[] b, Rules.Step m) {
+        return Gen.move(m.from(), m.to(), m.captured, m.king ? 1 : 0, m.captured != 0 || b[m.from()] == Rules.MAN ? 1 : 0);
+    }
+
+    private static int movers(byte[] b, boolean rules) {
+        int f = 0;
+        for (Rules.Step m : Rules.legal(b.clone(), rules)) f |= 1 << m.from();
+        return f;
+    }
+
+    /** Oyunun ışıklandırdığı taşlar sadece öbür kurala uyuyorsa kural odur. */
+    private boolean rulesFromGlow(int glow) {
+        int cur = movers(board(), rus), other = movers(board(), !rus);
+        if (glow == cur || glow != other) return false;
+        rus = !rus;
+        return true;
+    }
+
+    /** Motoru bu konuma getirir (tekrarları görmesi için bilinen geçmişle). */
+    public void setup(Engine e) {
+        int i = line.size() - 1;
+        while (i > 0 && line.get(i).move != 0) i--;
+        Node n = line.get(i);
+        byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
+        e.setPosition(Rules.own(b), Rules.opp(b), Rules.kings(b));
+        for (i++; i < line.size(); i++) e.play(line.get(i).move);
+    }
+}

@@ -1,0 +1,360 @@
+package dama.yardimci;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
+import android.content.res.AssetManager;
+import android.content.res.Configuration;
+import android.graphics.PixelFormat;
+import android.graphics.Point;
+import android.hardware.display.DisplayManager;
+import android.hardware.display.VirtualDisplay;
+import android.media.Image;
+import android.media.ImageReader;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.WindowManager;
+import dama.Arrow;
+import dama.Ends;
+import dama.Engine;
+import dama.Eval;
+import dama.Frame;
+import dama.Helper;
+import java.io.BufferedInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+
+/** Ekranı izler, oku ve yuvarlak düğmeyi oyunun üstünde gösterir. */
+public final class WatchService extends Service {
+    static final String STOP = "dama.yardimci.STOP";
+    static WatchService running;
+
+    private static final int EVERY = 70; // ms
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private HandlerThread thread;
+    private Handler work;
+    private MediaProjection projection;
+    private WindowManager wm;
+    private ArrowView arrow;
+    private ButtonView button;
+    private WindowManager.LayoutParams arrowAt, buttonAt;
+    private SharedPreferences prefs;
+    private int screenW, screenH;
+    private volatile boolean stopped;
+
+    // sadece iş parçacığında kullanılır
+    private VirtualDisplay display;
+    private ImageReader reader;
+    private Image image;
+    private final Shot shot = new Shot();
+    private long lastImage;
+    private Helper helper;
+    private boolean savedRule;
+
+    /** Ekran yansıtmasından gelen görüntü. */
+    private static final class Shot extends Frame {
+        private ByteBuffer b;
+        private int stride, pixel;
+
+        void set(Image i) {
+            Image.Plane p = i.getPlanes()[0];
+            b = p.getBuffer().order(ByteOrder.LITTLE_ENDIAN);
+            stride = p.getRowStride();
+            pixel = p.getPixelStride();
+            w = i.getWidth();
+            h = i.getHeight();
+        }
+
+        @Override public int rgb(int x, int y) {
+            int v = b.getInt(y * stride + x * pixel);
+            return (v & 255) << 16 | v & 0xFF00 | v >> 16 & 255;
+        }
+    }
+
+    @Override public IBinder onBind(Intent i) { return null; }
+
+    @Override public int onStartCommand(Intent in, int flags, int id) {
+        if (in == null || STOP.equals(in.getAction())) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (projection != null) return START_NOT_STICKY;
+        Notification n = notification();
+        if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        else startForeground(1, n);
+        Intent data = in.getParcelableExtra("data");
+        projection = data == null ? null : ((MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE)).getMediaProjection(in.getIntExtra("code", 0), data);
+        if (projection == null) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        running = this;
+        projection.registerCallback(new MediaProjection.Callback() {
+            @Override public void onStop() { stopSelf(); }
+        }, ui);
+        prefs = getSharedPreferences("dama", MODE_PRIVATE);
+        savedRule = prefs.getBoolean("rus", false);
+        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        measure();
+        addViews();
+        thread = new HandlerThread("dama");
+        thread.start();
+        work = new Handler(thread.getLooper());
+        work.post(new Runnable() {
+            @Override public void run() { open(); }
+        });
+        return START_NOT_STICKY;
+    }
+
+    private Notification notification() {
+        NotificationManager m = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        NotificationChannel c = new NotificationChannel("izle", "Oyunu izleme", NotificationManager.IMPORTANCE_LOW);
+        c.setShowBadge(false);
+        m.createNotificationChannel(c);
+        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, WatchService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Builder(this, "izle")
+            .setSmallIcon(R.drawable.note)
+            .setContentTitle("Dama Yardımcısı çalışıyor")
+            .setContentText("Oyunu aç, sıra sendeyken ok çıkar")
+            .setContentIntent(open)
+            .setOngoing(true)
+            .addAction(new Notification.Action.Builder(null, "Durdur", stop).build())
+            .build();
+    }
+
+    // ---- oyunun üstündeki pencereler ----
+
+    @SuppressWarnings("deprecation")
+    private boolean measure() {
+        Point p = new Point();
+        wm.getDefaultDisplay().getRealSize(p);
+        boolean changed = p.x != screenW || p.y != screenH;
+        screenW = p.x;
+        screenH = p.y;
+        return changed;
+    }
+
+    private WindowManager.LayoutParams window(int w, int h, int flags) {
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | flags, PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | Gravity.LEFT;
+        if (Build.VERSION.SDK_INT >= 28) p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        if (Build.VERSION.SDK_INT >= 30) p.setFitInsetsTypes(0);
+        return p;
+    }
+
+    private void addViews() {
+        arrow = new ArrowView(this);
+        arrow.setVisibility(View.GONE);
+        arrowAt = window(screenW, screenH, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
+        arrowAt.alpha = .8f; // daha koyu olursa Android oyuna dokunmayı engeller
+        wm.addView(arrow, arrowAt);
+        final float dp = getResources().getDisplayMetrics().density;
+        final int size = Math.round(50 * dp), slop = ViewConfiguration.get(this).getScaledTouchSlop();
+        button = new ButtonView(this);
+        button.state(Helper.NO_BOARD);
+        buttonAt = window(size, size, 0);
+        buttonAt.x = prefs.getInt("x", screenW - size - Math.round(8 * dp));
+        buttonAt.y = prefs.getInt("y", Math.round(screenH * .84f));
+        clamp(size);
+        button.setOnTouchListener(new View.OnTouchListener() {
+            float dx, dy;
+            int x0, y0;
+            boolean drag;
+
+            @Override public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        dx = e.getRawX();
+                        dy = e.getRawY();
+                        x0 = buttonAt.x;
+                        y0 = buttonAt.y;
+                        drag = false;
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        if (!drag && Math.abs(e.getRawX() - dx) + Math.abs(e.getRawY() - dy) < slop) return true;
+                        drag = true;
+                        buttonAt.x = x0 + Math.round(e.getRawX() - dx);
+                        buttonAt.y = y0 + Math.round(e.getRawY() - dy);
+                        clamp(size);
+                        wm.updateViewLayout(button, buttonAt);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if (drag) prefs.edit().putInt("x", buttonAt.x).putInt("y", buttonAt.y).apply();
+                        else if (e.getEventTime() - e.getDownTime() > 450) startActivity(new Intent(WatchService.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        else again();
+                        return true;
+                }
+                return true;
+            }
+        });
+        wm.addView(button, buttonAt);
+    }
+
+    private void clamp(int size) {
+        buttonAt.x = Math.max(0, Math.min(screenW - size, buttonAt.x));
+        buttonAt.y = Math.max(0, Math.min(screenH - size, buttonAt.y));
+    }
+
+    @Override public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        if (button == null || !measure()) return;
+        clamp(buttonAt.width);
+        wm.updateViewLayout(button, buttonAt);
+        arrowAt.width = screenW;
+        arrowAt.height = screenH;
+        wm.updateViewLayout(arrow, arrowAt);
+        work.post(new Runnable() {
+            @Override public void run() { capture(); }
+        });
+    }
+
+    // ---- iş parçacığı ----
+
+    private void open() {
+        try {
+            helper = new Helper(new Engine[]{engine("us"), engine("rus")}, new Helper.Output() {
+                @Override public void arrow(final Arrow a) {
+                    final float scale = screenW / (float) shot.w;
+                    ui.post(new Runnable() {
+                        @Override public void run() { if (!stopped) arrow.show(a, scale); }
+                    });
+                }
+
+                @Override public void state(final int s) {
+                    ui.post(new Runnable() {
+                        @Override public void run() { if (!stopped) button.state(s); }
+                    });
+                }
+            });
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        helper.tracker.rus = savedRule;
+        capture();
+        helper.warmUp(1200); // kod ısınsın, ilk hamle de çabuk gelsin
+        step.run();
+    }
+
+    private Engine engine(String name) throws IOException {
+        AssetManager a = getAssets();
+        Eval eval;
+        Ends ends;
+        try (InputStream in = new BufferedInputStream(a.open(name + ".eval"), 1 << 16)) { eval = Eval.read(in); }
+        try (InputStream in = new BufferedInputStream(a.open(name + ".ends"), 1 << 16)) { ends = Ends.read(in); }
+        return new Engine(name.equals("rus"), eval, ends, 20);
+    }
+
+    /** Ekranı yarı boyda yansıtmaya başlar; ekran dönünce yeni boyla sürdürür. */
+    private void capture() {
+        if (stopped) return;
+        int w = screenW / 2, h = screenH / 2;
+        ImageReader old = reader;
+        reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3);
+        if (display == null) {
+            display = projection.createVirtualDisplay("dama", w, h, getResources().getDisplayMetrics().densityDpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.getSurface(), null, null);
+        } else {
+            display.resize(w, h, getResources().getDisplayMetrics().densityDpi);
+            display.setSurface(reader.getSurface());
+        }
+        if (image != null) image.close();
+        image = null;
+        if (old != null) old.close();
+    }
+
+    private final Runnable step = new Runnable() {
+        @Override public void run() {
+            if (stopped) return;
+            try {
+                look();
+            } catch (IllegalStateException e) { // görüntü o anda geri alındı (ekran döndü)
+                Log.w("dama", e);
+            }
+            work.postDelayed(this, EVERY);
+        }
+    };
+
+    private void look() {
+        long now = SystemClock.uptimeMillis();
+        Image n = reader.acquireLatestImage();
+        if (n != null) {
+            if (image != null) image.close();
+            image = n;
+            shot.set(n);
+            lastImage = now;
+        }
+        // ekran değişmeyince yeni görüntü gelmez; karar için biraz daha bakılır, sonra beklenir
+        if (image == null || now - lastImage > 4000) return;
+        helper.frame(shot, now);
+        if (helper.tracker.rus != savedRule) {
+            savedRule = helper.tracker.rus;
+            prefs.edit().putBoolean("rus", savedRule).apply();
+        }
+    }
+
+    /** Baştan bak: tahtayı ve oyunu yeniden tanır. */
+    private void again() {
+        work.post(new Runnable() {
+            @Override public void run() {
+                if (helper == null) return;
+                lastImage = SystemClock.uptimeMillis();
+                helper.again();
+            }
+        });
+    }
+
+    void rule(final boolean rus) {
+        work.post(new Runnable() {
+            @Override public void run() {
+                if (helper == null) return;
+                savedRule = rus;
+                helper.tracker.rus = rus;
+                lastImage = SystemClock.uptimeMillis();
+                helper.again();
+            }
+        });
+    }
+
+    @Override public void onDestroy() {
+        stopped = true;
+        if (running == this) running = null;
+        if (arrow != null) wm.removeView(arrow);
+        if (button != null) wm.removeView(button);
+        if (projection != null) projection.stop();
+        if (helper != null) helper.stop();
+        if (thread != null) {
+            work.removeCallbacksAndMessages(null);
+            work.post(new Runnable() {
+                @Override public void run() {
+                    if (display != null) display.release();
+                    if (image != null) image.close();
+                    if (reader != null) reader.close();
+                }
+            });
+            thread.quitSafely();
+        }
+        MainActivity.refreshIfOpen();
+        super.onDestroy();
+    }
+}

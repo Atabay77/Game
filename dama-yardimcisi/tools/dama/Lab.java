@@ -1,0 +1,207 @@
+package dama;
+
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.atomic.*;
+
+/**
+ * Deneme tezgâhı.
+ *   java dama.Lab match <rus|us> <saniye> <n:düğüm | t:ms> <A> <B>      iki motoru oynatır
+ *   java dama.Lab data  <rus|us> <saniye> <düğüm> <A> <dosya> [tohum]   öğrenme için oyun üretir
+ * Motor tarifi: puan dosyası ya da 0; ardından virgülle ayarlar, örn. pat1.bin,lmr=0,prob=60
+ */
+public class Lab {
+    static final int THREADS = 4;
+    static String endsDir = System.getProperty("ends", "/tmp/claude-0/s/626456955537/scratchpad/ends");
+
+    static Ends ends(boolean rus) throws IOException {
+        File f = new File(endsDir, (rus ? "rus" : "us") + ".bin");
+        try (InputStream in = new BufferedInputStream(new FileInputStream(f))) { return Ends.read(in); }
+    }
+
+    static Engine engine(boolean rus, String spec, Ends ends, int bits) throws IOException {
+        String[] p = spec.split(",");
+        Eval ev;
+        if (p[0].equals("0")) ev = new Eval0(rus);
+        else try (InputStream in = new BufferedInputStream(new FileInputStream(p[0]))) { ev = Eval.read(in); }
+        Engine e = new Engine(rus, ev, ends, bits);
+        for (int i = 1; i < p.length; i++) {
+            String k = p[i].substring(0, p[i].indexOf('='));
+            int v = Integer.parseInt(p[i].substring(p[i].indexOf('=') + 1));
+            switch (k) {
+                case "lmr": e.lmr = v != 0; break;
+                case "pc": e.probcut = v != 0; break;
+                case "prob": e.probMargin = v; break;
+                case "fut": e.futility = v; break;
+                case "q": e.qLimit = v; break;
+                case "ends": if (v == 0) e.ends = null; break;
+                case "cont": e.contempt = v; break;
+                default: throw new IllegalArgumentException(k);
+            }
+        }
+        return e;
+    }
+
+    /** Rastgele açılış; hamlesi biten ya da alma ortasında kalan açılış kullanılmaz. */
+    static long[] opening(Gen g, Random r, int plies) {
+        while (true) {
+            Engine e = null;
+            long[] ms = new long[plies], l = new long[Gen.MAX];
+            int own = 0xFFF, opp = 0xFFF00000, k = 0;
+            boolean ok = true;
+            for (int i = 0; i < plies && ok; i++) {
+                int n = g.all(own, opp, k, l);
+                if (n == 0) { ok = false; break; }
+                long m = ms[i] = l[r.nextInt(n)];
+                int cap = (int) m, o = own & ~(1 << Gen.from(m)) | 1 << Gen.to(m), p = opp & ~cap;
+                int kk = k & ~cap & ~(1 << Gen.from(m)) | (Gen.kingAfter(m) ? 1 << Gen.to(m) : 0);
+                own = Integer.reverse(p); opp = Integer.reverse(o); k = Integer.reverse(kk);
+            }
+            if (ok && Integer.bitCount(own) == Integer.bitCount(opp) && !g.canCapture(own, opp, k)) return ms;
+        }
+    }
+
+    /** Oyunun sonucu: 1 = açılıştan sonra sırası gelen A tarafı kazandı ... A gözünden -1, 0, 1. */
+    static int game(Engine a, Engine b, long[] open, boolean aFirst, long ms, long nodes, Ends ends, long[] stat) {
+        a.clear(); b.clear();
+        for (Engine e : new Engine[]{a, b}) {
+            e.setPosition(0xFFF, 0xFFF00000, 0);
+            for (long m : open) e.play(m);
+        }
+        for (int ply = 0; ply < 300; ply++) {
+            boolean at = (ply % 2 == 0) == aFirst;
+            Engine e = at ? a : b;
+            if (e.isDraw()) return 0;
+            int own = e.own(), opp = e.opp(), k = e.kings();
+            if (Integer.bitCount(own | opp) <= 4 && own != 0 && opp != 0 && !e.gen.canCapture(own, opp, k)) {
+                int v = ends.probe(own, opp, k);
+                return v == 0 ? 0 : ((v & 1) == 0) == at ? 1 : -1;
+            }
+            long m = e.go(ms, 99, nodes);
+            if (m == 0) return at ? -1 : 1;
+            if (e.depth > 0) { int q = at ? 0 : 3; stat[q] += e.nodes; stat[q + 1] += e.depth; stat[q + 2]++; }
+            a.play(m); b.play(m);
+        }
+        return 0;
+    }
+
+    static void match(String[] x) throws Exception {
+        boolean rus = x[1].equals("rus");
+        long until = System.nanoTime() + Long.parseLong(x[2]) * 1000000000L;
+        boolean time = x[3].startsWith("t:");
+        long lim = Long.parseLong(x[3].substring(2));
+        Ends ends = ends(rus);
+        long[] total = new long[6];
+        int[] wdl = new int[3], pairs = new int[5];
+        AtomicInteger seed = new AtomicInteger(1000);
+        Thread[] ts = new Thread[THREADS];
+        for (int t = 0; t < THREADS; t++) {
+            Engine a = engine(rus, x[4], ends, 18), b = engine(rus, x[5], ends, 18);
+            ts[t] = new Thread(() -> {
+                while (System.nanoTime() < until) {
+                    Random r = new Random(seed.getAndIncrement() * 7919L);
+                    long[] open = opening(a.gen, r, 5 + r.nextInt(6)), st = new long[6];
+                    int r1 = game(a, b, open, true, time ? lim : 1 << 30, time ? Long.MAX_VALUE : lim, ends, st);
+                    int r2 = game(a, b, open, false, time ? lim : 1 << 30, time ? Long.MAX_VALUE : lim, ends, st);
+                    synchronized (wdl) {
+                        wdl[1 - r1]++; wdl[1 - r2]++; pairs[r1 + r2 + 2]++;
+                        for (int i = 0; i < 6; i++) total[i] += st[i];
+                    }
+                }
+            });
+            ts[t].start();
+        }
+        for (Thread t : ts) t.join();
+        int n = wdl[0] + wdl[1] + wdl[2], np = n / 2;
+        double s = (wdl[0] + wdl[1] / 2.0) / n, var = 0;
+        for (int i = 0; i < 5; i++) var += pairs[i] * Math.pow(i / 4.0 - s, 2);
+        double se = Math.sqrt(var / np / np);
+        System.out.printf("%s  %s  -  %s : +%d =%d -%d  %%%.1f  Elo %.0f (%.0f .. %.0f)  derinlik %.1f / %.1f  dugum %d / %d%n", x[1], new File(x[4]).getName(), new File(x[5]).getName(),
+            wdl[0], wdl[1], wdl[2], s * 100, elo(s), elo(s - 2 * se), elo(s + 2 * se), (double) total[1] / total[2], (double) total[4] / total[5], total[0] / total[2], total[3] / total[5]);
+    }
+
+    static double elo(double s) { s = Math.min(0.999, Math.max(0.001, s)); return -400 * Math.log10(1 / s - 1); }
+
+    /** Kayıt: own, opp, kings (int), puan (short), sonuç (byte: -1, 0, 1, 2 = bilinmiyor), hamle no (byte). */
+    static void data(String[] x) throws Exception {
+        boolean rus = x[1].equals("rus");
+        long until = System.nanoTime() + Long.parseLong(x[2]) * 1000000000L;
+        long nodes = Long.parseLong(x[3]);
+        Ends ends = ends(rus);
+        long seed0 = x.length > 6 ? Long.parseLong(x[6]) : 1;
+        AtomicLong seed = new AtomicLong(seed0 << 32), games = new AtomicLong(), pos = new AtomicLong();
+        long[] res = new long[3];
+        try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(x[5]), 1 << 20))) {
+            Thread[] ts = new Thread[THREADS];
+            for (int t = 0; t < THREADS; t++) {
+                Engine e = engine(rus, x[4], ends, 17);
+                ts[t] = new Thread(() -> {
+                    int[][] rec = new int[400][];
+                    while (System.nanoTime() < until) {
+                        Random r = new Random(seed.getAndIncrement() * 0x5DEECE66DL + 11);
+                        e.clear();
+                        e.setPosition(0xFFF, 0xFFF00000, 0);
+                        for (long m : opening(e.gen, r, 3 + r.nextInt(8))) e.play(m);
+                        int n = 0, result = 0, clean = 0; // result: ilk kaydedilen tarafın gözünden
+                        int ply = 0;
+                        for (; ply < 300; ply++) {
+                            if (e.isDraw() || e.quietPlies() >= 30) break;
+                            int own = e.own(), opp = e.opp(), k = e.kings();
+                            boolean cap = e.gen.canCapture(own, opp, k);
+                            if (Integer.bitCount(own | opp) <= 4 && own != 0 && opp != 0 && !cap) {
+                                int v = ends.probe(own, opp, k);
+                                result = v == 0 ? 0 : ((v & 1) == 0) == (ply % 2 == 0) ? 1 : -1;
+                                break;
+                            }
+                            long m = e.go(1 << 30, 40, nodes);
+                            if (m == 0) { result = ply % 2 == 0 ? -1 : 1; break; }
+                            if (!cap && e.depth > 0) rec[n++] = new int[]{own, opp, k, Math.max(-3000, Math.min(3000, e.score)), ply};
+                            if (r.nextInt(40) == 0 && ply > 2) { // ara sıra rastgele hamle: tuhaf konumlar da öğrenilsin
+                                long[] l = new long[Gen.MAX];
+                                m = l[r.nextInt(e.gen.all(own, opp, k, l))];
+                                clean = ply + 1;
+                            }
+                            e.play(m);
+                        }
+                        synchronized (out) {
+                            try {
+                                for (int i = 0; i < n; i++) {
+                                    int[] q = rec[i];
+                                    out.writeInt(q[0]); out.writeInt(q[1]); out.writeInt(q[2]); out.writeShort(q[3]);
+                                    out.writeByte(q[4] < clean ? 2 : q[4] % 2 == 0 ? result : -result);
+                                    out.writeByte(q[4] / 3);
+                                }
+                            } catch (IOException ex) { throw new RuntimeException(ex); }
+                            res[result + 1]++;
+                        }
+                        games.incrementAndGet();
+                        pos.addAndGet(n);
+                    }
+                });
+                ts[t].start();
+            }
+            for (Thread t : ts) t.join();
+        }
+        System.out.printf("%s: %d oyun, %d konum, sonuc -%d =%d +%d%n", x[5], games.get(), pos.get(), res[0], res[1], res[2]);
+    }
+
+    static void speed(String[] x) throws Exception {
+        boolean rus = x[1].equals("rus");
+        Engine e = engine(rus, x[2], ends(rus), 20);
+        for (int i = 0; i < 6; i++) {
+            e.clear();
+            e.setPosition(0xFFF, 0xFFF00000, 0);
+            long t = System.nanoTime();
+            long m = e.go(1000, 99, Long.MAX_VALUE);
+            System.out.printf("derinlik %d, %d dugum, %.2f M/s, %s-%s puan %d%n", e.depth, e.nodes, e.nodes / 1e6 / ((System.nanoTime() - t) / 1e9), Rules.name(Gen.from(m)), Rules.name(Gen.to(m)), e.score);
+        }
+    }
+
+    public static void main(String[] a) throws Exception {
+        switch (a[0]) {
+            case "match": match(a); break;
+            case "data": data(a); break;
+            case "speed": speed(a); break;
+        }
+    }
+}
