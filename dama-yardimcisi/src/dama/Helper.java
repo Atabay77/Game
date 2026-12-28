@@ -17,6 +17,9 @@ public class Helper {
     public final Tracker tracker = new Tracker();
     public int thinkMillis = 600;
     public long thinkNodes = Long.MAX_VALUE;
+    /** Rakip düşünürken arkada en çok bu kadar bakılır (telefon ısınmasın). */
+    private static final int PONDER = 6000;
+    private Mates[] mates = {}; // kural başına; boşsa her şey tek iş parçacığında
 
     public Reader.Look look;
     private Reader.Board board;
@@ -32,6 +35,7 @@ public class Helper {
     private Arrow arrow, old;
     private long changed, lost = -1, odd = -1, next = Long.MIN_VALUE, measure, retry;
     private int state = -1;
+    private long move; // son gösterilen hamle
     /** Son hamlenin puanı (100 = bir taş) ve derinliği. */
     public int score, depth;
 
@@ -39,7 +43,29 @@ public class Helper {
     public Helper(Engine[] engines, Output out) {
         this.engines = engines;
         this.out = out;
-        for (Engine e : engines) e.contempt = 30; // beraberlik yerine oyunu sürdür
+        for (Engine e : engines) { // beraberlik yerine oyunu sürdür
+            e.contempt = 30;
+            e.keep = 3;
+        }
+    }
+
+    /** Düşünürken n iş parçacığı daha yardım etsin; biri de rakip oynayana dek arkada düşünsün. */
+    public void mates(int n) {
+        mates = new Mates[n > 0 ? engines.length : 0];
+        for (int i = 0; i < mates.length; i++) mates[i] = new Mates(engines[i], n);
+    }
+
+    /** Arkadaki hesabı durdurur. */
+    public void rest() {
+        for (Mates m : mates) m.stop();
+    }
+
+    /** Asıl motorun durduğu konumda sıra rakipte: arkada onun yerine düşünür. Cevabı gelince bellek dolu olur, aynı sürede daha derine bakılır. */
+    private void ponder() {
+        int r = tracker.rus ? 1 : 0;
+        if (mates.length == 0 || mates[r].on()) return;
+        rest();
+        mates[r].start(false, PONDER);
     }
 
     /** Baştan bak: tahtayı ve oyunu yeniden tanı, renkleri gözden geçir (kural kalır). */
@@ -132,12 +158,19 @@ public class Helper {
         if (!due || !news && !tracker.holds(occ, now)) return;
         due = false;
         show(null, now);
-        if (tracker.turn() != 1) { set(WAIT); return; }
+        if (tracker.turn() != 1) {
+            set(WAIT);
+            tracker.setup(engines[tracker.rus ? 1 : 0]);
+            ponder();
+            return;
+        }
         long t0 = nanos();
         Rules.Step best = think();
         if (best == null) { set(OVER); return; }
         show(new Arrow(board, best.path, Math.max(1.5f, .02f * board.cell)), now + (nanos() - t0) / 1000000);
         set(MOVE);
+        engines[tracker.rus ? 1 : 0].play(move);
+        ponder();
     }
 
     /** Taşların renklerini tanır: önce şimdikiler, sonra bildiğimiz oyununkiler, sonra bu kareden öğrenilenler. Akla yatkın diliş çıkmazsa null. */
@@ -192,9 +225,14 @@ public class Helper {
 
     /** Şimdiki konumda en iyi hamle; hamle yoksa null. */
     Rules.Step think() {
-        Engine e = engines[tracker.rus ? 1 : 0];
+        int r = tracker.rus ? 1 : 0;
+        Engine e = engines[r];
+        rest();
         tracker.setup(e);
-        long m = e.go(thinkMillis, 60, thinkNodes);
+        if (mates.length > 0) mates[r].start(true, thinkMillis);
+        e.go(thinkMillis, 60, thinkNodes);
+        if (mates.length > 0) e = mates[r].stop();
+        long m = move = e.best;
         score = e.score;
         depth = e.depth;
         for (Rules.Step s : Rules.legal(tracker.board().clone(), tracker.rus))
@@ -226,6 +264,7 @@ public class Helper {
     }
 
     private void set(int s) {
+        if (s == NO_BOARD || s == OVER) rest();
         if (s != state) out.state(state = s);
     }
 

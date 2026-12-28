@@ -8,14 +8,17 @@ import java.util.concurrent.atomic.*;
  * Deneme tezgâhı.
  *   java dama.Lab match <rus|us> <saniye> <n:düğüm | t:ms> <A> <B>      iki motoru oynatır
  *   java dama.Lab data  <rus|us> <saniye> <düğüm> <A> <dosya> [tohum]   öğrenme için oyun üretir
- * Motor tarifi: puan dosyası ya da 0; ardından virgülle ayarlar, örn. pat1.bin,lmr=0,prob=60,n=300; zayıf rakip: d=3 (derinlik), rnd=20 (yüz hamlede 20 rastgele)
- * -Dfull=1: oyun, tabloya düşünce bitirilmez, sonuna kadar oynanır (zayıf rakibi yenme denemesi); -Dt=n: iş parçacığı sayısı (4)
+ * Motor tarifi: puan dosyası ya da 0; ardından virgülle ayarlar, örn. pat1.bin,lmr=0,prob=60,n=300; zayıf rakip: d=3 (derinlik), rnd=20 (yüz hamlede 20 rastgele),
+ *   ark=1000000: rakip düşünürken arkada bu kadar konuma bakar; h=5,sap=30: insan gibi; her hamleye 5 derinlikte bakar, puanlarda 30'luk rastgele sapmayla seçer
+ * -Dfull=1: oyun, tabloya düşünce bitirilmez, sonuna kadar oynanır (zayıf rakibi yenme denemesi); -Dt=n: iş parçacığı sayısı (4); -Dbas=1: oyunlar baştan başlar; -Dtohum=n; -Dtablo=20: A'nın belleği 2^20 kayıt
  */
 public class Lab {
     static final int THREADS = Integer.getInteger("t", 4);
-    static final boolean FULL = System.getProperty("full") != null;
+    static final boolean FULL = System.getProperty("full") != null, START = System.getProperty("bas") != null;
     static final Map<Engine, Long> LIMIT = Collections.synchronizedMap(new IdentityHashMap<>());
-    static final Map<Engine, Integer> DEPTH = Collections.synchronizedMap(new IdentityHashMap<>()), RANDOM = Collections.synchronizedMap(new IdentityHashMap<>());
+    static final Map<Engine, Integer> DEPTH = Collections.synchronizedMap(new IdentityHashMap<>()), RANDOM = Collections.synchronizedMap(new IdentityHashMap<>()),
+        PONDER = Collections.synchronizedMap(new IdentityHashMap<>()), HUMAN = Collections.synchronizedMap(new IdentityHashMap<>()), NOISE = Collections.synchronizedMap(new IdentityHashMap<>());
+    static final Map<Engine, Engine> LOOK = Collections.synchronizedMap(new IdentityHashMap<>());
     static String endsDir = System.getProperty("ends", "veri");
 
     static Ends ends(boolean rus) throws IOException {
@@ -40,9 +43,13 @@ public class Lab {
                 case "q": e.qLimit = v; break;
                 case "ends": if (v == 0) e.ends = null; break;
                 case "cont": e.contempt = v; break;
+                case "keep": e.keep = v; break;
                 case "n": LIMIT.put(e, (long) v); break; // bu motorun kendi düğüm sınırı
                 case "d": DEPTH.put(e, v); break;
                 case "rnd": RANDOM.put(e, v); break;
+                case "h": HUMAN.put(e, v); LOOK.put(e, new Engine(rus, ev, ends, 14)); break;
+                case "sap": NOISE.put(e, v); break;
+                case "ark": PONDER.put(e, v); break;
                 default: throw new IllegalArgumentException(k);
             }
         }
@@ -68,9 +75,33 @@ public class Lab {
         }
     }
 
+    /** İnsan gibi: her hamleye biraz bakar, puanları rastgele sapmayla görür. */
+    static long human(Engine e, Random r) {
+        Engine q = LOOK.get(e);
+        long[] l = new long[Gen.MAX];
+        int own = e.own(), opp = e.opp(), k = e.kings(), n = e.gen.all(own, opp, k, l), d = HUMAN.get(e);
+        long best = 0;
+        double top = -1e9;
+        for (int i = 0; i < n; i++) {
+            long m = l[i];
+            int cap = (int) m, from = 1 << Gen.from(m), to = 1 << Gen.to(m);
+            q.setPosition(Integer.reverse(opp & ~cap), Integer.reverse(own & ~from | to), Integer.reverse(k & ~cap & ~from | (Gen.kingAfter(m) ? to : 0)));
+            int sign = -1;
+            for (int j = 0; j < 30; j++) { // tek cevap varsa motor puan vermez: oynayıp sonrasına bakılır
+                q.go(1 << 30, Math.max(1, d - 1), Long.MAX_VALUE);
+                if (q.depth > 0 || q.best == 0) break;
+                q.play(q.best);
+                sign = -sign;
+            }
+            double v = sign * q.score + r.nextGaussian() * NOISE.getOrDefault(e, 0);
+            if (v > top) { top = v; best = m; }
+        }
+        return best;
+    }
+
     /** Oyunun sonucu: 1 = açılıştan sonra sırası gelen A tarafı kazandı ... A gözünden -1, 0, 1. */
-    static int game(Engine a, Engine b, long[] open, boolean aFirst, long ms, long nodes, Ends ends, long[] stat) {
-        Random rnd = new Random(open[0] * 31 + open[open.length - 1]);
+    static int game(Engine a, Engine b, long[] open, boolean aFirst, long ms, long nodes, Ends ends, long[] stat, long seed) {
+        Random rnd = new Random(seed);
         a.clear(); b.clear();
         for (Engine e : new Engine[]{a, b}) {
             e.setPosition(0xFFF, 0xFFF00000, 0);
@@ -85,7 +116,7 @@ public class Lab {
                 int v = ends.probe(own, opp, k);
                 return v == 0 ? 0 : ((v & 1) == 0) == at ? 1 : -1;
             }
-            long m = e.go(ms, DEPTH.getOrDefault(e, 99), LIMIT.getOrDefault(e, nodes));
+            long m = HUMAN.containsKey(e) ? human(e, rnd) : e.go(ms, DEPTH.getOrDefault(e, 99), LIMIT.getOrDefault(e, nodes));
             if (m == 0) return at ? -1 : 1;
             if (e.depth > 0) { int q = at ? 0 : 3; stat[q] += e.nodes; stat[q + 1] += e.depth; stat[q + 2]++; }
             if (rnd.nextInt(100) < RANDOM.getOrDefault(e, 0)) { long[] l = new long[Gen.MAX]; m = l[rnd.nextInt(e.gen.all(own, opp, k, l))]; }
@@ -93,6 +124,13 @@ public class Lab {
             if (c > 1) stat[(at ? 6 : 9) + Math.min(c, 4) - 2]++;
             stat[12]++;
             a.play(m); b.play(m);
+            if (at && PONDER.containsKey(e)) { // rakip düşünürken arkada: onun gözünden aranır, bellek dolar
+                e.contempt = -e.contempt;
+                e.keep = -e.keep;
+                e.go(1 << 30, 99, PONDER.get(e));
+                e.contempt = -e.contempt;
+                e.keep = -e.keep;
+            }
         }
         return 0;
     }
@@ -105,16 +143,17 @@ public class Lab {
         Ends ends = ends(rus);
         long[] total = new long[13];
         int[] wdl = new int[3], pairs = new int[5];
-        AtomicInteger seed = new AtomicInteger(1000);
+        AtomicInteger seed = new AtomicInteger(Integer.getInteger("tohum", 1000));
         Thread[] ts = new Thread[THREADS];
         for (int t = 0; t < THREADS; t++) {
-            Engine a = engine(rus, x[4], ends, 18), b = engine(rus, x[5], ends, 18);
+            Engine a = engine(rus, x[4], ends, Integer.getInteger("tablo", 18)), b = engine(rus, x[5], ends, 18);
             ts[t] = new Thread(() -> {
                 while (System.nanoTime() < until) {
                     Random r = new Random(seed.getAndIncrement() * 7919L);
-                    long[] open = opening(a.gen, r, 5 + r.nextInt(6)), st = new long[13];
-                    int r1 = game(a, b, open, true, time ? lim : 1 << 30, time ? Long.MAX_VALUE : lim, ends, st);
-                    int r2 = game(a, b, open, false, time ? lim : 1 << 30, time ? Long.MAX_VALUE : lim, ends, st);
+                    long[] open = START ? new long[0] : opening(a.gen, r, 5 + r.nextInt(6)), st = new long[13];
+                    long g = r.nextLong();
+                    int r1 = game(a, b, open, true, time ? lim : 1 << 30, time ? Long.MAX_VALUE : lim, ends, st, g);
+                    int r2 = game(a, b, open, false, time ? lim : 1 << 30, time ? Long.MAX_VALUE : lim, ends, st, g + 1);
                     synchronized (wdl) {
                         wdl[1 - r1]++; wdl[1 - r2]++; pairs[r1 + r2 + 2]++;
                         for (int i = 0; i < 13; i++) total[i] += st[i];
@@ -129,7 +168,7 @@ public class Lab {
         for (int i = 0; i < 5; i++) var += pairs[i] * Math.pow(i / 4.0 - s, 2);
         double se = Math.sqrt(var / np / np);
         System.out.printf("%s  %s  -  %s : +%d =%d -%d  %%%.1f  Elo %.0f (%.0f .. %.0f)  derinlik %.1f / %.1f  dugum %d / %d%n", x[1], new File(x[4]).getName(), new File(x[5]).getName(),
-            wdl[0], wdl[1], wdl[2], s * 100, elo(s), elo(s - 2 * se), elo(s + 2 * se), (double) total[1] / total[2], (double) total[4] / total[5], total[0] / total[2], total[3] / total[5]);
+            wdl[0], wdl[1], wdl[2], s * 100, elo(s), elo(s - 2 * se), elo(s + 2 * se), (double) total[1] / Math.max(1, total[2]), (double) total[4] / Math.max(1, total[5]), total[0] / Math.max(1, total[2]), total[3] / Math.max(1, total[5]));
         System.out.printf("   oyun başına bir hamlede alınan 2 / 3 / 4+ taş: A %.2f / %.2f / %.2f, B %.2f / %.2f / %.2f; oyun %.0f yarım hamle%n",
             (double) total[6] / n, (double) total[7] / n, (double) total[8] / n, (double) total[9] / n, (double) total[10] / n, (double) total[11] / n, (double) total[12] / n);
     }

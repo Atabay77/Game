@@ -1,6 +1,7 @@
 # Dama Yardımcısı
 
-**İndir:** [DamaYardimcisi-1.0.2.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.0.2.apk) (3,2 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
+**İndir:** [DamaYardimcisi-1.0.3.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.0.3.apk) (3,2 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
+VPN'siz (Türkmenistan): [da.gd/tmdama2](https://da.gd/tmdama2) → GitLab'daki kopya. Yeni sürümden sonra `tools/gitlab_koy.py` çalıştırılınca güncellenir, link değişmez.
 
 Ekrandaki dama oyununa bakar, sıra sana gelince oynayacağın taşı ve gideceği yeri mavi okla gösterir.
 Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz, hiçbir yere bir şey göndermez, senin yerine oynamaz.
@@ -12,6 +13,8 @@ Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz
    Android 15'te izin düğmesi kapalıysa: Ayarlar → Uygulamalar → Dama Yardımcısı → sağ üst ⋮ → «Kısıtlanmış ayarlara izin ver».
 3. Oyunu aç. Sıra sendeyken ok çıkar. Yuvarlak düğme: büyüteç = tahtayı arıyor, üç nokta = rakip oynuyor, ok = hamle ekranda.
    Ok yanlış görünürse yuvarlak düğmeye dokun, baştan bakar. Düğme sürüklenebilir; tahtanın üstüne bırakılırsa kenara kaçar.
+4. Gizlemek için düğmeye basılı tut: ok ve düğme kaybolur, hesap durur. Geri getirmek için ekranın herhangi bir yerine 3 kez hızlı dokun (ya da bildirimde «Göster»).
+   Dokunuşlar oyuna da gider; boş bir yere dokunmak iyi olur.
 
 Kural: «Hepsi 1 kare gider» (taş sadece öne gider ve alır, dam da 1 kare gider; Amerikan / İngiliz daması) ya da «Rus daması».
 Oyunda öbür kurala uyan bir hamle görülürse program kendisi değiştirir.
@@ -22,7 +25,7 @@ Oyunda öbür kurala uyan bir hamle görülürse program kendisi değiştirir.
 |---|---|
 | `src/dama/Reader.java` | Ekran karesinde tahtayı bulur, taşları renginden, damı altın tacından okur; oyunun ışıklarına ve perdesine bakar (yer elle verilmez, renkleri kendisi de öğrenir) |
 | `src/dama/Tracker.java` | Okunan dizilişlerden kimin ne oynadığını, sıranın kimde olduğunu, damları ve kuralı çıkarır |
-| `src/dama/Engine.java` | Hamle arama (alfa-beta) |
+| `src/dama/Engine.java`, `Mates.java` | Hamle arama (alfa-beta); aynı belleği kullanan yardımcı iş parçacıkları |
 | `src/dama/Gen.java`, `Rules.java` | Kurallar: hızlı üretici ve onu denetleyen yavaş, açık yazım |
 | `src/dama/Eval.java` | Konum puanı; tabloları motor kendi kendine oynayarak öğrendi (`veri/*.eval`) |
 | `src/dama/Ends.java` | En çok 4 taşlı bütün oyun sonlarının kesin sonucu (`veri/*.ends`) |
@@ -40,11 +43,27 @@ kurulsun diye aynı anahtarla imzalanmalıdır (sertifika SHA-256: `0d5391e4…d
 - `tools/dama/ReadTest` tek ekran görüntüsünü okur, `tools/dama/GameSim` gerçek görüntüden kesilmiş taşlarla animasyonlu oyunlar oynatır:
   `java -Dveri=veri -cp … dama.GameSim <ekran.png> <us|rus: oyunun kuralı> <oyun sayısı> <us|rus: programın başladığı kural> [karelerin klasörü]`. Ayarlar: `-Dseed=n`,
   `-Donly=n -Dtrace=true` (tek oyunun izi), `-Dhata=<ad>` (takılınca resim), `-Dorta=true` (hep oyunun ortasından başla), `-Dkombo=n` (bir hamlede en az n taş alınabilen yerden başla),
-  `-Dagain=n` (düğmeye sık bas), `-Dbutton=true` (düğme tahtada başlasın), `-Dveil=<renk>`, `-Dskin=true` (başka renkler), `-Ddam=<klasör>` (dam resimleri: `dam0.png`, `dam1.png`; yoksa çizilir).
+  `-Dagain=n` (düğmeye sık bas), `-Dbutton=true` (düğme tahtada başlasın), `-Dveil=<renk>`, `-Dskin=true` (başka renkler), `-Dyan=n` (n iş parçacığı da arkada hesap yapsın; oyunlar o zaman her seferinde aynı olmaz), `-Ddam=<klasör>` (dam resimleri: `dam0.png`, `dam1.png`; yoksa çizilir).
 - `tools/ui/EkranResmi` programın ekranlarını çizer, `tools/ui/ServisDenemesi` ekran yakalama servisini baştan sona çalıştırır (Robolectric).
 - `tools/dama/Lab` motorları karşılaştırır ve öğrenme oyunları üretir, `Train` puan tablolarını, `EndsBuild` oyun sonu tablolarını yapar.
+- `tools/gitlab_koy.py` son APK'yı VPN'siz indirme için GitLab'a koyar (botun sunucusunda çalışır; anahtar orada durur, depoda yoktur).
 
 ## Çalışma günlüğü
+
+**28.12.2026 — 1.0.3** (kullanıcı: «daha da akıllandıramaz mıyız», «basılı tutunca gizlensin ve yardım etmesin, sonra geri gelsin», «da.gd'ye bağlayalım, VPN'siz insin»)
+- **Daha güçlü motor, ok aynı hızda** (düşünme yine 0,6 sn):
+  - Dört çekirdek birlikte arıyor (`Mates.java`, ortak bellek): 21 derinliğe 2,1 kat hızlı iniyor (30 konum, 4 çekirdekli bilgisayar). 32 bit telefonda kapalı.
+  - Ok çıktıktan sonra ve rakip düşünürken bir çekirdek rakibin cevabını arkada hesaplıyor (en çok 6 sn; ekranda tahta yokken ve gizliyken durur).
+  - Motor gereksiz taş değiştirmiyor (`keep = 3`, tahtadaki her taş için 0,03 taş): kazanılamayan oyunların çoğu dengede geçip taşlar bitince berabere kalıyordu.
+- **Kazanç.** Güçlü taklit rakip = her hamleye 8 derinlikte bakan, puanlarda küçük yanlış yapan aynı motor. Hesap miktarı telefona göre: 1.0.2 hamle başına 200 bin konum, 1.0.3 420 bin + arkada 1 milyon.
+  - 1.0.2 düzeni 296 oyunun %88'ini, 1.0.3 düzeni 100 oyunun %98'ini kazandı; ikisi de hiç kaybetmedi. Birbirlerine karşı 44 oyunda yeni +16 =23 −5 (yaklaşık +90 Elo).
+  - Yalnız `keep = 3`, hamle başına 30 bin konumla: %69 (1064 oyun) → %72 (686 oyun); Rus damasında %47 (650) → %59 (562). Denk rakibe karşı fark yok: −4 Elo (438 oyun), Rus daması −3 (552 oyun).
+  - Denenip bırakılanlar: `keep` 5 (denk rakibe karşı −41 Elo), 10 ve 20 (kazanma %56 ve %33'e düştü), daha büyük bellek (fark yok), yardımcıların bir adım derinden başlaması (yalnız %7 hız).
+- **Gizleme:** düğmeye basılı tutunca ok ve düğme kaybolur, hesap durur. Android başka programın üstünde parmağın basılı kaldığını bildirmez, yalnız dokunulduğunu bildirir (`ACTION_OUTSIDE`);
+  bu yüzden geri getirme «basılı tut» değil, ekranın herhangi bir yerine 0,7 sn içinde 3 dokunuş. Yedek yol: bildirimdeki «Göster».
+- **VPN'siz indirme:** `tools/gitlab_koy.py` ve da.gd/tmdama2. (da.gd/tmdama da aynı yere kayıtlı ama yönlendirmiyor: açmadan önce boş mu diye sorulmuştu, site «yok» cevabını hatırlıyor.)
+- **Deneme (APK'nın kendi koduyla):** arkada hesap kapalıyken motor 1.0.2 ile aynı (80 konum); 28 taklit oyunda, 823 hamlede hata yok, rakip oynadıktan ortalama 0,9 sn sonra ok; dört gerçek ekranda ok doğru;
+  gizleme, geri getirme ve gizliyken hesabın durması servis denemesinde. Gerçek telefonda ve gerçek GitLab'da henüz denenmedi.
 
 **28.12.2026 — 1.0.2** (kullanıcı: «fazla taşı boş verelim, kazanması yeterli»)
 - 1.0.1'de çok taş almaya verilen ek puan kaldırıldı; motor 1.0.0'daki hâline döndü (80 konumda aynı seçimler) ve yalnız kazanmaya bakıyor. Okuma 1.0.1 ile aynı.

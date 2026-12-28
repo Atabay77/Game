@@ -138,7 +138,7 @@ public final class MainActivity extends Activity {
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPadding(dp(14), 0, 0, 0);
         names.addView(text("Dama Yardımcısı", 22, TEXT, true));
-        names.addView(text(on ? "Çalışıyor" : "Kapalı", 15, on ? GREEN : SUB, false));
+        names.addView(text(!on ? "Kapalı" : WatchService.running.hidden ? "Çalışıyor, gizli" : "Çalışıyor", 15, on ? GREEN : SUB, false));
         top.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
         page.addView(top);
         if (prefs.contains("error")) errorCard(prefs.getString("error", ""));
@@ -147,6 +147,7 @@ public final class MainActivity extends Activity {
         how.addView(stepRow("1", "Başlat'a bas ve izin ver."));
         how.addView(stepRow("2", "Oyunu aç. Sıra sendeyken mavi ok, oynayacağın taşı ve gideceği yeri gösterir."));
         how.addView(stepRow("3", "Ok yanlış görünürse yuvarlak düğmeye dokun, baştan bakar."));
+        how.addView(stepRow("4", "Gizlemek için yuvarlak düğmeye basılı tut. Geri getirmek için ekranın herhangi bir yerine 3 kez hızlı dokun."));
 
         LinearLayout rules = card("Kural");
         rules.addView(choice("Hepsi 1 kare gider", "Taş sadece öne alır, dam da 1 kare gider", !rus, false));

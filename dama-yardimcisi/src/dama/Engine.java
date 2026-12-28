@@ -17,7 +17,10 @@ public final class Engine {
     public Ends ends;
     /** Beraberliğin arayan tarafa puanı: -contempt (zayıf rakibe karşı beraberlikten kaçınmak için). */
     public int contempt = 0;
+    /** Tahtada duran her taş için arayan tarafa ek puan: gereksiz değiş tokuşla oyun berabereliğe gitmesin. */
+    public int keep = 0;
 
+    private final Engine main; // belleği paylaşılan asıl motor; kendisiyse null
     private final long[] tt;
     private final int ttMask;
     private int age;
@@ -40,13 +43,19 @@ public final class Engine {
     public int probMargin = 40, futility = 45, qLimit = 2;
     public boolean lmr = true, probcut = true;
 
-    public Engine(boolean rus, Eval eval, Ends ends, int ttBits) {
+    public Engine(boolean rus, Eval eval, Ends ends, int ttBits) { this(rus, eval, ends, new long[1 << ttBits], null); }
+
+    /** Aynı belleği kullanan yardımcı: başka iş parçacığında arar, birinin bulduğunu öbürü de görür (kayıtlar tek long, 64 bit makinede bölünmez). */
+    public Engine(Engine main) { this(main.rus, main.eval, main.ends, main.tt, main); }
+
+    private Engine(boolean rus, Eval eval, Ends ends, long[] tt, Engine main) {
         this.rus = rus;
+        this.main = main;
         gen = new Gen(rus);
         this.eval = eval;
         this.ends = ends;
-        tt = new long[1 << ttBits];
-        ttMask = (1 << ttBits) - 4;
+        this.tt = tt;
+        ttMask = tt.length - 4;
         quietLimit = rus ? 30 : 80;
     }
 
@@ -72,6 +81,15 @@ public final class Engine {
         if (base == GAME - 1) setPosition(ho[base], hp[base], hk[base]);
         push(base, m);
         base++;
+    }
+
+    /** Öbür motorun konumunu geçmişiyle alır. */
+    public void copy(Engine e) {
+        base = e.base;
+        System.arraycopy(e.ho, 0, ho, 0, base + 1);
+        System.arraycopy(e.hp, 0, hp, 0, base + 1);
+        System.arraycopy(e.hk, 0, hk, 0, base + 1);
+        System.arraycopy(e.rev, 0, rev, 0, base + 1);
     }
 
     public int own() { return ho[base]; }
@@ -133,6 +151,11 @@ public final class Engine {
 
     private int drawScore(int ply) { return (ply & 1) == 0 ? -contempt : contempt; }
 
+    private int value(int own, int opp, int kings, int ply) {
+        int k = keep * Integer.bitCount(own | opp);
+        return eval.eval(own, opp, kings) + ((ply & 1) == 0 ? k : -k);
+    }
+
     private int search(int alpha, int beta, int depth, int ply, boolean cut) {
         int i = base + ply, own = ho[i], opp = hp[i], kings = hk[i];
         if ((++nodes & 511) == 0 && (stop || nodes >= maxNodes || System.nanoTime() - deadline > 0)) throw STOP;
@@ -145,9 +168,9 @@ public final class Engine {
                 int v = ends.probe(own, opp, kings);
                 return v == 0 ? drawScore(ply) : (v & 1) == 0 ? WIN - ply - v + 1 : v - 1 + ply - WIN;
             }
-            if (ply >= MAXPLY) return eval.eval(own, opp, kings);
+            if (ply >= MAXPLY) return value(own, opp, kings, ply);
             if (depth <= 0) {
-                e = eval.eval(own, opp, kings);
+                e = value(own, opp, kings, ply);
                 if (depth <= -qLimit || e <= alpha - 60 || e - 160 >= beta || !gen.canCapture(Integer.reverse(opp), Integer.reverse(own), Integer.reverse(kings)))
                     return e >= NEAR ? NEAR - 1 : e <= -NEAR ? 1 - NEAR : e;
             }
@@ -166,7 +189,7 @@ public final class Engine {
                 if (!pv && ((int) (t >>> 16) & 127) >= depth && (v >= beta ? (type & 1) != 0 : (type & 2) != 0)) return v;
             }
             if (!cap && !pv && beta < NEAR && beta > -NEAR) {
-                e = eval.eval(own, opp, kings);
+                e = value(own, opp, kings, ply);
                 if (depth <= 4 && e - futility * depth >= beta && !gen.canCapture(Integer.reverse(opp), Integer.reverse(own), Integer.reverse(kings))) return e - futility * depth;
                 if (probcut && cut && depth >= 5 && e >= beta - 20) {
                     int b2 = beta + probMargin;
@@ -177,7 +200,7 @@ public final class Engine {
         }
         long[] l = list[ply];
         int n = cap ? gen.captures(own, opp, kings, l) : gen.quiets(own, opp, kings, l);
-        if (ply >= MAXPLY) return eval.eval(own, opp, kings);
+        if (ply >= MAXPLY) return value(own, opp, kings, ply);
         int[] sc = val[ply];
         long k1 = killer[2 * ply], k2 = killer[2 * ply + 1];
         int side = (ply & 1) << 10;
@@ -241,7 +264,7 @@ public final class Engine {
         nodes = 0;
         maxNodes = nodeLimit;
         deadline = t0 + millis * 1000000L;
-        age++;
+        age = main == null ? age + 1 : main.age;
         for (int k = 0; k < killer.length; k++) killer[k] = 0;
         for (int k = 0; k < hist.length; k++) hist[k] >>= 3;
         long[] l = new long[Gen.MAX];

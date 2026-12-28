@@ -273,6 +273,7 @@ public class GameSim {
         h.tracker.rus = helperRules;
         h.thinkMillis = 60000;
         h.thinkNodes = 20000; // hep aynı oyun çıksın diye süre değil düğüm sınırı
+        h.mates(Integer.getInteger("yan", 0));
         for (Engine e : es) e.clear();
     }
 

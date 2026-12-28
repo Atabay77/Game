@@ -218,6 +218,101 @@ public class ServisDenemesi {
         close();
     }
 
+    boolean shown() { return s.arrow.getVisibility() == View.VISIBLE; }
+
+    void waitArrow(boolean on) throws Exception {
+        for (int i = 0; i < 400 && shown() != on; i++) step();
+        Assert.assertEquals(on, shown());
+    }
+
+    /** Oyuna (bizim pencerelerimizin dışına) arka arkaya dokunuşlar; Android yalnız dokunulduğunu, yeri sıfırlanmış olarak bildirir. */
+    void taps(int n, int gap) {
+        for (int i = 0; i < n; i++) {
+            ShadowSystemClock.advanceBy(Duration.ofMillis(gap));
+            long t = android.os.SystemClock.uptimeMillis();
+            s.watcher.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_OUTSIDE, 0, 0, 0));
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /** Düğmeye ms kadar basılı tutar. */
+    void press(int ms) {
+        long t = android.os.SystemClock.uptimeMillis();
+        s.button.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 20, 20, 0));
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));
+        s.button.dispatchTouchEvent(MotionEvent.obtain(t, t + ms, MotionEvent.ACTION_UP, 20, 20, 0));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    String note() {
+        android.app.Notification n = Shadows.shadowOf((android.app.NotificationManager) s.getSystemService("notification")).getNotification(1);
+        return n.extras.getString("android.title") + " / " + n.extras.getString("android.text") + " / " + n.actions.length;
+    }
+
+    /** Şu an arkada hesap yapan iş parçacıkları. */
+    static int busy() {
+        int n = 0;
+        for (Thread t : Thread.getAllStackTraces().keySet()) if (t.getName().matches("dama\\d")) n++;
+        return n;
+    }
+
+    /** Basılı tutunca gizlenir ve yardım etmez; üç hızlı dokunuş ya da bildirimdeki «Göster» geri getirir. */
+    @Test public void hides() throws Exception {
+        open();
+        GameSim.View v = new GameSim.View();
+        v.b = Rules.start();
+        FakeReader.screen = draw(v);
+        waitArrow(true);
+        Assert.assertEquals(1, busy()); // ok çıktı, rakibin cevabını arkada düşünüyor
+        press(200); // kısa dokunuş gizlemez, baştan bakar
+        Assert.assertFalse(s.hidden);
+        waitArrow(false);
+        waitArrow(true);
+        press(900);
+        Assert.assertTrue(s.hidden);
+        Assert.assertFalse(shown());
+        Assert.assertEquals(View.GONE, s.button.getVisibility());
+        System.out.println("gizli: " + note());
+        step();
+        Assert.assertEquals(0, busy());
+        // gizliyken oyun sürer: iki hamle oynanır, ne ok çıkar ne hesap yapılır
+        byte[] before = s.helper.tracker.board().clone();
+        v.b[Rules.square(2, 2)] = 0;
+        v.b[Rules.square(3, 3)] = 1;
+        FakeReader.screen = draw(v);
+        for (int i = 0; i < 40; i++) step();
+        v.b[Rules.square(1, 5)] = 0;
+        v.b[Rules.square(0, 4)] = -1;
+        FakeReader.screen = draw(v);
+        for (int i = 0; i < 40; i++) step();
+        Assert.assertFalse(shown());
+        Assert.assertArrayEquals(before, s.helper.tracker.board());
+        taps(2, 200);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(2000));
+        taps(6, 400); // yavaş dokunuşlar oyundur, geri getirmez
+        Assert.assertTrue(s.hidden);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(2000));
+        taps(3, 220);
+        Assert.assertFalse(s.hidden);
+        Assert.assertEquals(View.VISIBLE, s.button.getVisibility());
+        System.out.println("açık: " + note());
+        waitArrow(true);
+        Assert.assertArrayEquals(v.b, s.helper.tracker.board()); // yeni konumu okudu
+        System.out.println("geri gelince puan " + s.helper.score + ", derinlik " + s.helper.depth);
+        // düşünürken gizlenirse ok sonradan çıkmaz
+        touch(0, 0);
+        for (int i = 0; i < 6; i++) step();
+        press(900);
+        for (int i = 0; i < 80; i++) { step(); Assert.assertFalse(shown()); }
+        s.onStartCommand(new Intent().setAction(WatchService.SHOW), 0, 2);
+        Assert.assertFalse(s.hidden);
+        waitArrow(true);
+        press(900);
+        close(); // gizliyken durdurma
+        for (int i = 0; i < 100 && busy() > 0; i++) Thread.sleep(20);
+        Assert.assertEquals(0, busy());
+    }
+
     void touch(float dx, float dy) {
         long t = android.os.SystemClock.uptimeMillis();
         s.button.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 20, 20, 0));
