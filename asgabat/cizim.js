@@ -391,7 +391,7 @@ C.uzakZemin = img => {
   for (let k = 0; k < n; k++) { const i = Math.min(V[2 * k], A.nx - 1), j = Math.min(V[2 * k + 1], A.nz - 1), x = A.x0 + i * 64, z = A.z0 + j * 64; p[3 * k] = x; p[3 * k + 1] = A.h[j * A.nx + i] - .4; p[3 * k + 2] = z; S.egim(x, z, e); const l = Math.hypot(e[0], 1, e[1]); N[3 * k] = -e[0] / l; N[3 * k + 1] = 1 / l; N[3 * k + 2] = -e[1] / l; u[2 * k] = (x - C.X0) / (C.NX * 512); u[2 * k + 1] = 1 - (z - C.Z0) / (C.NZ * 512); }
   for (let k = 0; k < L.length; k += 3) { const [a, b, c] = [L[k], L[k + 1], L[k + 2]], alan = (p[3 * b] - p[3 * a]) * (p[3 * c + 2] - p[3 * a + 2]) - (p[3 * c] - p[3 * a]) * (p[3 * b + 2] - p[3 * a + 2]); if (alan < 0) I.push(a, b, c); else if (alan > 0) I.push(a, c, b); } // ızgara dışında kalan sıfır alanlılar atılır
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(u, 2)); g.setIndex(new T.BufferAttribute(new Uint32Array(I), 1));
-  const t = C.duzDoku(img, true); t.anisotropy = 8; const m = yama({ map: t }, { ad: 'uzakz', fPar: 'uniform sampler2D gYuklu; uniform vec4 gAlan;', fRenk: `if (texture2D(gYuklu, (vDunya.xz - gAlan.xy) * gAlan.zw / 512.).g > .5) discard; vec2 kn = min(vMapUv, 1. - vMapUv); vec3 dc = vec3(.39,.315,.225) * (.8 + .4 * texture2D(gGur, vDunya.xz / 900.).r); diffuseColor.rgb = mix(dc, texture2D(map, vMapUv).rgb, smoothstep(0., .004, min(kn.x, kn.y)));` });
+  const t = C.duzDoku(img, true); t.anisotropy = 8; const m = yama({ map: t }, { ad: 'uzakz', fPar: 'uniform sampler2D gYuklu; uniform vec4 gAlan;', fRenk: `if (texture2D(gYuklu, (vDunya.xz - gAlan.xy) * gAlan.zw / 512.).r > .5) discard; vec2 kn = min(vMapUv, 1. - vMapUv); vec3 dc = vec3(.39,.315,.225) * (.8 + .4 * texture2D(gGur, vDunya.xz / 900.).r); diffuseColor.rgb = mix(dc, texture2D(map, vMapUv).rgb, smoothstep(0., .004, min(kn.x, kn.y)));` });
   return C.uz = tekAg(g, m, 5, 2304, 7, A.x0, A.z0);
 };
 C.dagKur = (d, img) => { // kutupsal ızgaranın seyreltilmiş hâli: köşe = ızgara sırası + yükseklik
@@ -426,11 +426,11 @@ C.sektorEkle = o => {
   if (C.tabelaKur) C.tabelaKur(s);
   if (C.agacEkle) C.agacEkle(s);
   for (const m of s.ag) C.sahne.add(m); for (const [g, d] of s.golge) g.add(d); yakinM[0] = 1e9;
-  C.sek.set(k, s); yukluYaz(o.ix, o.iz, 255, o.katT.length ? 255 : 0); C.uzakGolgeBoz(); C.yakinGolgeBoz(); return s;
+  C.sek.set(k, s); yukluYaz(o.ix, o.iz, 255); C.uzakGolgeBoz(); C.yakinGolgeBoz(); return s;
 };
-C.sektorSil = k => { const s = C.sek.get(k); if (!s) return; for (const m of s.ag) { HC.delete(m); C.sahne.remove(m); m.geometry.dispose(); } if (s.gg) s.gg.dispose(); for (const [g, d] of s.golge) { g.remove(d); if (d.userData.sil) d.geometry.dispose(); } if (C.tabelaSil) C.tabelaSil(s); C.sek.delete(k); yukluYaz(s.ix, s.iz, 0, 0); };
+C.sektorSil = k => { const s = C.sek.get(k); if (!s) return; for (const m of s.ag) { HC.delete(m); C.sahne.remove(m); m.geometry.dispose(); } if (s.gg) s.gg.dispose(); for (const [g, d] of s.golge) { g.remove(d); if (d.userData.sil) d.geometry.dispose(); } if (C.tabelaSil) C.tabelaSil(s); C.sek.delete(k); yukluYaz(s.ix, s.iz, 0); };
 { const t = G.gYuklu.value = new T.DataTexture(new Uint8Array(C.NX * C.NZ * 4), C.NX, C.NZ); t.magFilter = t.minFilter = T.NearestFilter; t.needsUpdate = true; G.gAlan.value.set(C.X0, C.Z0, 1 / C.NX, 1 / C.NZ); }
-function yukluYaz(i, j, v, w) { const t = G.gYuklu.value, k = 4 * (j * C.NX + i); t.image.data[k] = v; t.image.data[k + 1] = w; t.needsUpdate = true; }
+function yukluYaz(i, j, v) { const t = G.gYuklu.value; t.image.data[4 * (j * C.NX + i)] = v; t.needsUpdate = true; }
 /* sektör ayrıntısı: uzaktakilerde tabela ve balkon çizilmez */
 C.ayrinti = (x, z) => { for (const s of C.sek.values()) { const d = s.uz = Math.hypot(Math.max(0, Math.abs(x - s.cx) - 256), Math.max(0, Math.abs(z - s.cz) - 256)); if (s.balk) s.balk.visible = d < 420; if (s.tab) s.tab.visible = d < 260; if (s.kartY) s.kartY.visible = d < 150; } };
 

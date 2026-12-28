@@ -45,7 +45,7 @@ F.belgim = yazi => { F.yazi[0] = yazi; belgiCiz(pk.getContext('2d'), 0, 0, yazi)
 const olcu = (t, v) => { t.r = v.r; t.on = v.on; t.arka = v.arka; t.en = v.boy[0]; t.yuk = v.boy[1]; t.plaka = v.plaka; t.dg = Math.abs(v.teker[1][2] - v.teker[0][2]) || 2.7; t.yb = v.boy[2] / 2; t.eb = Math.min(.95, v.boy[0] / 2 - .1); if (t.ad === 'otobus') t.eb = 1.25; };
 F.yukle = t => t.yuk_ || (t.yuk_ = INDIR(`veri/araba_${t.ad}.json`, 'json').then(v => { olcu(t, v); const K = C.arabaKur(v); t.yakin = K.yakin; t.uzak = K.uzak; t.kutu = K.kutu; t.d = true; return t; }).catch(h => { t.yuk_ = null; console.warn(h); }));
 F.kur = async () => { F.belgiKur(); await Promise.all(ILK.map(a => F.yukle(F.bul(a)))); };
-let sira = null; F.arkada = async () => { if (sira) return; sira = F.L.filter(t => !t.d).sort((a, b) => (b.sik || (b.fiyat < 0 ? 30 : 0)) - (a.sik || (a.fiyat < 0 ? 30 : 0))); for (const t of sira) { await F.yukle(t); await new Promise(o => setTimeout(o, 500)); } };
+let sira = null; F.arkada = async () => { if (sira) return; const on = t => DURAN.includes(t.ad) ? 99 : t.sik || (t.fiyat < 0 ? 30 : 0); sira = F.L.filter(t => !t.d).sort((a, b) => on(b) - on(a)); for (const t of sira) { await F.yukle(t); await new Promise(o => setTimeout(o, 500)); } };
 /* trafik üçin tötän görnüş */
 F.sec = () => { let s = 0; for (const t of F.L) if (t.d) s += t.sik; let q = Math.random() * s; for (const t of F.L) if (t.d && (q -= t.sik) <= 0) return t; return F.L[0]; };
 
