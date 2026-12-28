@@ -62,6 +62,7 @@ kurulsun diye aynı anahtarla imzalanmalıdır (sertifika SHA-256: `0d5391e4…d
 - **Gizleme:** düğmeye basılı tutunca ok ve düğme kaybolur, hesap durur. Android başka programın üstünde parmağın basılı kaldığını bildirmez, yalnız dokunulduğunu bildirir (`ACTION_OUTSIDE`);
   bu yüzden geri getirme «basılı tut» değil, ekranın herhangi bir yerine 0,7 sn içinde 3 dokunuş. Yedek yol: bildirimdeki «Göster».
 - **VPN'siz indirme:** `tools/gitlab_koy.py` ve da.gd/tmdama2. (da.gd/tmdama da aynı yere kayıtlı ama yönlendirmiyor: açmadan önce boş mu diye sorulmuştu, site «yok» cevabını hatırlıyor.)
+  Betik yönetici (root) olmadan çalıştırılınca yanlışlıkla «başka sunucu» diyordu; artık `sudo` istiyor.
 - **Deneme (APK'nın kendi koduyla):** arkada hesap kapalıyken motor 1.0.2 ile aynı (80 konum); 28 taklit oyunda, 823 hamlede hata yok, rakip oynadıktan ortalama 0,9 sn sonra ok; dört gerçek ekranda ok doğru;
   gizleme, geri getirme ve gizliyken hesabın durması servis denemesinde. Gerçek telefonda ve gerçek GitLab'da henüz denenmedi.
 

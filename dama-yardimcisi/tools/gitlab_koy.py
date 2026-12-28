@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Son APK'yı GitLab'a koyar: gitlab.com Türkmenistan'da VPN'siz açılıyor, GitHub açılmıyor. Botun sunucusunda, root:
-  curl -fsSL https://raw.githubusercontent.com/Atabay77/Game/claude/fervent-ritchie-9os26e/dama-yardimcisi/tools/gitlab_koy.py | python3 -
+"""Son APK'yı GitLab'a koyar: gitlab.com Türkmenistan'da VPN'siz açılıyor, GitHub açılmıyor. Botun sunucusunda:
+  curl -fsSL https://raw.githubusercontent.com/Atabay77/Game/claude/fervent-ritchie-9os26e/dama-yardimcisi/tools/gitlab_koy.py | sudo python3 -
 GitLab anahtarını botun kendi ayar dosyasından okur; onu göstermez, hiçbir yere yazmaz. Botun ve VPN'in dosyalarına dokunmaz.
 Yeni sürümde aynı satır yeniden çalıştırılır, indirme linki değişmez.
 """
@@ -20,6 +20,7 @@ def ask(url, data=None, method=None, head=None):
 
 
 def main():
+    if os.geteuid(): return "Yönetici yetkisi yok: satırın sonuna «python3 -» yerine «sudo python3 -» yaz."
     if not os.path.exists(DB): return "Bu komut botun çalıştığı sunucuya (baza) yazılır: botun ayar dosyası burada yok."
     with open(DB, "rb") as f: found = re.findall(rb'"gl": ?(\{[^{}]*\})', f.read())  # büyük dosya: yalnız bu bölüm çözülür, sunucunun belleği dolmaz
     g = next((x for x in map(json.loads, found) if x.get("tok") and x.get("pid") and x.get("web")), None)
