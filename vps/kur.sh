@@ -29,6 +29,7 @@ kur() {
   cat > $YER/sunucu.py <<'PY'
 # Oyunun dosyalarını verir: gzip'li kopya, yarım kalan indirmeyi sürdürme, önbellek
 import os, re
+from socketserver import TCPServer
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 KOK = '/opt/asgabat/oyun'
 
@@ -62,6 +63,7 @@ class Sayfa(SimpleHTTPRequestHandler):
 
 class Sunucu(ThreadingHTTPServer):
     request_queue_size = 128
+    def server_bind(self): TCPServer.server_bind(self)  # makine adını DNS'e sorup beklemesin
     def handle_error(self, *a): pass  # yarıda kapanan bağlantılar
 
 Sunucu(('', int(os.environ['KAPI'])), Sayfa).serve_forever()
@@ -94,8 +96,10 @@ EOF
   if command -v ufw >/dev/null && LC_ALL=C ufw status 2>/dev/null | grep -q '^Status: active'; then ufw allow "$KAPI/tcp" >/dev/null; fi
   if command -v firewall-cmd >/dev/null && firewall-cmd -q --state; then firewall-cmd -q --permanent --add-port="$KAPI/tcp"; firewall-cmd -q --add-port="$KAPI/tcp"; fi
 
-  local i; for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS -o /dev/null "http://127.0.0.1:$KAPI/" 2>/dev/null && break; sleep 1; done
-  curl -fsS "http://127.0.0.1:$KAPI/" 2>/dev/null | grep -q 'Aşgabat sürüjisi' || dur "Sayfa açılmadı. Nedeni: journalctl -u asgabat -n 20"
+  local i; for i in {1..30}; do curl --noproxy '*' -fsS -o /dev/null "http://127.0.0.1:$KAPI/" 2>/dev/null && break; sleep 1; done
+  if ! curl --noproxy '*' -fsS "http://127.0.0.1:$KAPI/" | grep 'Aşgabat sürüjisi' >/dev/null; then
+    systemctl status asgabat --no-pager -l 2>&1 | tail -n 25 || true; ls -ld /opt $YER $YER/sunucu.py; dur "Sayfa açılmadı. Yukarıdaki yazıları bana gönderin."
+  fi
   local IP ADRES KISA DIS; IP=$(curl -4fsS -m 10 https://da.gd/ip 2>/dev/null || hostname -I | awk '{print $1}'); ADRES=http://$IP:$KAPI/
   KISA=$(curl -fsS -m 10 -G https://da.gd/s --data-urlencode "url=$ADRES" 2>/dev/null || true); DIS=$(curl -fsS -m 15 -G https://da.gd/up --data-urlencode "url=$ADRES" 2>/dev/null || true)
   echo; echo "Oyun hazır:  $ADRES"; [ -z "$KISA" ] || echo "Kısa adres:  $KISA"; echo "Windows:     ${ADRES}asgabat-surujisi.exe"; echo "Android:     ${ADRES}asgabat-surujisi.apk"
