@@ -22,6 +22,8 @@ public final class Helper {
     private Reader.Board board, last;
     /** Son okunan diliş (deneme için). */
     public byte[] read;
+    /** Oyunun üstünde duran düğmemiz (varsa); altındaki kareler okunmaz. */
+    public Reader.Mask cover;
     private Arrow arrow, old;
     private long changed, lost = -1, tried = Long.MIN_VALUE / 2;
     private int state = -1;
@@ -66,7 +68,7 @@ public final class Helper {
             last = board;
             lost = -1;
         }
-        final Reader.Mask mask = mask(now);
+        if (now - changed > 500) old = null;
         if (Reader.check(f, board) < 2) { // başka ekran ya da üstünde pencere var
             if (lost < 0) lost = now;
             if (now - lost > 400) { board = null; show(null, now); set(NO_BOARD); }
@@ -105,10 +107,12 @@ public final class Helper {
             }
         });
         if (!news) return;
-        if (tracker.turn() != 1) { show(null, now); set(WAIT); return; }
+        show(null, now);
+        if (tracker.turn() != 1) { set(WAIT); return; }
+        long t0 = System.nanoTime();
         Rules.Step best = think();
-        if (best == null) { show(null, now); set(OVER); return; }
-        show(new Arrow(board, best.path, Math.max(1.5f, .02f * board.cell)), now);
+        if (best == null) { set(OVER); return; }
+        show(new Arrow(board, best.path, Math.max(1.5f, .02f * board.cell)), now + (System.nanoTime() - t0) / 1000000);
         set(MOVE);
     }
 
@@ -126,7 +130,7 @@ public final class Helper {
 
     private static boolean sane(byte[] occ) {
         int m = 0, o = 0, u = 0;
-        for (byte b : occ) if (b == 1) m++; else if (b == -1) o++; else if (b != 0) u++;
+        for (byte b : occ) if (Reader.unsure(b)) u++; else if (b == 1) m++; else if (b == -1) o++;
         return m <= 12 && o <= 12 && u <= 3 && m + o > 0;
     }
 
@@ -140,7 +144,7 @@ public final class Helper {
 
     private void show(Arrow a, long now) {
         if (a == null && arrow == null) return;
-        old = arrow;
+        if (arrow != null) old = arrow;
         arrow = a;
         changed = now;
         out.arrow(a);
@@ -150,14 +154,10 @@ public final class Helper {
         if (s != state) out.state(state = s);
     }
 
-    /** Ekrandaki okumuz (ve yeni gizlediğimiz) okumayı şaşırtmasın. */
-    private Reader.Mask mask(long now) {
-        if (now - changed > 500) old = null;
-        final Arrow a = arrow, b = old;
-        if (a == null) return b;
-        if (b == null) return a;
-        return new Reader.Mask() {
-            @Override public boolean covers(float x, float y) { return a.covers(x, y) || b.covers(x, y); }
-        };
-    }
+    /** Ekrandaki okumuz, yeni gizlediğimiz ok ve düğmemiz okumayı şaşırtmasın. */
+    private final Reader.Mask mask = new Reader.Mask() {
+        @Override public boolean covers(float x, float y) {
+            return arrow != null && arrow.covers(x, y) || old != null && old.covers(x, y) || cover != null && cover.covers(x, y);
+        }
+    };
 }

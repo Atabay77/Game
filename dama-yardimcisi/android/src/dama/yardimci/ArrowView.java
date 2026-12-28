@@ -13,7 +13,7 @@ final class ArrowView extends View {
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path way = new Path(), head = new Path();
     private final int[] at = new int[2];
-    private Arrow arrow;
+    Arrow arrow;
     private float scale = 1;
 
     ArrowView(Context c) {

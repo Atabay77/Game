@@ -1,5 +1,5 @@
-import dama.*;
-import dama.Frame;
+package dama;
+
 import java.awt.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
@@ -11,7 +11,7 @@ import javax.imageio.ImageIO;
 /**
  * Oyunun taklidi: kullanıcının gerçek ekran görüntüsünden kesilmiş tahta ve taşlarla, animasyonlu kareler üretir;
  * bütün zinciri (Helper) bu karelerle oynatır. Dam görünüşü bilinmediği için birkaç türlü denenir.
- *   java GameSim <ekran.png> <us|rus> <oyun> <damTürü 0-4> <motor kuralı us|rus> [kare klasörü]
+ *   java -Dveri=<us.eval rus.eval us.ends rus.ends klasörü> dama.GameSim <ekran.png> <us|rus> <oyun> <damTürü 0-5> <motor kuralı us|rus> [kare klasörü]
  */
 public class GameSim {
     static final float X0 = 88.5f, Y0 = 713.5f, C = 112.86f;
@@ -19,7 +19,7 @@ public class GameSim {
     static BufferedImage[] man = new BufferedImage[2]; // 0 krem, 1 kırmızı
     static final int P = 128;
 
-    static void cut(BufferedImage im) {
+    public static void cut(BufferedImage im) {
         empty = copy(im);
         Graphics2D g = empty.createGraphics();
         // boş koyu kareler: d2 b4 d4 h4 a5 e5 g5 -> diğerlerinin üstüne
@@ -67,11 +67,11 @@ public class GameSim {
     }
 
     // ---- oyunun durumu ----
-    static class View {
-        byte[] b;             // benim gözümden
-        boolean meCream = true;
+    public static class View {
+        public byte[] b;             // benim gözümden
+        public boolean meCream = true;
         int lastFrom = -1, lastTo = -1;
-        int glow;             // ışıklı taşlarım
+        public int glow;      // ışıklı taşlarım
         int moving = -1;      // hareket eden taşın karesi (b'de hâlâ orada)
         float mx, my;         // hareket eden taşın yeri (kare birimi)
         int fading;           // silinen taşlar
@@ -80,6 +80,7 @@ public class GameSim {
         Arrow arrow;
         int style;
         boolean covered;      // üstünde pencere
+        float bx = -1, by;    // programın yuvarlak düğmesi (yarı boy piksel)
     }
 
     static void crown(Graphics2D g, float cx, float cy, int style, boolean cream) {
@@ -91,6 +92,10 @@ public class GameSim {
         if (style == 0) { g.setColor(new Color(0xF2B632)); g.fill(p); g.setColor(new Color(0x9A6A10)); g.setStroke(new BasicStroke(2)); g.draw(p); }
         if (style == 1) { g.setColor(cream ? new Color(0xC9B98A) : new Color(0xFFD9D9)); g.fill(p); }
         if (style == 3) { g.setColor(new Color(0x40000000, true)); g.fill(p); g.setColor(cream ? new Color(0xE8DDA8) : new Color(0xA62A30)); g.setStroke(new BasicStroke(3)); g.draw(p); }
+        if (style == 5) { // taşın çoğunu örten altın kapak: rengi yanlış okunur
+            g.setColor(new Color(0xF2B632)); g.fill(new Ellipse2D.Float(cx - 36, cy - 36, 72, 72));
+            g.setColor(new Color(0x9A6A10)); g.fill(p);
+        }
         if (style == 4) { g.setColor(new Color(0xF2B632)); g.setStroke(new BasicStroke(8)); g.draw(new Ellipse2D.Float(cx - 26, cy - 26, 52, 52)); }
     }
 
@@ -106,7 +111,7 @@ public class GameSim {
         g.setComposite(old);
     }
 
-    static void draw(BufferedImage t, View v) {
+    public static void draw(BufferedImage t, View v) {
         Graphics2D g = t.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
@@ -136,6 +141,12 @@ public class GameSim {
             piece(g, cx, cy, v.b[s] > 0 == v.meCream, Math.abs(v.b[s]) == 2, v.style, (v.fading >>> s & 1) != 0 ? v.fade : 1);
         }
         if (v.moving >= 0) piece(g, X0 + (v.mx + .5f) * C, Y0 + (7 - v.my + .5f) * C, v.b[v.moving] > 0 == v.meCream, Math.abs(v.b[v.moving]) == 2, v.style, 1);
+        if (v.bx > 0) {
+            g.setColor(v.arrow == null ? new Color(0x2B211C) : new Color(0x1477F8));
+            g.fill(new Ellipse2D.Float(2 * v.bx - 64, 2 * v.by - 64, 128, 128));
+            g.setColor(Color.WHITE); g.setStroke(new BasicStroke(5)); g.draw(new Ellipse2D.Float(2 * v.bx - 62, 2 * v.by - 62, 124, 124));
+            g.setStroke(new BasicStroke(9)); g.draw(new Line2D.Float(2 * v.bx - 20, 2 * v.by + 20, 2 * v.bx + 20, 2 * v.by - 20));
+        }
         if (v.arrow != null) { g.scale(2, 2); arrow(g, v.arrow); g.scale(.5, .5); }
         if (v.covered) { g.setColor(new Color(0xEE303030, true)); g.fill(new RoundRectangle2D.Float(120, 850, 840, 620, 40, 40)); g.setColor(Color.WHITE); g.fill(new RoundRectangle2D.Float(180, 1300, 720, 110, 30, 30)); }
         g.dispose();
@@ -186,7 +197,7 @@ public class GameSim {
     final Helper h;
     Arrow shown;
     final ArrayDeque<Object[]> lag = new ArrayDeque<>(); // ok ekranda gecikmeli görünür / kaybolur
-    long now = 0;
+    long now = 0, busy = 0;
     int frames = 0, state = -1;
     static File dump;
     static int dumped;
@@ -198,13 +209,26 @@ public class GameSim {
         r = new Random(seed);
         v.style = style;
         h = new Helper(es, new Helper.Output() {
-            public void arrow(Arrow a) { shown = a; lag.add(new Object[]{now + 80, a}); }
+            public void arrow(Arrow a) {
+                if (a != null) busy = now + (r.nextInt(8) == 0 ? 0 : 600); // telefonda düşünürken kare okunmaz
+                shown = a;
+                lag.add(new Object[]{Math.max(now, busy) + 80, a});
+            }
             public void state(int s) { state = s; }
         });
         h.tracker.rus = helperRules;
         h.thinkMillis = 60000;
         h.thinkNodes = 20000; // hep aynı oyun çıksın diye süre değil düğüm sınırı
         for (Engine e : es) e.clear();
+    }
+
+    /** Kullanıcı yuvarlak düğmeyi tahtanın üstüne bırakmış. */
+    void button(final float x, final float y) {
+        v.bx = x;
+        v.by = y;
+        h.cover = new Reader.Mask() {
+            public boolean covers(float px, float py) { return (px - x) * (px - x) + (py - y) * (py - y) < 34 * 34; }
+        };
     }
 
     /** Bir kare ilerle (~70 ms). */
@@ -215,7 +239,7 @@ public class GameSim {
         final int[] px = ((java.awt.image.DataBufferInt) half.getRaster().getDataBuffer()).getData();
         Frame f = new Frame() { public int rgb(int x, int y) { return px[y * w + x] & 0xFFFFFF; } };
         f.w = 540; f.h = 1170;
-        h.frame(f, now);
+        if (now >= busy) h.frame(f, now);
         frames++;
         if (dump != null && dumped < 400) try { ImageIO.write(half, "png", new File(dump, String.format("k%04d.png", dumped++))); } catch (IOException e) { throw new RuntimeException(e); }
     }
@@ -294,7 +318,7 @@ public class GameSim {
                 boolean had = false;
                 while (now - t0 < 6000) { // yardımcı doğru konumda bir hamle göstersin
                     tick();
-                    if (shown != null && h.tracker.ready() && h.tracker.turn() == 1 && Arrays.equals(h.tracker.board(), v.b)) { had = true; break; }
+                    if (v.arrow != null && v.arrow == shown && h.tracker.ready() && h.tracker.turn() == 1 && Arrays.equals(h.tracker.board(), v.b)) { had = true; break; }
                 }
                 stat[0]++;
                 if (!had) return "hamle gelmedi: yarım hamle " + ply + " tahta " + show(v.b) + " yardımcı " + (h.tracker.ready() ? show(h.tracker.board()) + " sıra " + h.tracker.turn() : "boş") + " durum " + state + " kural " + h.tracker.rus + " okunan " + (h.read == null ? "yok" : show(h.read));
@@ -345,23 +369,24 @@ public class GameSim {
         long[] st = new long[8];
         int bad = 0;
         long fr = 0, t0 = System.nanoTime();
-        String nets = System.getProperty("nets"), ends = System.getProperty("ends");
+        String veri = System.getProperty("veri") + "/";
         Engine[] es = new Engine[2];
         for (int i = 0; i < 2; i++) {
             Eval ev; Ends en;
-            try (InputStream in = new BufferedInputStream(new FileInputStream(nets + "/" + (i == 0 ? "us" : "rus") + "1.bin"))) { ev = Eval.read(in); }
-            try (InputStream in = new BufferedInputStream(new FileInputStream(ends + "/" + (i == 0 ? "us" : "rus") + ".bin"))) { en = Ends.read(in); }
+            try (InputStream in = new BufferedInputStream(new FileInputStream(veri + (i == 0 ? "us" : "rus") + ".eval"))) { ev = Eval.read(in); }
+            try (InputStream in = new BufferedInputStream(new FileInputStream(veri + (i == 0 ? "us" : "rus") + ".ends"))) { en = Ends.read(in); }
             es[i] = new Engine(i == 1, ev, en, 18);
         }
         int only = Integer.getInteger("only", -1);
         for (int i = 0; i < games; i++) {
             if (only >= 0 && i != only) continue;
             GameSim s = new GameSim(rules, hr, es, 100 + i + style * 1000, style);
+            if (i % 3 == 1) s.button(44 + s.r.nextInt(452), 356 + s.r.nextInt(452));
             String e = s.play(st, i % 3 != 2, i % 4 != 3, i % 5 == 4 ? 20 : 0);
             fr += s.frames;
-            if (e != null) { bad++; System.out.println("oyun " + i + ": " + e); }
+            if (e != null) { bad++; System.out.println("oyun " + i + (s.v.bx > 0 ? " (düğme tahtada)" : "") + ": " + e); }
         }
-        System.out.printf("%s, dam türü %d, yardımcı %s başladı: %d oyun, hatalı %d, hamlem %d, doğru %d, ortalama gecikme %.0f ms (düşünme hariç), yanlış kural yüzünden geçersiz ok %d, kazanılan %d, kaybedilen %d, uzayan %d, kare %d, %.0f sn%n",
+        System.out.printf("%s, dam türü %d, yardımcı %s başladı: %d oyun, hatalı %d, hamlem %d, doğru %d, rakip oynadıktan oka kadar ortalama %.0f ms, yanlış kural yüzünden geçersiz ok %d, kazanılan %d, kaybedilen %d, uzayan %d, kare %d, %.0f sn%n",
             a[1], style, a[4], games, bad, st[0], st[1], st[2] / (double) Math.max(1, st[0]), st[3], st[4], st[5], st[6], fr, (System.nanoTime() - t0) / 1e9);
     }
 }

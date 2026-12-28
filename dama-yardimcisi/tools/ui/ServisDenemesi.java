@@ -1,0 +1,161 @@
+package dama.yardimci;
+
+import android.content.Intent;
+import android.media.Image;
+import android.media.ImageReader;
+import android.media.projection.IMediaProjection;
+import android.media.projection.IMediaProjectionCallback;
+import android.os.Bundle;
+import android.os.Looper;
+import android.view.View;
+import dama.Arrow;
+import dama.GameSim;
+import dama.Rules;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.nio.ByteBuffer;
+import java.time.Duration;
+import java.util.List;
+import java.util.Random;
+import javax.imageio.ImageIO;
+import org.junit.Assert;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ServiceController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowSettings;
+import org.robolectric.shadows.ShadowSystemClock;
+
+/** Ekran izleme servisini taklit ekran görüntüsüyle baştan sona çalıştırır: izin -> yakalama -> tahta -> hamle -> ok. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "w384dp-h832dp-450dpi", shadows = ServisDenemesi.FakeReader.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class ServisDenemesi {
+    static final class Projection extends IMediaProjection.Stub {
+        IMediaProjectionCallback cb;
+        boolean stopped;
+        @Override public void start(IMediaProjectionCallback c) { cb = c; }
+        @Override public void stop() { stopped = true; }
+        @Override public boolean canProjectAudio() { return false; }
+        @Override public boolean canProjectVideo() { return true; }
+        @Override public boolean canProjectSecureVideo() { return false; }
+        @Override public int applyVirtualDisplayFlags(int f) { return f; }
+        @Override public void registerCallback(IMediaProjectionCallback c) { }
+        @Override public void unregisterCallback(IMediaProjectionCallback c) { }
+        @Override public android.os.IBinder getLaunchCookie() { return null; }
+        @Override public void setLaunchCookie(android.os.IBinder b) { }
+        @Override public boolean isValid() { return true; }
+        @Override public void notifyVirtualDisplayCreated(int id) { }
+    }
+
+    /** Ekran yansıtması yerine: screen'deki resmi, telefondaki gibi satır sonu boşluklu bellekle verir. */
+    @Implements(ImageReader.class)
+    public static class FakeReader {
+        static volatile BufferedImage screen;
+
+        @Implementation protected Image acquireLatestImage() {
+            final BufferedImage im = screen;
+            screen = null; // ekran değişmedikçe yeni görüntü gelmez
+            if (im == null) return null;
+            final int w = im.getWidth(), h = im.getHeight(), row = w * 4 + 64;
+            final ByteBuffer b = ByteBuffer.allocateDirect(row * (h - 1) + w * 4);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++) {
+                    int c = im.getRGB(x, y), i = y * row + x * 4;
+                    b.put(i, (byte) (c >> 16)).put(i + 1, (byte) (c >> 8)).put(i + 2, (byte) c).put(i + 3, (byte) -1);
+                }
+            return new Image() {
+                @Override public int getFormat() { return 1; }
+                @Override public int getWidth() { return w; }
+                @Override public int getHeight() { return h; }
+                @Override public long getTimestamp() { return 0; }
+                @Override public int getTransform() { return 0; }
+                @Override public int getScalingMode() { return 0; }
+                @Override public android.hardware.SyncFence getFence() { return null; }
+                @Override public void close() { }
+                @Override public Plane[] getPlanes() {
+                    return new Plane[]{new Plane() {
+                        @Override public int getRowStride() { return row; }
+                        @Override public int getPixelStride() { return 4; }
+                        @Override public ByteBuffer getBuffer() { return b; }
+                    }};
+                }
+            };
+        }
+    }
+
+    WatchService s;
+
+    void step() throws Exception {
+        ShadowSystemClock.advanceBy(Duration.ofMillis(75));
+        Thread.sleep(15);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        String e = s.getSharedPreferences("dama", 0).getString("error", null);
+        Assert.assertNull(e, e);
+    }
+
+    @Test public void serviceShowsMove() throws Exception {
+        ShadowSettings.setCanDrawOverlays(true);
+        Projection p = new Projection();
+        Bundle b = new Bundle();
+        b.putBinder("android.media.projection.extra.EXTRA_MEDIA_PROJECTION", p);
+        Intent in = new Intent(RuntimeEnvironment.getApplication(), WatchService.class).putExtra("code", -1).putExtra("data", new Intent().putExtras(b));
+        ServiceController<WatchService> c = Robolectric.buildService(WatchService.class, in).create().startCommand(0, 1);
+        s = c.get();
+        Assert.assertSame(s, WatchService.running);
+        for (int i = 0; i < 1000 && s.reader == null; i++) step();
+        System.out.println("yakalama " + s.reader.getWidth() + "x" + s.reader.getHeight());
+
+        GameSim.cut(ImageIO.read(new File(System.getProperty("shot"))));
+        GameSim.View v = new GameSim.View();
+        v.b = Rules.start();
+        Random r = new Random(5);
+        for (int ply = 0; ply < 16; ply++) {
+            boolean mine = ply % 2 == 0;
+            byte[] q = mine ? v.b : Rules.flip(v.b);
+            List<Rules.Step> l = Rules.legal(q.clone(), false);
+            v.glow = 0;
+            if (mine) for (Rules.Step m : l) v.glow |= 1 << m.from();
+            BufferedImage im = new BufferedImage(540, 1170, BufferedImage.TYPE_INT_RGB);
+            GameSim.draw(im, v);
+            long t0 = System.nanoTime();
+            FakeReader.screen = im;
+            Rules.Step m = null;
+            for (int i = 0; i < 600; i++) {
+                step();
+                if (mine ? s.arrow.getVisibility() == View.VISIBLE : s.arrow.getVisibility() != View.VISIBLE && i > 8) break;
+            }
+            if (mine) {
+                Assert.assertEquals("ok yok, hamle " + ply, View.VISIBLE, s.arrow.getVisibility());
+                Assert.assertArrayEquals(v.b, s.helper.tracker.board());
+                for (Rules.Step k : l) if (same(k, s.arrow.arrow)) m = k;
+                Assert.assertNotNull("geçersiz ok, hamle " + ply, m);
+                System.out.printf("%s  puan %d, derinlik %d, %.0f ms%n", m, s.helper.score, s.helper.depth, (System.nanoTime() - t0) / 1e6);
+            } else {
+                Assert.assertNotEquals("ok gizlenmedi, hamle " + ply, View.VISIBLE, s.arrow.getVisibility());
+                m = l.get(r.nextInt(l.size()));
+            }
+            byte[] n = Rules.play(q, m);
+            v.b = mine ? n : Rules.flip(n);
+        }
+        s.button.performClick();
+        c.destroy();
+        Assert.assertTrue(p.stopped);
+        Assert.assertNull(WatchService.running);
+    }
+
+    /** Ok, tahtada bu hamlenin karelerine mi değiyor? (yarı boy ekran: köşe 44.25, 356.75, kare 56.43) */
+    static boolean same(Rules.Step k, Arrow a) {
+        if (a.x.length != k.path.length) return false;
+        for (int i = 0; i < a.x.length; i++)
+            if (Math.abs(a.x[i] - 44.25 - (Rules.col(k.path[i]) + .5) * 56.43) > 6 || Math.abs(a.y[i] - 356.75 - (7.5 - Rules.row(k.path[i])) * 56.43) > 6) return false;
+        return true;
+    }
+}

@@ -31,8 +31,13 @@ public final class Reader {
         boolean covers(float x, float y);
     }
 
+    /** Okunamayan kare: UNSURE - 1 / UNSURE / UNSURE + 1 (en çok rakibe / boşa / bana benziyor). */
     public static final int UNSURE = 9;
     static final int GRID = 16;
+
+    static boolean unsure(byte b) { return b > 1; }
+    /** Okunamayan karede en yakın tahmin. */
+    static byte guess(byte b) { return b > 1 ? (byte) (b - UNSURE) : b; }
 
     // ---- renk ----
 
@@ -72,12 +77,12 @@ public final class Reader {
             }
         }
         float best = 0, bx = 0, by = 0, bc = 0;
-        int bp = 0;
         for (float c = Math.min(dw, dh) * .55f / 8; c * 8 <= Math.min(dw, dh) + 1; c += .4f)
             for (float y = 0; y + 8 * c <= dh; y += 2)
                 for (float x = 0; x + 8 * c <= dw + 1; x += 2) {
-                    float q = contrast(sum, dw, dh, x, y, c, 1);
-                    if (Math.abs(q) > best) { best = Math.abs(q); bx = x; by = y; bc = c; }
+                    if (!promising(sum, dw, dh, x, y, c)) continue;
+                    float q = contrast(sum, dw, dh, x, y, c);
+                    if (q > best) { best = q; bx = x; by = y; bc = c; }
                 }
         if (best < 2) return null;
         // yakınında daha ince ara (önce küçük resimde, sonra gerçek piksellerde)
@@ -87,7 +92,7 @@ public final class Reader {
                 for (int k = 0; k < 6; k++) {
                     float d = (k & 1) == 0 ? st : -st, x = bx + (k < 2 ? d : 0), y = by + (k / 2 == 1 ? d : 0), c = bc;
                     if (k >= 4) { c += d / 8; x -= d / 2; y -= d / 2; }
-                    float q = Math.abs(contrast(sum, dw, dh, x, y, c, 1));
+                    float q = contrast(sum, dw, dh, x, y, c);
                     if (q > best) { best = q; bx = x; by = y; bc = c; go = true; }
                 }
             }
@@ -122,29 +127,38 @@ public final class Reader {
         return (sum[y1 * (w + 1) + x1] - sum[y0 * (w + 1) + x1] - sum[y1 * (w + 1) + x0] + sum[y0 * (w + 1) + x0]) / (float) ((x1 - x0) * (y1 - y0));
     }
 
-    /** İki kare renginin ayrılığı (standart sapmaya göre). A: hep boş kareler (orta + köşe), B: taşlı kareler (sadece köşe). */
-    private static float contrast(int[] sum, int w, int h, float x, float y, float c, int r) {
-        float best = 0;
-        float[] n = new float[2], m = new float[2], v = new float[2], nm = new float[2], mm = new float[2], vm = new float[2];
+    /** Çabuk eleme: ortadaki iki satır ve iki sütunda komşu karelerin köşeleri iki ayrı renkte mi? */
+    private static boolean promising(int[] sum, int w, int h, float x, float y, float c) {
+        float d = 0;
+        for (int i = 0; i < 8; i++) {
+            float o = (i + .12f) * c, a = 3.12f * c, b = 4.12f * c;
+            float e = box(sum, w, h, x + o, y + a, 1) - box(sum, w, h, x + o, y + b, 1) + box(sum, w, h, x + a, y + o, 1) - box(sum, w, h, x + b, y + o, 1);
+            d += (i & 1) == 0 ? e : -e;
+        }
+        return Math.abs(d) > 16 * 35;
+    }
+
+    /** İki kare renginin ayrılığı (standart sapmaya göre). Bir renk hep boş karelerdir (orta + köşe), öbürü taşlı (sadece köşe). */
+    private static float contrast(int[] sum, int w, int h, float x, float y, float c) {
+        float m0 = 0, m1 = 0, v0 = 0, v1 = 0, c0 = 0, c1 = 0, w0 = 0, w1 = 0, o = .38f * c;
         for (int i = 0; i < 8; i++)
             for (int j = 0; j < 8; j++) {
-                int p = (i + j) & 1;
-                float cx = x + (j + .5f) * c, cy = y + (i + .5f) * c, o = .38f * c;
+                float cx = x + (j + .5f) * c, cy = y + (i + .5f) * c, s = 0, q = 0;
                 for (int k = 0; k < 4; k++) {
-                    float l = box(sum, w, h, cx + ((k & 1) == 0 ? -o : o), cy + (k < 2 ? -o : o), r);
-                    n[p]++; m[p] += l; v[p] += l * l;
+                    float l = box(sum, w, h, cx + ((k & 1) == 0 ? -o : o), cy + (k < 2 ? -o : o), 1);
+                    s += l;
+                    q += l * l;
                 }
-                float l = box(sum, w, h, cx, cy, r + 1);
-                nm[p]++; mm[p] += l; vm[p] += l * l;
+                float l = box(sum, w, h, cx, cy, 2);
+                if ((i + j & 1) == 0) { m0 += s; v0 += q; c0 += l; w0 += l * l; } else { m1 += s; v1 += q; c1 += l; w1 += l * l; }
             }
-        for (int a = 0; a < 2; a++) {
-            int b = 1 - a;
-            float na = n[a] + nm[a], ma = (m[a] + mm[a]) / na, mb = m[b] / n[b];
-            float va = (v[a] + vm[a]) / na - ma * ma, vb = v[b] / n[b] - mb * mb;
-            float q = (ma - mb) / (float) Math.sqrt(va + vb + 300);
-            if (Math.abs(ma - mb) > 60 && Math.abs(q) > Math.abs(best)) best = q;
-        }
-        return best;
+        return Math.max(apart(m0 + c0, v0 + w0, m1, v1), apart(m1 + c1, v1 + w1, m0, v0));
+    }
+
+    /** a: 160 örnek (128 köşe + 32 orta), b: 128 köşe. */
+    private static float apart(float sa, float qa, float sb, float qb) {
+        float ma = sa / 160, mb = sb / 128, d = Math.abs(ma - mb);
+        return d <= 60 ? 0 : d / (float) Math.sqrt(qa / 160 - ma * ma + qb / 128 - mb * mb + 300);
     }
 
     /** İnce ayar: içteki 7 dikey ve 7 yatay çizginin yerini tek tek bulur, en uygun ızgarayı geçirir. */
@@ -283,7 +297,7 @@ public final class Reader {
         return k;
     }
 
-    /** Her karede: 0 boş, 1 benim, -1 rakip, UNSURE. */
+    /** Her karede: 0 boş, 1 benim, -1 rakip; okunamazsa UNSURE'a yakın bir değer. */
     public static byte[] read(Frame f, Board b, Look k, Mask mask) {
         byte[] r = new byte[32];
         for (int s = 0; s < 32; s++) {
@@ -294,8 +308,8 @@ public final class Reader {
                 int c = at(f, x, y), dw = dist2(c, k.wood), dm = dist2(c, k.mine), dn = dist2(c, k.opp);
                 if (dw <= dm && dw <= dn) w++; else if (dm <= dn) m++; else o++;
             }
-            int n = w + m + o;
-            r[s] = n < 12 ? UNSURE : w * 100 >= n * 58 ? 0 : m * 100 >= n * 58 ? 1 : (byte) (o * 100 >= n * 58 ? -1 : UNSURE);
+            int n = w + m + o, top = Math.max(w, Math.max(m, o)), like = top == w ? 0 : top == m ? 1 : -1;
+            r[s] = (byte) (n < 12 ? UNSURE : top * 100 >= n * 58 ? like : UNSURE + like);
         }
         return r;
     }

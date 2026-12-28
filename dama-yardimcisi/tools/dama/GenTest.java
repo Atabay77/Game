@@ -1,4 +1,5 @@
-import dama.*;
+package dama;
+
 import java.util.*;
 
 /** Hamle üreticinin sınaması: yayımlanmış hamle sayıları + yavaş kurallarla karşılaştırma. */

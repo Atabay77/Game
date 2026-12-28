@@ -36,7 +36,7 @@ public final class Tracker {
     private final List<Node> line = new ArrayList<>();
     private byte[] seen;
     private long since;
-    private long turnSince;
+    private int looks; // sıra değişeli kaç kare görüldü
 
     public boolean ready() { return !line.isEmpty(); }
     public byte[] board() { return line.get(line.size() - 1).pos; }
@@ -50,7 +50,7 @@ public final class Tracker {
 
     /**
      * Yeni okunan diliş. Konum ya da sıra değiştiyse true.
-     * @param occ  0 boş, 1 benim, -1 rakip, Reader.UNSURE
+     * @param occ  0 boş, 1 benim, -1 rakip, ya da okunamadı (Reader.unsure)
      * @param glow oyunun «oynayabilir» diye ışıklandırdığı taşlarım (yoksa 0)
      */
     public boolean see(byte[] occ, int glow, long now, Kings look) {
@@ -58,12 +58,15 @@ public final class Tracker {
             seen = occ.clone();
             since = now;
         }
-        for (byte b : occ) if (b == Reader.UNSURE) return false;
+        int unsure = 0;
+        for (byte b : occ) if (Reader.unsure(b)) unsure++;
         long age = now - since;
+        if (unsure > 3 || unsure > 0 && age < MID) return false; // hareket sürüyor olabilir; durduysa kalanı oyunun gidişinden anlaşılır
+        looks++;
         if (ready() && same(board(), occ)) {
-            if (turn() == 1 && auto && glow != 0 && now - turnSince < 600 && age >= QUICK && rulesFromGlow(glow)) return true;
+            if (turn() == 1 && looks <= 12 && age >= QUICK && rulesFromGlow(glow)) return true;
             if (turn() == -1 && glow != 0 && age >= SLOW && glow == movers(board(), rus)) { // oyun beni bekliyor: sıra bende
-                add(board(), 1, 0, now);
+                add(board(), 1, 0);
                 return true;
             }
             return false;
@@ -71,64 +74,79 @@ public final class Tracker {
         if (age < QUICK) return false;
         if (ready()) {
             Node n = line.get(line.size() - 1);
-            if (one(n, occ, rus, now)) return true;
+            if (one(n, occ, rus) || other(n, occ, rus)) {
+                if (turn() == 1) rulesFromGlow(glow);
+                return true;
+            }
             if (age < MID) return false;
-            if (two(n, occ, rus, now)) return true;
+            if (two(n, occ, rus)) return true;
             if (age < SLOW) return false;
-            if (auto && (one(n, occ, !rus, now) || two(n, occ, !rus, now))) {
+            if (auto && (one(n, occ, !rus) || other(n, occ, !rus) || two(n, occ, !rus))) {
                 rus = !rus;
                 return true;
             }
             for (int i = line.size() - 2; i >= 0; i--) // oyunda geri alındı
                 if (same(line.get(i).pos, occ) && line.get(i).turn == 1) {
                     while (line.size() > i + 1) line.remove(line.size() - 1);
-                    turnSince = now;
+                    looks = 0;
                     return true;
                 }
         }
         if (age < (ready() ? SLOW * 2 : QUICK * 2)) return false;
+        byte[] p = new byte[32];
         int mine = 0, opp = 0;
-        for (byte b : occ) if (b == 1) mine++; else if (b == -1) opp++;
+        for (int s = 0; s < 32; s++) if ((p[s] = Reader.guess(occ[s])) == 1) mine++; else if (p[s] == -1) opp++;
+        if (same(Rules.start(), occ)) p = Rules.start(); // görünmeyen kare varsa da oyun başı bellidir
         if (mine > 12 || opp > 12 || mine + opp == 0) return false;
-        byte[] p = occ.clone();
         for (int s = 0; s < 32; s++)
             if (p[s] != 0 && (Rules.row(s) == (p[s] > 0 ? 7 : 0) || look != null && look.isKing(s))) p[s] *= 2;
         line.clear();
-        add(p, 1, 0, now);
+        add(p, 1, 0);
         return true;
     }
 
-    private void add(byte[] pos, int turn, long move, long now) {
+    private void add(byte[] pos, int turn, long move) {
         line.add(new Node(pos, turn, move));
-        turnSince = now;
+        looks = 0;
     }
 
+    /** Okunan diliş bu konum mu? Okunamayan kareler ve damın rengi (üstündeki süs yanıltabilir) sayılmaz. */
     static boolean same(byte[] pos, byte[] occ) {
-        for (int s = 0; s < 32; s++) if (Integer.signum(pos[s]) != occ[s]) return false;
+        for (int s = 0; s < 32; s++)
+            if (!Reader.unsure(occ[s]) && (Math.abs(pos[s]) == 2 ? occ[s] == 0 : Integer.signum(pos[s]) != occ[s])) return false;
         return true;
     }
 
     /** Sırası gelenin bir hamlesi bu dilişi veriyor mu? */
-    private boolean one(Node n, byte[] occ, boolean rules, long now) {
+    private boolean one(Node n, byte[] occ, boolean rules) {
         byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
         for (Rules.Step m : Rules.legal(b.clone(), rules)) {
             byte[] r = Rules.play(b, m);
             if (n.turn != 1) r = Rules.flip(r);
             if (!same(r, occ)) continue;
-            add(r, -n.turn, code(b, m), now);
+            add(r, -n.turn, code(b, m));
             return true;
         }
         return false;
     }
 
+    /** Baştan bakınca sıra bende sanılır; önce rakip oynadıysa sıra onunmuş. */
+    private boolean other(Node n, byte[] occ, boolean rules) {
+        if (n.move != 0 || n.turn != 1) return false;
+        Node k = new Node(n.pos, -1, 0);
+        if (!one(k, occ, rules)) return false;
+        line.set(line.size() - 2, k);
+        return true;
+    }
+
     /** Arada bir kare kaçtıysa: bir hamle ve hemen cevabı. */
-    private boolean two(Node n, byte[] occ, boolean rules, long now) {
+    private boolean two(Node n, byte[] occ, boolean rules) {
         byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
         for (Rules.Step m : Rules.legal(b.clone(), rules)) {
             byte[] r = Rules.play(b, m);
             Node k = new Node(n.turn != 1 ? Rules.flip(r) : r, -n.turn, code(b, m));
             line.add(k);
-            if (one(k, occ, rules, now)) return true;
+            if (one(k, occ, rules)) return true;
             line.remove(line.size() - 1);
         }
         return false;
@@ -146,6 +164,7 @@ public final class Tracker {
 
     /** Oyunun ışıklandırdığı taşlar sadece öbür kurala uyuyorsa kural odur. */
     private boolean rulesFromGlow(int glow) {
+        if (!auto || glow == 0) return false;
         int cur = movers(board(), rus), other = movers(board(), !rus);
         if (glow == cur || glow != other) return false;
         rus = !rus;

@@ -14,6 +14,7 @@ import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
+import android.hardware.input.InputManager;
 import android.media.Image;
 import android.media.ImageReader;
 import android.media.projection.MediaProjection;
@@ -24,23 +25,25 @@ import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
+import android.widget.Toast;
 import dama.Arrow;
 import dama.Ends;
 import dama.Engine;
 import dama.Eval;
 import dama.Frame;
 import dama.Helper;
+import dama.Reader;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.IntBuffer;
 
 /** Ekranı izler, oku ve yuvarlak düğmeyi oyunun üstünde gösterir. */
 public final class WatchService extends Service {
@@ -54,38 +57,38 @@ public final class WatchService extends Service {
     private Handler work;
     private MediaProjection projection;
     private WindowManager wm;
-    private ArrowView arrow;
-    private ButtonView button;
-    private WindowManager.LayoutParams arrowAt, buttonAt;
+    ArrowView arrow;
+    ButtonView button;
+    private WindowManager.LayoutParams arrowAt;
+    private volatile WindowManager.LayoutParams buttonAt;
     private SharedPreferences prefs;
     private int screenW, screenH;
     private volatile boolean stopped;
 
     // sadece iş parçacığında kullanılır
     private VirtualDisplay display;
-    private ImageReader reader;
-    private Image image;
-    private final Shot shot = new Shot();
+    ImageReader reader;
+    final Shot shot = new Shot();
     private long lastImage;
-    private Helper helper;
+    Helper helper;
     private boolean savedRule;
 
-    /** Ekran yansıtmasından gelen görüntü. */
-    private static final class Shot extends Frame {
-        private ByteBuffer b;
-        private int stride, pixel;
+    /** Ekran yansıtmasından gelen görüntünün kopyası. */
+    static final class Shot extends Frame {
+        private int[] px = new int[0];
+        private int stride;
 
-        void set(Image i) {
-            Image.Plane p = i.getPlanes()[0];
-            b = p.getBuffer().order(ByteOrder.LITTLE_ENDIAN);
-            stride = p.getRowStride();
-            pixel = p.getPixelStride();
-            w = i.getWidth();
-            h = i.getHeight();
+        void copy(ByteBuffer b, int rowBytes, int w, int h) {
+            this.w = w;
+            this.h = h;
+            stride = rowBytes / 4;
+            if (px.length < stride * h) px = new int[stride * h];
+            IntBuffer i = b.order(ByteOrder.LITTLE_ENDIAN).asIntBuffer();
+            i.get(px, 0, Math.min(i.remaining(), stride * h)); // son satır kısa olabilir
         }
 
-        @Override public int rgb(int x, int y) {
-            int v = b.getInt(y * stride + x * pixel);
+        @Override public int rgb(int x, int y) { // bellekte R, G, B, A
+            int v = px[y * stride + x];
             return (v & 255) << 16 | v & 0xFF00 | v >> 16 & 255;
         }
     }
@@ -108,6 +111,7 @@ public final class WatchService extends Service {
             return START_NOT_STICKY;
         }
         running = this;
+        Errors.keep(this);
         projection.registerCallback(new MediaProjection.Callback() {
             @Override public void onStop() { stopSelf(); }
         }, ui);
@@ -117,12 +121,26 @@ public final class WatchService extends Service {
         measure();
         addViews();
         thread = new HandlerThread("dama");
+        thread.setUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override public void uncaughtException(Thread t, Throwable e) { failed(e); }
+        });
         thread.start();
         work = new Handler(thread.getLooper());
         work.post(new Runnable() {
             @Override public void run() { open(); }
         });
         return START_NOT_STICKY;
+    }
+
+    /** Beklenmeyen hata: ana ekranda gösterilmek üzere saklanır, izleme durur. */
+    private void failed(Throwable e) {
+        Errors.save(this, e);
+        ui.post(new Runnable() {
+            @Override public void run() {
+                Toast.makeText(WatchService.this, "Dama Yardımcısı durdu. Programı aç, «Son hata»yı gönder.", Toast.LENGTH_LONG).show();
+                stopSelf();
+            }
+        });
     }
 
     private Notification notification() {
@@ -167,7 +185,8 @@ public final class WatchService extends Service {
         arrow = new ArrowView(this);
         arrow.setVisibility(View.GONE);
         arrowAt = window(screenW, screenH, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
-        arrowAt.alpha = .8f; // daha koyu olursa Android oyuna dokunmayı engeller
+        // daha koyu olursa Android oyuna dokunmayı engeller
+        arrowAt.alpha = Build.VERSION.SDK_INT >= 31 ? Math.min(.8f, ((InputManager) getSystemService(INPUT_SERVICE)).getMaximumObscuringOpacityForTouch()) : .8f;
         wm.addView(arrow, arrowAt);
         final float dp = getResources().getDisplayMetrics().density;
         final int size = Math.round(50 * dp), slop = ViewConfiguration.get(this).getScaledTouchSlop();
@@ -251,6 +270,12 @@ public final class WatchService extends Service {
             throw new IllegalStateException(e);
         }
         helper.tracker.rus = savedRule;
+        helper.cover = new Reader.Mask() { // yuvarlak düğmenin altı okunmaz
+            @Override public boolean covers(float x, float y) {
+                float k = screenW / (float) shot.w, r = buttonAt.width / 2f, dx = x * k - buttonAt.x - r, dy = y * k - buttonAt.y - r;
+                return dx * dx + dy * dy < r * r;
+            }
+        };
         capture();
         helper.warmUp(1200); // kod ısınsın, ilk hamle de çabuk gelsin
         step.run();
@@ -278,34 +303,28 @@ public final class WatchService extends Service {
             display.resize(w, h, getResources().getDisplayMetrics().densityDpi);
             display.setSurface(reader.getSurface());
         }
-        if (image != null) image.close();
-        image = null;
         if (old != null) old.close();
     }
 
     private final Runnable step = new Runnable() {
         @Override public void run() {
             if (stopped) return;
-            try {
-                look();
-            } catch (IllegalStateException e) { // görüntü o anda geri alındı (ekran döndü)
-                Log.w("dama", e);
-            }
+            look();
             work.postDelayed(this, EVERY);
         }
     };
 
     private void look() {
         long now = SystemClock.uptimeMillis();
-        Image n = reader.acquireLatestImage();
-        if (n != null) {
-            if (image != null) image.close();
-            image = n;
-            shot.set(n);
+        Image i = reader.acquireLatestImage();
+        if (i != null) {
+            Image.Plane p = i.getPlanes()[0];
+            shot.copy(p.getBuffer(), p.getRowStride(), i.getWidth(), i.getHeight());
+            i.close();
             lastImage = now;
         }
         // ekran değişmeyince yeni görüntü gelmez; karar için biraz daha bakılır, sonra beklenir
-        if (image == null || now - lastImage > 4000) return;
+        if (shot.w == 0 || now - lastImage > 4000) return;
         helper.frame(shot, now);
         if (helper.tracker.rus != savedRule) {
             savedRule = helper.tracker.rus;
@@ -348,7 +367,6 @@ public final class WatchService extends Service {
             work.post(new Runnable() {
                 @Override public void run() {
                     if (display != null) display.release();
-                    if (image != null) image.close();
                     if (reader != null) reader.close();
                 }
             });

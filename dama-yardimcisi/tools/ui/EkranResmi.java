@@ -1,0 +1,84 @@
+package dama.yardimci;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.view.View;
+import dama.Arrow;
+import dama.Frame;
+import dama.Helper;
+import dama.Reader;
+import java.io.File;
+import java.io.FileOutputStream;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowSettings;
+
+/** Programın ekranlarını telefonsuz çizer (Robolectric): ana ekranın her hali + oyunun üstündeki ok ve düğme. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class EkranResmi {
+    static final String OUT = System.getProperty("out"), SHOT = System.getProperty("shot");
+
+    static void save(Bitmap b, String name) throws Exception {
+        try (FileOutputStream o = new FileOutputStream(new File(OUT, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+    }
+
+    static Bitmap paint(View v) {
+        Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        return b;
+    }
+
+    void main(String name, String qualifiers, boolean allowed, boolean on, boolean rus) throws Exception {
+        RuntimeEnvironment.setQualifiers(qualifiers);
+        ShadowSettings.setCanDrawOverlays(allowed);
+        RuntimeEnvironment.getApplication().getSharedPreferences("dama", 0).edit().putBoolean("rus", rus).commit();
+        WatchService.running = on ? new WatchService() : null;
+        Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        save(paint(a.getWindow().getDecorView()), name);
+        WatchService.running = null;
+    }
+
+    @Test public void mainScreens() throws Exception {
+        String s24 = "w384dp-h832dp-450dpi", small = "w320dp-h568dp-xhdpi";
+        main("ana_izinsiz", s24, false, false, false);
+        main("ana_hazir", s24, true, false, false);
+        main("ana_calisiyor", s24, true, true, true);
+        main("kucuk_izinsiz", small, false, false, false);
+    }
+
+    @Test public void overlay() throws Exception {
+        RuntimeEnvironment.setQualifiers("w384dp-h832dp-450dpi");
+        final Bitmap shot = BitmapFactory.decodeFile(SHOT);
+        Frame f = new Frame() { @Override public int rgb(int x, int y) { return shot.getPixel(x * 2, y * 2) & 0xFFFFFF; } };
+        f.w = shot.getWidth() / 2;
+        f.h = shot.getHeight() / 2;
+        Reader.Board b = Reader.find(f);
+        int[][] paths = {{8, 12}, {13, 20}, {13, 22, 29}, {9, 16, 25}};
+        for (int i = 0; i < paths.length; i++) {
+            Bitmap s = shot.copy(Bitmap.Config.ARGB_8888, true);
+            Canvas c = new Canvas(s);
+            ArrowView v = new ArrowView(RuntimeEnvironment.getApplication());
+            v.layout(0, 0, s.getWidth(), s.getHeight());
+            v.show(new Arrow(b, paths[i], 1.5f), 2);
+            c.saveLayerAlpha(null, 204);
+            v.draw(c);
+            c.restore();
+            ButtonView k = new ButtonView(RuntimeEnvironment.getApplication());
+            int size = Math.round(50 * 450 / 160f);
+            k.layout(0, 0, size, size);
+            k.state(new int[]{Helper.MOVE, Helper.WAIT, Helper.NO_BOARD, Helper.OVER}[i]);
+            c.translate(s.getWidth() - size - 23, s.getHeight() * .84f);
+            k.draw(c);
+            save(s, "ok" + i);
+        }
+    }
+}

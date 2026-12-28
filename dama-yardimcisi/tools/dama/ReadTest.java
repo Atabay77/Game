@@ -1,9 +1,10 @@
-import dama.*;
+package dama;
+
 import java.awt.image.BufferedImage;
 import java.io.File;
 import javax.imageio.ImageIO;
 
-/** Tek ekran görüntüsünü okur: java ReadTest resim.png */
+/** Tek ekran görüntüsünü okur: java dama.ReadTest resim.png */
 public class ReadTest {
     static Frame frame(BufferedImage im) {
         final int[] p = im.getRGB(0, 0, im.getWidth(), im.getHeight(), null, 0, im.getWidth());

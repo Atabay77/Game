@@ -2,6 +2,8 @@ package dama.yardimci;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -40,6 +42,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Errors.keep(this);
         prefs = getSharedPreferences("dama", MODE_PRIVATE);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -129,7 +132,7 @@ public final class MainActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         ImageView icon = new ImageView(this);
-        icon.setImageDrawable(getPackageManager().getApplicationIcon(getApplicationInfo()));
+        icon.setImageDrawable(getDrawable(R.mipmap.icon));
         top.addView(icon, new LinearLayout.LayoutParams(dp(56), dp(56)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
@@ -138,6 +141,7 @@ public final class MainActivity extends Activity {
         names.addView(text(on ? "Çalışıyor" : "Kapalı", 15, on ? GREEN : SUB, false));
         top.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
         page.addView(top);
+        if (prefs.contains("error")) errorCard(prefs.getString("error", ""));
 
         LinearLayout how = card("Nasıl kullanılır");
         how.addView(stepRow("1", "Başlat'a bas ve izin ver."));
@@ -180,6 +184,25 @@ public final class MainActivity extends Activity {
 
         start.setText(on ? "Durdur" : "Başlat");
         start.setBackground(round(on ? STOP : ArrowView.BLUE, 16));
+    }
+
+    /** Telefonda beklenmeyen bir hata olduysa: metni kopyalanıp gönderilebilir. */
+    private void errorCard(final String error) {
+        LinearLayout c = card("Son hata");
+        c.addView(text(error.length() > 300 ? error.substring(0, 300) + "…" : error, 13, SUB, false));
+        TextView copy = text("Kopyala", 15, 0xFFFFFFFF, true);
+        copy.setPadding(dp(16), dp(9), dp(16), dp(9));
+        copy.setBackground(round(STOP, 12));
+        copy.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("hata", error));
+                prefs.edit().remove("error").apply();
+                draw();
+            }
+        });
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.topMargin = dp(10);
+        c.addView(copy, p);
     }
 
     private LinearLayout card(String title) {
