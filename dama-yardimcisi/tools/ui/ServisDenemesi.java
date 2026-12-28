@@ -236,12 +236,20 @@ public class ServisDenemesi {
     }
 
     /** Düğmeye ms kadar basılı tutar. */
-    void press(int ms) {
+    void press(int ms) { press(s.button, ms); }
+
+    void press(android.view.View v, int ms) {
         long t = android.os.SystemClock.uptimeMillis();
-        s.button.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 20, 20, 0));
+        v.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 20, 20, 0));
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));
-        s.button.dispatchTouchEvent(MotionEvent.obtain(t, t + ms, MotionEvent.ACTION_UP, 20, 20, 0));
+        v.dispatchTouchEvent(MotionEvent.obtain(t, t + ms, MotionEvent.ACTION_UP, 20, 20, 0));
         Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /** Pencerenin ekrandaki yeri. */
+    static android.graphics.Rect place(android.view.View v) {
+        android.view.WindowManager.LayoutParams p = (android.view.WindowManager.LayoutParams) v.getLayoutParams();
+        return new android.graphics.Rect(p.x, p.y, p.x + p.width, p.y + p.height);
     }
 
     String note() {
@@ -256,7 +264,7 @@ public class ServisDenemesi {
         return n;
     }
 
-    /** Basılı tutunca gizlenir ve yardım etmez; üç hızlı dokunuş ya da bildirimdeki «Göster» geri getirir. */
+    /** Basılı tutunca gizlenir ve yardım etmez; aynı yere basılı tutmak, üç hızlı dokunuş ya da bildirimdeki «Göster» geri getirir. */
     @Test public void hides() throws Exception {
         open();
         GameSim.View v = new GameSim.View();
@@ -273,6 +281,7 @@ public class ServisDenemesi {
         Assert.assertFalse(shown());
         Assert.assertEquals(View.GONE, s.button.getVisibility());
         System.out.println("gizli: " + note());
+        Assert.assertEquals("Gizlendi. Geri getirmek için aynı yere basılı tut.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
         step();
         Assert.assertEquals(0, busy());
         // gizliyken oyun sürer: iki hamle oynanır, ne ok çıkar ne hesap yapılır
@@ -306,6 +315,23 @@ public class ServisDenemesi {
         for (int i = 0; i < 80; i++) { step(); Assert.assertFalse(shown()); }
         s.onStartCommand(new Intent().setAction(WatchService.SHOW), 0, 2);
         Assert.assertFalse(s.hidden);
+        waitArrow(true);
+        // aynı yere basılı tutunca geri gelir, kısa dokununca ne yapılacağını söyler; düğme tahtanın hemen altında (tahtanın altı 1616)
+        touch(0, -300);
+        touch(0, -300);
+        android.graphics.Rect at = place(s.button);
+        press(900);
+        android.graphics.Rect spot = place(s.watcher);
+        System.out.println("düğme " + at.toShortString() + ", gizliyken dinlenen yer " + spot.toShortString());
+        Assert.assertTrue(spot.contains(at) && spot.width() > at.width() && spot.height() > at.height());
+        Assert.assertEquals(1616, spot.top, 2); // taşların üstüne taşmıyor
+        press(s.watcher, 200);
+        Assert.assertTrue(s.hidden);
+        Assert.assertEquals("Dama Yardımcısı burada gizli. Geri getirmek için basılı tut.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        ShadowSystemClock.advanceBy(Duration.ofMillis(2000));
+        press(s.watcher, 900);
+        Assert.assertFalse(s.hidden);
+        Assert.assertEquals(at, place(s.button));
         waitArrow(true);
         press(900);
         close(); // gizliyken durdurma

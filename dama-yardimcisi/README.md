@@ -1,6 +1,6 @@
 # Dama Yardımcısı
 
-**İndir:** [DamaYardimcisi-1.0.3.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.0.3.apk) (3,2 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
+**İndir:** [DamaYardimcisi-1.0.4.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.0.4.apk) (3,2 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
 VPN'siz (Türkmenistan): [da.gd/tmdama2](https://da.gd/tmdama2) → GitLab'daki kopya. Yeni sürümden sonra `tools/gitlab_koy.py` çalıştırılınca güncellenir, link değişmez.
 
 Ekrandaki dama oyununa bakar, sıra sana gelince oynayacağın taşı ve gideceği yeri mavi okla gösterir.
@@ -13,8 +13,8 @@ Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz
    Android 15'te izin düğmesi kapalıysa: Ayarlar → Uygulamalar → Dama Yardımcısı → sağ üst ⋮ → «Kısıtlanmış ayarlara izin ver».
 3. Oyunu aç. Sıra sendeyken ok çıkar. Yuvarlak düğme: büyüteç = tahtayı arıyor, üç nokta = rakip oynuyor, ok = hamle ekranda.
    Ok yanlış görünürse yuvarlak düğmeye dokun, baştan bakar. Düğme sürüklenebilir; tahtanın üstüne bırakılırsa kenara kaçar.
-4. Gizlemek için düğmeye basılı tut: ok ve düğme kaybolur, hesap durur. Geri getirmek için ekranın herhangi bir yerine 3 kez hızlı dokun (ya da bildirimde «Göster»).
-   Dokunuşlar oyuna da gider; boş bir yere dokunmak iyi olur.
+4. Gizlemek için düğmeye basılı tut: ok ve düğme kaybolur, hesap durur. Geri getirmek için aynı yere yine basılı tut.
+   Başka yollar: ekranın herhangi bir yerine 3 kez hızlı dokun (dokunuşlar oyuna da gider) ya da bildirimde «Göster».
 
 Kural: «Hepsi 1 kare gider» (taş sadece öne gider ve alır, dam da 1 kare gider; Amerikan / İngiliz daması) ya da «Rus daması».
 Oyunda öbür kurala uyan bir hamle görülürse program kendisi değiştirir.
@@ -49,6 +49,15 @@ kurulsun diye aynı anahtarla imzalanmalıdır (sertifika SHA-256: `0d5391e4…d
 - `tools/gitlab_koy.py` son APK'yı VPN'siz indirme için GitLab'a koyar (botun sunucusunda çalışır; anahtar orada durur, depoda yoktur).
 
 ## Çalışma günlüğü
+
+**28.12.2026 — 1.0.4** (kullanıcı: «basılı tutunca kayboldu ama tekrar ekrana basılı tutunca çıkmadı», «bunun daha akıllı olduğuna emin misiniz»)
+- **Basılı tutunca geri gelir:** gizliyken düğmenin yerinde görünmez bir pencere basılı tutmayı dinler. Gözle bulunamayacağı için düğmeden her yana biraz geniştir (50 → 80 dp), ama tahtanın üstüne taşmaz.
+  Gizlenince ekranda ne yapılacağı yazar («Gizlendi. Geri getirmek için aynı yere basılı tut.»); oraya kısa dokununca da söyler. Üç hızlı dokunuş ve bildirimdeki «Göster» duruyor.
+  Ekranın her yerinde basılı tutma olmuyor: Android parmağın başka programın üstünde basılı kaldığını bildirmez; bütün ekranı kaplayan görünmez bir pencere ise oyunun kendi düğmelerini ve taşları tutardı.
+- **1.0.3 gerçekten daha güçlü mü:** evet. Bu kez hesap miktarı taklit edilmedi: APK'daki düzenle (3 yardımcı iş parçacığı, rakip düşünürken arkada hesap) gerçek saatle 1.0.2'ye karşı 44 oyun: +21 =14 −9.
+  Önceki 44 oyunla birlikte +37 =37 −14 (yaklaşık +93 Elo; rastlantı olma ihtimali binde birin altında). Yenilmez değil: kendi gücündeki rakiple çok oyun berabere biter, bazısı kaybedilir.
+- **Motor değişmedi.** Deneme (APK'nın kendi koduyla): 80 konumda 1.0.3 ile aynı sonuç; 28 taklit oyunda, 836 hamlede hata yok; dört gerçek ekranda ok doğru.
+  Servis denemesi: aynı yere basılı tutunca geri geliyor, kısa dokununca gizli kalıyor, dinlenen yer tahtanın altında bitiyor. Gizlemenin telefonda çalıştığını kullanıcı gördü; yeni geri getirme telefonda henüz denenmedi.
 
 **28.12.2026 — 1.0.3** (kullanıcı: «daha da akıllandıramaz mıyız», «basılı tutunca gizlensin ve yardım etmesin, sonra geri gelsin», «da.gd'ye bağlayalım, VPN'siz insin»)
 - **Daha güçlü motor, ok aynı hızda** (düşünme yine 0,6 sn):

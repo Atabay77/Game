@@ -68,8 +68,9 @@ public final class WatchService extends Service {
     private Rect boardAt; // tahtanın ekrandaki yeri; bilinmiyorsa null
     private boolean held; // parmak düğmenin üstünde
     volatile boolean hidden; // ok ve düğme gizli, hesap yapılmıyor
-    View watcher; // gizliyken ekrana dokunulduğunu haber veren görünmez nokta
+    View watcher; // gizliyken düğmenin yerinde duran görünmez pencere: basılı tutulunca geri getirir
     private long tap1, tap2; // son iki dokunuşun zamanı
+    Toast toast; // ekranda en son gösterilen yazı
     private SharedPreferences prefs;
     private int screenW, screenH;
     private volatile boolean stopped;
@@ -147,7 +148,7 @@ public final class WatchService extends Service {
         Errors.save(this, e);
         ui.post(new Runnable() {
             @Override public void run() {
-                Toast.makeText(WatchService.this, "Dama Yardımcısı durdu. Programı aç, «Son hata»yı gönder.", Toast.LENGTH_LONG).show();
+                say("Dama Yardımcısı durdu. Programı aç, «Son hata»yı gönder.");
                 stopSelf();
             }
         });
@@ -163,7 +164,7 @@ public final class WatchService extends Service {
         Notification.Builder b = new Notification.Builder(this, "izle")
             .setSmallIcon(R.drawable.note)
             .setContentTitle(hidden ? "Dama Yardımcısı gizli" : "Dama Yardımcısı çalışıyor")
-            .setContentText(hidden ? "Geri getirmek için ekrana 3 kez hızlı dokun" : "Oyunu aç, sıra sendeyken ok çıkar")
+            .setContentText(hidden ? "Geri getirmek için düğmenin yerine basılı tut" : "Oyunu aç, sıra sendeyken ok çıkar")
             .setContentIntent(open)
             .setOngoing(true);
         if (hidden) {
@@ -256,22 +257,32 @@ public final class WatchService extends Service {
         });
         wm.addView(button, buttonAt);
         watcher = new View(this);
+        watcher.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) {
+                hide(false);
+                return true;
+            }
+        });
+        watcher.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { say("Dama Yardımcısı burada gizli. Geri getirmek için basılı tut."); }
+        });
         watcher.setOnTouchListener(new View.OnTouchListener() {
             @Override public boolean onTouch(View v, MotionEvent e) {
-                if (e.getActionMasked() != MotionEvent.ACTION_OUTSIDE || !hidden) return false;
+                int a = e.getActionMasked();
+                if (a != MotionEvent.ACTION_OUTSIDE && a != MotionEvent.ACTION_DOWN || !hidden) return false;
                 long t = e.getEventTime();
                 boolean third = t - tap1 < TAPS;
                 tap1 = tap2;
                 tap2 = t;
                 if (third) hide(false);
-                return true;
+                return third;
             }
         });
     }
 
     /**
-     * Gizliyken ok ve düğme yoktur, hesap yapılmaz. Android başka programın üstünde parmağın basılı kaldığını bildirmez, yalnız
-     * dokunulduğunu bildirir (ACTION_OUTSIDE); bu yüzden ekranın herhangi bir yerine arka arkaya üç dokunuş geri getirir.
+     * Gizliyken ok ve düğme yoktur, hesap yapılmaz. Düğmenin yerine basılı tutmak geri getirir. Android başka programın üstünde
+     * parmağın basılı kaldığını bildirmez, yalnız dokunulduğunu bildirir (ACTION_OUTSIDE); ekranın kalanında üç hızlı dokunuş geri getirir.
      */
     private void hide(boolean h) {
         if (stopped || h == hidden) return;
@@ -281,12 +292,37 @@ public final class WatchService extends Service {
         if (h) {
             arrow.show(null, 1);
             tap1 = tap2 = -TAPS;
-            wm.addView(watcher, window(1, 1, WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH));
+            wm.addView(watcher, spot());
+            say("Gizlendi. Geri getirmek için aynı yere basılı tut.");
         } else {
             wm.removeView(watcher);
+            toast.cancel();
         }
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, notification());
         MainActivity.refreshIfOpen();
+    }
+
+    /** Düğmenin yeri; gözle bulunamayacağı için her yandan biraz geniş, ama tahtanın üstüne taşmaz: taşlara dokunulabilsin. */
+    private WindowManager.LayoutParams spot() {
+        int s = buttonAt.width, x = buttonAt.x, y = buttonAt.y, m = s * 3 / 10;
+        Rect r = new Rect(x - m, y - m, x + s + m, y + s + m), b = boardAt;
+        if (b != null) {
+            if (y >= b.bottom) r.top = Math.max(r.top, b.bottom);
+            else if (y + s <= b.top) r.bottom = Math.min(r.bottom, b.top);
+            else if (x >= b.right) r.left = Math.max(r.left, b.right);
+            else if (x + s <= b.left) r.right = Math.min(r.right, b.left);
+        }
+        r.intersect(0, 0, screenW, screenH);
+        WindowManager.LayoutParams p = window(r.width(), r.height(), WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
+        p.x = r.left;
+        p.y = r.top;
+        return p;
+    }
+
+    private void say(String s) {
+        if (toast != null) toast.cancel();
+        toast = Toast.makeText(this, s, Toast.LENGTH_LONG);
+        toast.show();
     }
 
     /** Düğme taşları kapatmasın: tahtanın üstünde kaldıysa en yakın boş yere kayar. */
@@ -319,6 +355,7 @@ public final class WatchService extends Service {
         boardAt = null;
         clamp(buttonAt.width);
         wm.updateViewLayout(button, buttonAt);
+        if (hidden) wm.updateViewLayout(watcher, spot());
         arrowAt.width = screenW;
         arrowAt.height = screenH;
         wm.updateViewLayout(arrow, arrowAt);
