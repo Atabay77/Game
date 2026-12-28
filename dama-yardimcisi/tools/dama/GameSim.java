@@ -272,6 +272,7 @@ public class GameSim {
             @Override long nanos() { return 0; } // aynı tohum hep aynı oyunu versin
         };
         h.tracker.rus = helperRules;
+        h.mode(Integer.getInteger("mod", 0));
         h.thinkMillis = 60000;
         h.thinkNodes = 20000; // hep aynı oyun çıksın diye süre değil düğüm sınırı
         h.mates(Integer.getInteger("yan", 0));

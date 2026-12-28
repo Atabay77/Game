@@ -21,6 +21,7 @@ final class Mates {
             e.contempt = mine ? main.contempt : -main.contempt; // beraberlikten kaçınan hep benim
             e.keep = mine ? main.keep : -main.keep;
             e.thrift = mine ? main.thrift : -main.thrift;
+            e.combo = mine ? main.combo : -main.combo;
             e.stop = false;
             busy[i] = new Thread("dama" + i) {
                 @Override public void run() { e.go(millis, 60, Long.MAX_VALUE); }

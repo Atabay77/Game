@@ -35,6 +35,7 @@ public class Helper {
     public Reader.Mask cover;
     /** Gizliyken: yalnız tahtanın ekranda olup olmadığına bakılır, taşlar okunmaz, hesap yapılmaz. */
     public boolean idle;
+    private int mode;
     private Arrow arrow, old;
     private long changed, lost = -1, odd = -1, next = Long.MIN_VALUE, measure, retry;
     private int state = -1;
@@ -46,11 +47,6 @@ public class Helper {
     public Helper(Engine[] engines, Output out) {
         this.engines = engines;
         this.out = out;
-        for (Engine e : engines) { // beraberlik yerine oyunu sürdür, taşları boşa verme
-            e.contempt = 30;
-            e.keep = 3;
-            e.thrift = 15;
-        }
     }
 
     /** Düşünürken n iş parçacığı daha yardım etsin; biri de rakip oynayana dek arkada düşünsün. */
@@ -70,6 +66,12 @@ public class Helper {
         if (mates.length == 0 || mates[r].on()) return;
         rest();
         mates[r].start(false, PONDER);
+    }
+
+    /** Oyun modu (Style). Sıra bendeyse ok yeni moda göre yeniden hesaplanır. */
+    public void mode(int m) {
+        mode = m;
+        due = true;
     }
 
     /** Baştan bak: tahtayı ve oyunu yeniden tanı, renkleri gözden geçir (kural kalır). */
@@ -171,6 +173,7 @@ public class Helper {
         if (tracker.turn() != 1) {
             set(WAIT);
             tracker.setup(engines[tracker.rus ? 1 : 0]);
+            Style.setup(engines[tracker.rus ? 1 : 0], mode);
             ponder();
             return;
         }
@@ -239,12 +242,14 @@ public class Helper {
         Engine e = engines[r];
         rest();
         tracker.setup(e);
-        if (mates.length > 0) mates[r].start(true, thinkMillis);
-        e.go(thinkMillis, 60, thinkNodes);
-        if (mates.length > 0) e = mates[r].stop();
-        long m = move = e.best;
-        score = e.score;
-        depth = e.depth;
+        Style.setup(e, mode);
+        long time = mode == Style.WIN ? thinkMillis : thinkMillis * 3 / 4; // kalanı modun seçimine
+        if (mates.length > 0) mates[r].start(true, time);
+        e.go(time, 60, thinkNodes);
+        Engine d = mates.length > 0 ? mates[r].stop() : e;
+        score = d.score;
+        depth = d.depth;
+        long m = move = Style.pick(e, mode, d.best, score, depth, thinkMillis - time, thinkNodes);
         for (Rules.Step s : Rules.legal(tracker.board().clone(), tracker.rus))
             if (s.from() == Gen.from(m) && s.to() == Gen.to(m) && s.captured == Gen.captured(m)) return s;
         return null;

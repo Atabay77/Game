@@ -21,6 +21,11 @@ public final class Engine {
     public int keep = 0;
     /** Verilip geri alınmayan taşın bedeli (birim başına; düz taş 2, dam 3 birim): taş vermeden kazanmaya çalışır. Eksi: arayan rakip, bedel yine bana. */
     public int thrift = 0;
+
+    /** Kombo modu: bir hamlede aldığım birden sonraki her taşa ek puan. Eksi: arayan rakip, ek puan yine bana. */
+    public int combo = 0;
+    /** combo'nun «kaybetse bile büyük kombo» değeri: 3 taş 400, 4 taş 1600, 5 taş 3600 puan. */
+    static final int WILD = 1;
     /** Taş vererek ulaşılan kesin kazanç en çok bu kadar eder: zaten öndeyken kısa yoldan bitirmek için taş verilmez. */
     private static final int SOFT = 250;
 
@@ -176,8 +181,20 @@ public final class Engine {
 
     /** Aramanın başından beri taş farkımdaki kayıp (birim; eksi: kazanç). */
     private int lost(int own, int opp, int kings, int ply) {
-        int m = 2 * (Integer.bitCount(own) - Integer.bitCount(opp)) + Integer.bitCount(own & kings) - Integer.bitCount(opp & kings);
+        int m = material(own, opp, kings);
         return ref - ((ply & 1) == me ? m : -m);
+    }
+
+    private int bonus(long m) {
+        int c = Integer.bitCount((int) m), w = Math.abs(combo);
+        return w == WILD ? c < 3 ? 0 : Math.min(6000, 400 * (c - 2) * (c - 2)) : w * (c - 1);
+    }
+
+    /** Bir hamlede çok taş aldım: sonunda öndeysem ek puan, ama en çok kazancın iki katı; kombo uğruna üstünlük harcanmaz. */
+    private int shot(int more, int alpha, int beta, int depth, int ply) {
+        int v = -search(-beta, more - alpha, depth, ply, true);
+        if (Math.abs(combo) == WILD) return Math.abs(v) < NEAR ? Math.min(v + more, NEAR - 1) : v; // çılgın kombo: sonu ne olursa olsun
+        return v > 0 && v < NEAR ? v + Math.min(more, 2 * v) : v;
     }
 
     private int search(int alpha, int beta, int depth, int ply, boolean cut) {
@@ -253,8 +270,9 @@ public final class Engine {
             }
             long m = l[j];
             push(i, m);
-            int v;
-            if (c == 0) v = -search(-beta, -alpha, next, ply + 1, true);
+            int v, more = combo != 0 && (ply & 1) == me && Integer.bitCount((int) m) > 1 ? bonus(m) : 0;
+            if (more > 0) v = shot(more, alpha, beta, next, ply + 1);
+            else if (c == 0) v = -search(-beta, -alpha, next, ply + 1, true);
             else {
                 int r = 0;
                 if (lmr && !cap && depth >= 3 && c >= (pv ? 4 : 2) && !(Gen.kingAfter(m) && Gen.irreversible(m)) && bestV > -NEAR) {
@@ -301,7 +319,7 @@ public final class Engine {
         score = n == 0 ? -WIN : 0;
         depth = 0;
         if (n <= 1) return best;
-        me = thrift < 0 ? 1 : 0;
+        me = thrift < 0 || combo < 0 ? 1 : 0;
         bill = rev[base] < 24 ? Math.abs(thrift) : 0; // oyun ilerlemiyorsa kazanmak için taş da verilir
         ref = 0;
         if (bill != 0) {
@@ -309,7 +327,7 @@ public final class Engine {
             while (j > 0 && gen.canCapture(ho[j], hp[j], hk[j])) j--; // karşılıklı almanın ortasındaysa başlamadan önceki durum
             ref = -lost(ho[j], hp[j], hk[j], base - j);
         }
-        salt = bill == 0 ? 0 : (ref + 64) * 0x9E3779B97F4A7C15L;
+        salt = (bill == 0 ? 0 : (ref + 64) * 0x9E3779B97F4A7C15L) ^ combo * 0x5851F42D4C957F2DL;
         int[] v = new int[n];
         try {
             for (int d = 1; d <= maxDepth; d++) {
@@ -319,8 +337,9 @@ public final class Engine {
                     int a = lo, bv = -INF;
                     for (int c = 0; c < n; c++) {
                         push(base, l[c]);
-                        int x;
-                        if (c == 0) x = -search(-hi, -a, d - 1, 1, true);
+                        int x, more = combo > 0 && Integer.bitCount((int) l[c]) > 1 ? bonus(l[c]) : 0;
+                        if (more > 0) x = shot(more, a, hi, d - 1, 1);
+                        else if (c == 0) x = -search(-hi, -a, d - 1, 1, true);
                         else {
                             x = -search(-a - 1, -a, d - 1, 1, true);
                             if (x > a && x < hi) x = -search(-hi, -a, d - 1, 1, true);
@@ -353,4 +372,60 @@ public final class Engine {
         }
         return best;
     }
+
+    // ---- modlar için (aramadan sonra, aynı konumda) ----
+
+    void budget(long millis, long nodeLimit) {
+        nodes = 0;
+        maxNodes = nodeLimit;
+        deadline = System.nanoTime() + millis * 1000000L;
+    }
+
+    /** Bu hamleden sonra konum bana en az floor eder mi? Süre yetmezse false. */
+    boolean holds(long m, int floor, int depth) {
+        push(base, m);
+        try {
+            return -search(-floor, 1 - floor, Math.max(1, depth), 1, true) >= floor;
+        } catch (Stop s) {
+            return false;
+        }
+    }
+
+    /** Hamle ve cevabından sonra kısa bir bakışla puanım; süre bittiyse 0. */
+    int glance(long m, long reply, int d) {
+        push(base, m);
+        push(base + 1, reply);
+        try {
+            return search(-INF, INF, d, 2, true);
+        } catch (Stop s) {
+            return 0;
+        }
+    }
+
+    /** Hamleden sonra zorunlu almalar bitince taş durumum (düz taş 2, dam 3); herkes kendi için en iyisini alır. */
+    int settle(long m, int ply) {
+        push(base + ply, m);
+        int i = base + ply + 1, own = ho[i], opp = hp[i], kings = hk[i];
+        if (ply > 30 || !gen.canCapture(own, opp, kings)) return -material(own, opp, kings);
+        long[] l = new long[Gen.MAX];
+        int top = -INF;
+        for (int j = gen.captures(own, opp, kings, l) - 1; j >= 0; j--) top = Math.max(top, settle(l[j], ply + 1));
+        return -top;
+    }
+
+    /** Bu oyunda sıra bendeyken, alma yokken taşım hiç azaldı mı? */
+    boolean wasBehind() {
+        for (int j = base; j >= 0; j -= 2)
+            if (Integer.bitCount(ho[j]) < Integer.bitCount(hp[j]) && !gen.canCapture(ho[j], hp[j], hk[j])) return true;
+        return false;
+    }
+
+    static int material(int own, int opp, int kings) {
+        return 2 * (Integer.bitCount(own) - Integer.bitCount(opp)) + Integer.bitCount(own & kings) - Integer.bitCount(opp & kings);
+    }
+
+    static int after(int b) { return Integer.reverse(b); }
+    int nextOwn(long m) { return after(opp() & ~(int) m); }
+    int nextOpp(long m) { return after(own() & ~(1 << Gen.from(m)) | 1 << Gen.to(m)); }
+    int nextKings(long m) { return after(kings() & ~(int) m & ~(1 << Gen.from(m)) | (Gen.kingAfter(m) ? 1 << Gen.to(m) : 0)); }
 }

@@ -1,6 +1,6 @@
 # Dama Yardımcısı
 
-**İndir:** [DamaYardimcisi-1.0.5.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.0.5.apk) (3,2 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
+**İndir:** [DamaYardimcisi-1.0.6.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.0.6.apk) (3,2 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
 VPN'siz (Türkmenistan): [da.gd/tmdama2](https://da.gd/tmdama2) → GitLab'daki kopya. Yeni sürümden sonra `tools/gitlab_koy.py` çalıştırılınca güncellenir, link değişmez.
 
 Ekrandaki dama oyununa bakar, sıra sana gelince oynayacağın taşı ve gideceği yeri mavi okla gösterir.
@@ -18,6 +18,8 @@ Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz
    Başka yollar: ekranın herhangi bir yerine 3 kez hızlı dokun (dokunuşlar oyuna da gider) ya da bildirimde «Göster».
 5. Kapatmak için yuvarlak düğmeye basılı tut, altta ortada çıkan X'in içine sürükleyip bırak.
 
+Oyun modu ana ekranda seçilir, oyun sürerken de değişir: Kazanma, Kombo, Dalga geçme, Kaybeder gibi yapıp kazanma, Büyük kombo.
+
 Kural: «Hepsi 1 kare gider» (taş sadece öne gider ve alır, dam da 1 kare gider; Amerikan / İngiliz daması) ya da «Rus daması».
 Oyunda öbür kurala uyan bir hamle görülürse program kendisi değiştirir.
 
@@ -32,6 +34,7 @@ Oyunda öbür kurala uyan bir hamle görülürse program kendisi değiştirir.
 | `src/dama/Eval.java` | Konum puanı; tabloları motor kendi kendine oynayarak öğrendi (`veri/*.eval`) |
 | `src/dama/Ends.java` | En çok 4 taşlı bütün oyun sonlarının kesin sonucu (`veri/*.ends`) |
 | `src/dama/Helper.java`, `Arrow.java` | Hepsini birleştirir, okun yerini hesaplar |
+| `src/dama/Style.java` | Oyun modları: motorun bulduğu hamleler arasından moda uyanı seçer |
 | `src/dama/Free.java` | Tahtanın çevresinde oyunun düğmesi olmayan boş yerler (basılı tutma orada dinlenir) |
 | `android/` | Program: tek ekran, ekran yakalama servisi, ok, yuvarlak düğme, X |
 
@@ -52,6 +55,28 @@ kurulsun diye aynı anahtarla imzalanmalıdır (sertifika SHA-256: `0d5391e4…d
 - `tools/gitlab_koy.py` son APK'yı VPN'siz indirme için GitLab'a koyar (botun sunucusunda çalışır; anahtar orada durur, depoda yoktur).
 
 ## Çalışma günlüğü
+
+**28.12.2026 — 1.0.6** (kullanıcı: «oyun modları ekle: kazanma, combo, dalga geçme, kaybeder gibi yapıp kazanma», «kaybetse bile 5-6 kombo yapmaya çalışan mod», «at falan olan türü de ekle»)
+- Ana ekranda **Oyun modu** kartı; seçim saklanır, program çalışırken değişince ok yeniden hesaplanır (`Style.java`). «Kazanma» 1.0.5'in aynısı (80 konumda aynı seçimler).
+- **Kombo:** birden çok taş alan hamleye ek puan + rakibin akla yakın cevaplarından sonra çok taş alınabilen yere oynama; en iyi hamleden en çok 35 puan (üçte bir taş) aşağı inebilir.
+- **Dalga geçme:** 3 taş kadar öndeyken bitirmez, taş vermeden bütün taşlarını dam yapar; üstünlüğü yarının altına düşürmez.
+- **Kaybeder gibi:** konumu dengedeyken ya da öndeyken karşılıksız bir taş verir; bir kez geride kalınca kazanmaya oynar. Baştan koşulsuz taş vermek denendi, bırakıldı: kazanma %72–80'e düşüyor.
+- **Büyük kombo:** 3 ve daha çok taşa büyük ek puan (3: 400, 4: 1600, 5: 3600), kaybetme pahasına. Daha çok göze almak (−300, −400) kombo sayısını artırmadı, yalnız kaybettirdi.
+  5-6'lı alma bu kuralda neredeyse yok: düz taş geriye alamadığı için en çok 3 taş alır, fazlası dam ister. Rus damasında seyrek (249 oyunda bir 5'li, bir 6'lı).
+- Orta rakibe karşı (h=5, sap=30, 100 bin düğüm; 80–170 oyun):
+
+  | mod | kazanma | kayıp | not |
+  |---|---|---|---|
+  | Kazanma | %99 | 0 | 3'lü alma olan oyun %6 |
+  | Kombo | %100 | 0 | 2'li alma oyun başına 0,9 → 1,4; 3'lü olan oyun %17 |
+  | Dalga geçme | %99 | 0 | oyun 41 → 59 hamle, en çok dam 2,3 → 3,6 |
+  | Kaybeder gibi | %96 | 0 | oyunların %36'sında gerçekten geride kalıyor |
+  | Büyük kombo | %83 | 0 | 3'lü alma olan oyun %43 |
+
+  Güçlü rakibe karşı (h=8, sap=8, 30 bin düğüm) modlar kazandırmaz: Kazanma %62, Kombo %46, Kaybeder gibi ~%40 kazanma (kalanı beraberlik, kayıp %1–2). Rus damasında orta rakibe karşı Kazanma %90, Kombo %92, Dalga %87, Kaybeder gibi %80.
+- Deneme (APK'nın kendi koduyla): 28 taklit telefon oyunu, 978 hamle, hata yok; servis 5 test (yeni: mod değişimi), ekran 2 test, dört gerçek ekranda ok doğru. Gerçek telefonda henüz denenmedi.
+  Yeni testin yakaladığı hata: ekran 6 saniyeden uzun değişmemişken mod değişince ok yenilenmiyordu.
+- «At olan tür» satranç diye anlaşıldı; taşların görünüşü için oyunun satranç ekranının resmi bekleniyor.
 
 **28.12.2026 — 1.0.5** (kullanıcı: «bazen boş yere taş veriyor, damayı da verdi, taş vermeden kazanmaya odaklansın», «ekranın herhangi bir yerine basılı tutunca gizlensin, geri gelsin, sadece düğmeye değil», «düğmeye basılı tutunca altta ortada X çıksın, içine sürükleyince kapansın»)
 - **Neden boşa taş veriyordu:** en çok 4 taşlı oyun sonlarının sonucu kesin biliniyor ve orada kazanç 299 taş gibi sayılıyordu. Zaten kazanılmış 5–8 taşlı oyunda motor o tabloya bir an önce ulaşmak için taş, bazen dam veriyordu.

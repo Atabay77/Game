@@ -143,6 +143,20 @@ public final class MainActivity extends Activity {
         page.addView(top);
         if (prefs.contains("error")) errorCard(prefs.getString("error", ""));
 
+        LinearLayout modes = card("Oyun modu");
+        String[][] m = {{"Kazanma", "En sağlam hamleler"}, {"Kombo", "Bir hamlede 2-3 taş almaya oynar"}, {"Dalga geçme", "Kazanırken hemen bitirmez, önce taşlarını dam yapar"},
+            {"Kaybeder gibi yapıp kazanma", "Bilerek taş verip zayıf görünür, sonra kazanmaya oynar"},
+            {"Büyük kombo", "Kaybetmeyi göze alır, 3 ve daha çok taşı birden almaya çalışır"}};
+        for (int i = 0; i < m.length; i++) {
+            final int k = i;
+            modes.addView(choice(m[i][0], m[i][1], prefs.getInt("mode", 0) == i, new Runnable() {
+                @Override public void run() {
+                    prefs.edit().putInt("mode", k).apply();
+                    if (WatchService.running != null) WatchService.running.mode(k);
+                }
+            }));
+        }
+
         LinearLayout how = card("Nasıl kullanılır");
         how.addView(stepRow("1", "Başlat'a bas ve izin ver."));
         how.addView(stepRow("2", "Oyunu aç. Sıra sendeyken mavi ok, oynayacağın taşı ve gideceği yeri gösterir."));
@@ -151,8 +165,8 @@ public final class MainActivity extends Activity {
         how.addView(stepRow("5", "Kapatmak için yuvarlak düğmeye basılı tut, altta çıkan X'in içine sürükle."));
 
         LinearLayout rules = card("Kural");
-        rules.addView(choice("Hepsi 1 kare gider", "Taş sadece öne alır, dam da 1 kare gider", !rus, false));
-        rules.addView(choice("Rus daması", "Taş geriye de alır, dam uzağa gider", rus, true));
+        rules.addView(choice("Hepsi 1 kare gider", "Taş sadece öne alır, dam da 1 kare gider", !rus, rule(false)));
+        rules.addView(choice("Rus daması", "Taş geriye de alır, dam uzağa gider", rus, rule(true)));
         TextView note = text("Oyunda öbür kurala uyan bir hamle görürse program kendisi değiştirir.", 13, SUB, false);
         note.setPadding(0, dp(6), 0, 0);
         rules.addView(note);
@@ -233,7 +247,7 @@ public final class MainActivity extends Activity {
         return r;
     }
 
-    private View choice(String name, String about, final boolean picked, final boolean rus) {
+    private View choice(String name, String about, boolean picked, final Runnable pick) {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setMinimumHeight(dp(56));
@@ -247,12 +261,20 @@ public final class MainActivity extends Activity {
         r.setContentDescription(name + (picked ? ", seçili" : ""));
         r.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                prefs.edit().putBoolean("rus", rus).apply();
-                if (WatchService.running != null) WatchService.running.rule(rus);
+                pick.run();
                 draw();
             }
         });
         return r;
+    }
+
+    private Runnable rule(final boolean rus) {
+        return new Runnable() {
+            @Override public void run() {
+                prefs.edit().putBoolean("rus", rus).apply();
+                if (WatchService.running != null) WatchService.running.rule(rus);
+            }
+        };
     }
 
     /** Seçim yuvarlağı. */

@@ -493,6 +493,7 @@ public final class WatchService extends Service {
             throw new IllegalStateException(e);
         }
         helper.tracker.rus = savedRule;
+        helper.mode(prefs.getInt("mode", 0));
         if (Process.is64Bit()) helper.mates(Math.min(3, Runtime.getRuntime().availableProcessors() - 1));
         helper.cover = new Reader.Mask() { // yuvarlak düğmenin altı okunmaz
             @Override public boolean covers(float x, float y) {
@@ -603,6 +604,16 @@ public final class WatchService extends Service {
                 helper.tracker.rus = rus;
                 lastImage = SystemClock.uptimeMillis();
                 helper.again(lastImage);
+            }
+        });
+    }
+
+    void mode(final int mode) {
+        work.post(new Runnable() {
+            @Override public void run() {
+                if (helper == null) return;
+                lastImage = SystemClock.uptimeMillis();
+                helper.mode(mode);
             }
         });
     }

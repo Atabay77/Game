@@ -166,6 +166,33 @@ public class ServisDenemesi {
         close();
     }
 
+    /** Ana ekranda mod seçilince ayar saklanır ve duran ekranda ok yeniden hesaplanır. */
+    @Test public void modeChanges() throws Exception {
+        open();
+        GameSim.View v = new GameSim.View();
+        v.b = Rules.start();
+        FakeReader.screen = draw(v);
+        for (int i = 0; i < 600 && s.arrow.getVisibility() != View.VISIBLE; i++) step();
+        android.app.Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        String[] names = {"Kazanma", "Kombo", "Dalga geçme", "Kaybeder gibi yapıp kazanma", "Büyük kombo"};
+        for (int k = 4; k >= 0; k--) {
+            Arrow old = s.arrow.arrow;
+            java.util.ArrayList<View> row = new java.util.ArrayList<>();
+            a.getWindow().getDecorView().findViewsWithText(row, names[k], View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+            for (int i = row.size() - 1; i >= 0; i--) if (!row.get(i).getContentDescription().toString().startsWith(names[k])) row.remove(i);
+            Assert.assertEquals(names[k], 1, row.size());
+            Assert.assertEquals(names[k], row.get(0).getContentDescription().toString()); // henüz seçili değil
+            row.get(0).performClick();
+            Assert.assertEquals(k, s.getSharedPreferences("dama", 0).getInt("mode", -1));
+            for (int i = 0; i < 300 && (s.arrow.arrow == old || s.arrow.getVisibility() != View.VISIBLE); i++) step();
+            Assert.assertNotSame(names[k], old, s.arrow.arrow);
+            row.clear();
+            a.getWindow().getDecorView().findViewsWithText(row, names[k] + ", seçili", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+            Assert.assertFalse(names[k], row.isEmpty());
+        }
+        close();
+    }
+
     @Test public void serviceShowsMove() throws Exception {
         open();
         GameSim.View v = new GameSim.View();
