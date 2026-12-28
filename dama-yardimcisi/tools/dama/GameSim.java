@@ -12,6 +12,7 @@ import javax.imageio.ImageIO;
  * Oyunun taklidi: kullanıcının gerçek ekran görüntüsünden kesilmiş tahta ve taşlarla, animasyonlu kareler üretir;
  * bütün zinciri (Helper) bu karelerle oynatır. Dam görünüşü bilinmediği için birkaç türlü denenir.
  *   java -Dveri=<us.eval rus.eval us.ends rus.ends klasörü> dama.GameSim <ekran.png> <us|rus> <oyun> <damTürü 0-5> <motor kuralı us|rus> [kare klasörü]
+ *   -Dseed=n başka oyunlar, -Dbutton=true düğme hep tahtada, -Dhata=<dosya önü> hatada son kareyi kaydeder
  */
 public class GameSim {
     static final float X0 = 88.5f, Y0 = 713.5f, C = 112.86f;
@@ -224,6 +225,11 @@ public class GameSim {
         r = new Random(seed);
         v.style = style;
         h = new Helper(es, new Helper.Output() {
+            public void board(Reader.Board b) { // düğme tahtanın üstündeyse kaçar, ekranda biraz sonra görünür
+                if (v.bx < 0) return;
+                cx = 500; cy = 860;
+                lag.add(new Object[]{now + 60 + r.nextInt(150), new float[]{cx, cy}});
+            }
             public void arrow(Arrow a) {
                 if (a != null) busy = now + (r.nextInt(8) == 0 ? 0 : 600); // telefonda düşünürken kare okunmaz
                 shown = a;
@@ -238,19 +244,40 @@ public class GameSim {
         for (Engine e : es) e.clear();
     }
 
-    /** Kullanıcı yuvarlak düğmeyi tahtanın üstüne bırakmış. */
-    void button(final float x, final float y) {
-        v.bx = x;
-        v.by = y;
+    float cx, cy; // düğmenin programın bildiği yeri (ekrandaki v.bx, v.by biraz geriden gelir)
+
+    /** Yuvarlak düğme önce tahtanın üstünde duruyor. */
+    void button(float x, float y) {
+        v.bx = cx = x;
+        v.by = cy = y;
         h.cover = new Reader.Mask() {
-            public boolean covers(float px, float py) { return (px - x) * (px - x) + (py - y) * (py - y) < 34 * 34; }
+            public boolean covers(float px, float py) { return (px - cx) * (px - cx) + (py - cy) * (py - cy) < 34 * 34; }
         };
+    }
+
+    /** Kullanıcı düğmeyi tahtanın üstünden geçirir; bırakınca düğme tahtadan çekilir. */
+    void drag() {
+        float ax = 44 + r.nextInt(452), ay = 356 + r.nextInt(452);
+        for (float t = 0; t <= 1; t += .1f) {
+            cx = 500 + (ax - 500) * t; cy = 860 + (ay - 860) * t;
+            lag.add(new Object[]{now + 80, new float[]{cx, cy}});
+            tick();
+        }
+        wait(r.nextInt(600));
+        cx = 500; cy = 860;
+        lag.add(new Object[]{now + 80, new float[]{cx, cy}});
     }
 
     /** Bir kare ilerle (~70 ms). */
     void tick() {
         now += 60 + r.nextInt(30);
-        while (!lag.isEmpty() && (long) lag.peek()[0] <= now) v.arrow = (Arrow) lag.poll()[1];
+        for (Iterator<Object[]> i = lag.iterator(); i.hasNext(); ) {
+            Object[] e = i.next();
+            if ((long) e[0] > now) continue;
+            i.remove();
+            if (e[1] instanceof float[]) { v.bx = ((float[]) e[1])[0]; v.by = ((float[]) e[1])[1]; }
+            else v.arrow = (Arrow) e[1];
+        }
         draw(half, v);
         final int[] px = ((java.awt.image.DataBufferInt) half.getRaster().getDataBuffer()).getData();
         Frame f = new Frame() { public int rgb(int x, int y) { return px[y * w + x] & 0xFFFFFF; } };
@@ -351,10 +378,10 @@ public class GameSim {
                 boolean had = false;
                 while (now - t0 < 6000) { // yardımcı doğru konumda bir hamle göstersin
                     tick();
-                    if (v.arrow != null && v.arrow == shown && h.tracker.ready() && h.tracker.turn() == 1 && Arrays.equals(h.tracker.board(), v.b)) { had = true; break; }
+                    if (good()) { had = true; break; }
                 }
                 stat[0]++;
-                if (!had) return "hamle gelmedi: yarım hamle " + ply + " tahta " + show(v.b) + " yardımcı " + (h.tracker.ready() ? show(h.tracker.board()) + " sıra " + h.tracker.turn() : "boş") + " durum " + state + " kural " + h.tracker.rus + " okunan " + (h.read == null ? "yok" : show(h.read));
+                if (!had) return "hamle gelmedi, " + where(ply);
                 stat[2] += now - t0;
                 Rules.Step best = null;
                 for (Rules.Step s : l) if (at(s.path[0], 0) && at(s.path[s.path.length - 1], shown.x.length - 1) && s.path.length == shown.x.length) best = s;
@@ -366,7 +393,15 @@ public class GameSim {
                 stat[1]++;
                 m = best;
                 wait(200 + r.nextInt(900));
-                if (r.nextInt(25) == 0) { v.covered = true; wait(900); v.covered = false; wait(300); }
+                if (r.nextInt(25) == 0) { // üstünde pencere açılıp kapandı
+                    v.covered = true; wait(900); v.covered = false;
+                    if (!back()) return "pencere kapanınca ok gelmedi, " + where(ply);
+                }
+                if (r.nextInt(25) == 0) { // kullanıcı «baştan bak»a dokundu
+                    h.again(now);
+                    if (!back()) return "baştan bakınca ok gelmedi, " + where(ply);
+                }
+                if (v.bx > 0 && r.nextInt(8) == 0) drag();
             } else {
                 m = l.get(r.nextInt(l.size()));
                 // oyunun bilgisayarı: alma varsa en çok alanı, yoksa rastgele
@@ -381,6 +416,20 @@ public class GameSim {
         }
         stat[6]++;
         return null;
+    }
+
+    /** Ok ekranda ve doğru konum için mi? */
+    boolean good() { return v.arrow != null && v.arrow == shown && h.tracker.ready() && h.tracker.turn() == 1 && Arrays.equals(h.tracker.board(), v.b); }
+
+    /** Ok kaybolduktan sonra kendiliğinden geri geliyor mu? */
+    boolean back() {
+        wait(200);
+        for (long t0 = now; now - t0 < 4000; tick()) if (good()) return true;
+        return false;
+    }
+
+    String where(int ply) {
+        return "yarım hamle " + ply + " tahta " + show(v.b) + " yardımcı " + (h.tracker.ready() ? show(h.tracker.board()) + " sıra " + h.tracker.turn() : "boş") + " durum " + state + " kural " + h.tracker.rus + " okunan " + (h.read == null ? "yok" : show(h.read));
     }
 
     boolean at(int s, int i) {
@@ -413,16 +462,17 @@ public class GameSim {
         int only = Integer.getInteger("only", -1);
         for (int i = 0; i < games; i++) {
             if (only >= 0 && i != only) continue;
-            GameSim s = new GameSim(rules, hr, es, 100 + i + style * 1000, style);
-            if (i % 3 == 1) s.button(44 + s.r.nextInt(452), 356 + s.r.nextInt(452));
+            GameSim s = new GameSim(rules, hr, es, 100 + i + style * 1000 + Integer.getInteger("seed", 0) * 100000L, style);
+            if (i % 3 == 1 || Boolean.getBoolean("button")) s.button(44 + s.r.nextInt(452), 356 + s.r.nextInt(452));
             s.v.targetLook = i % 3;
             String e = s.play(st, i % 3 != 2, i % 4 != 3, i % 5 == 4 ? 20 : 0);
             if (e == null && i % 2 == 1) { // arka arkaya ikinci oyun
                 s.next();
-                e = s.play(st, i % 3 != 2, i % 8 < 4, 0);
+                e = s.play(st, i % 3 != 2, i % 4 == 3, 0); // taş renkleri değişti
                 if (e != null) e = "2. oyun " + e;
             }
             fr += s.frames;
+            if (e != null && System.getProperty("hata") != null) ImageIO.write(s.half, "png", new File(System.getProperty("hata") + "_" + a[1] + style + "_" + i + ".png"));
             if (e != null) { bad++; System.out.println("oyun " + i + (s.v.bx > 0 ? " (düğme tahtada)" : "") + ": " + e); }
         }
         System.out.printf("%s, dam türü %d, yardımcı %s başladı: %d oyun, hatalı %d, hamlem %d, doğru %d, rakip oynadıktan oka kadar ortalama %.0f ms, yanlış kural yüzünden geçersiz ok %d, kazanılan %d, kaybedilen %d, uzayan %d, kare %d, %.0f sn%n",

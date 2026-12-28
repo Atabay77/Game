@@ -12,6 +12,7 @@ import android.content.res.AssetManager;
 import android.content.res.Configuration;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
+import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.hardware.input.InputManager;
@@ -61,6 +62,8 @@ public final class WatchService extends Service {
     ButtonView button;
     private WindowManager.LayoutParams arrowAt;
     private volatile WindowManager.LayoutParams buttonAt;
+    private Rect boardAt; // tahtanın ekrandaki yeri; bilinmiyorsa null
+    private boolean held; // parmak düğmenin üstünde
     private SharedPreferences prefs;
     private int screenW, screenH;
     private volatile boolean stopped;
@@ -204,6 +207,7 @@ public final class WatchService extends Service {
             @Override public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        held = true;
                         dx = e.getRawX();
                         dy = e.getRawY();
                         x0 = buttonAt.x;
@@ -219,14 +223,36 @@ public final class WatchService extends Service {
                         wm.updateViewLayout(button, buttonAt);
                         return true;
                     case MotionEvent.ACTION_UP:
-                        if (drag) prefs.edit().putInt("x", buttonAt.x).putInt("y", buttonAt.y).apply();
-                        else again();
+                    case MotionEvent.ACTION_CANCEL:
+                        held = false;
+                        if (drag) offBoard();
+                        else if (e.getActionMasked() == MotionEvent.ACTION_UP) again();
+                        prefs.edit().putInt("x", buttonAt.x).putInt("y", buttonAt.y).apply();
                         return true;
                 }
                 return true;
             }
         });
         wm.addView(button, buttonAt);
+    }
+
+    /** Düğme taşları kapatmasın: tahtanın üstünde kaldıysa en yakın boş yere kayar. */
+    private void offBoard() {
+        int s = buttonAt.width, gap = s / 8;
+        if (boardAt == null || held || !Rect.intersects(boardAt, new Rect(buttonAt.x, buttonAt.y, buttonAt.x + s, buttonAt.y + s))) return;
+        int[][] spots = {{buttonAt.x, boardAt.bottom + gap}, {buttonAt.x, boardAt.top - gap - s}, {boardAt.right + gap, buttonAt.y}, {boardAt.left - gap - s, buttonAt.y}};
+        int[] best = null;
+        int way = Integer.MAX_VALUE;
+        for (int[] p : spots) {
+            int d = Math.abs(p[0] - buttonAt.x) + Math.abs(p[1] - buttonAt.y);
+            if (p[0] < 0 || p[1] < 0 || p[0] + s > screenW || p[1] + s > screenH || d >= way) continue;
+            best = p;
+            way = d;
+        }
+        if (best == null) return;
+        buttonAt.x = best[0];
+        buttonAt.y = best[1];
+        wm.updateViewLayout(button, buttonAt);
     }
 
     private void clamp(int size) {
@@ -237,6 +263,7 @@ public final class WatchService extends Service {
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         if (button == null || !measure()) return;
+        boardAt = null;
         clamp(buttonAt.width);
         wm.updateViewLayout(button, buttonAt);
         arrowAt.width = screenW;
@@ -252,6 +279,18 @@ public final class WatchService extends Service {
     private void open() {
         try {
             helper = new Helper(new Engine[]{engine("us"), engine("rus")}, new Helper.Output() {
+                @Override public void board(Reader.Board b) {
+                    float k = screenW / (float) shot.w;
+                    final Rect r = new Rect(Math.round(b.x * k), Math.round(b.y * k), Math.round((b.x + 8 * b.cell) * k), Math.round((b.y + 8 * b.cell) * k));
+                    ui.post(new Runnable() {
+                        @Override public void run() {
+                            if (stopped) return;
+                            boardAt = r;
+                            offBoard();
+                        }
+                    });
+                }
+
                 @Override public void arrow(final Arrow a) {
                     final float scale = screenW / (float) shot.w;
                     ui.post(new Runnable() {
@@ -261,7 +300,11 @@ public final class WatchService extends Service {
 
                 @Override public void state(final int s) {
                     ui.post(new Runnable() {
-                        @Override public void run() { if (!stopped) button.state(s); }
+                        @Override public void run() {
+                            if (stopped) return;
+                            if (s == Helper.NO_BOARD) boardAt = null;
+                            button.state(s);
+                        }
                     });
                 }
             });
@@ -337,7 +380,7 @@ public final class WatchService extends Service {
             @Override public void run() {
                 if (helper == null) return;
                 lastImage = SystemClock.uptimeMillis();
-                helper.again();
+                helper.again(lastImage);
             }
         });
     }
@@ -349,7 +392,7 @@ public final class WatchService extends Service {
                 savedRule = rus;
                 helper.tracker.rus = rus;
                 lastImage = SystemClock.uptimeMillis();
-                helper.again();
+                helper.again(lastImage);
             }
         });
     }

@@ -60,14 +60,14 @@ public final class Tracker {
             since = now;
         }
         int unsure = 0;
-        for (byte b : occ) if (Reader.unsure(b)) unsure++;
+        for (int s = 0; s < 32; s++) if (Reader.unsure(occ[s]) && !(ready() && Math.abs(board()[s]) == 2)) unsure++; // süslü dam zaten biliniyor
         long age = now - since;
         if (unsure > 3 || unsure > 0 && age < MID) return false; // hareket sürüyor olabilir; durduysa kalanı oyunun gidişinden anlaşılır
         looks++;
         if (ready() && same(board(), occ)) {
             if (turn() == 1 && looks <= 12 && age >= QUICK && rulesFromGlow(occ, glow)) return true;
             if (turn() == -1 && age >= SLOW && lights(occ, glow, rus)) { // oyun beni bekliyor: sıra bende
-                add(board(), 1, 0);
+                add(new Node(board(), 1, 0));
                 return true;
             }
             return false;
@@ -80,7 +80,7 @@ public final class Tracker {
                 return true;
             }
             if (age < MID) return false;
-            if (two(n, occ, rus)) return true;
+            if (begins(occ) || two(n, occ, rus)) return true;
             if (age < SLOW) return false;
             if (auto && (one(n, occ, !rus) || other(n, occ, !rus) || two(n, occ, !rus))) {
                 rus = !rus;
@@ -94,24 +94,30 @@ public final class Tracker {
                 }
         }
         if (age < (ready() ? SLOW * 2 : QUICK * 2)) return false;
+        if (!ready() && begins(occ)) return true;
         byte[] p = new byte[32];
         int mine = 0, opp = 0;
-        for (int s = 0; s < 32; s++) if ((p[s] = Reader.guess(occ[s])) == 1) mine++; else if (p[s] == -1) opp++;
+        for (int s = 0; s < 32; s++) {
+            p[s] = Reader.unsure(occ[s]) && ready() ? board()[s] : Reader.guess(occ[s]); // okunamayan karede bilinen taş durur
+            if (p[s] > 0) mine++; else if (p[s] < 0) opp++;
+        }
         if (mine > 12 || opp > 12 || mine + opp == 0) return false;
-        if (same(Rules.start(), occ)) p = Rules.start(); // görünmeyen kare varsa da oyun başı bellidir
-        else if (ready() && age < 5000) { // taş sayısı artmaz: oyunun seçim ışıkları taş sanılmış olabilir
+        if (ready() && age < 5000) { // taş sayısı artmaz: oyunun seçim ışıkları taş sanılmış olabilir
             for (byte b : board()) if (b > 0) mine--; else if (b < 0) opp--;
             if (mine > 0 || opp > 0) return false;
         }
         for (int s = 0; s < 32; s++)
-            if (p[s] != 0 && (Rules.row(s) == (p[s] > 0 ? 7 : 0) || look != null && look.isKing(s))) p[s] *= 2;
+            if (Math.abs(p[s]) == 1 && (Rules.row(s) == (p[s] > 0 ? 7 : 0) || look != null && look.isKing(s))) p[s] *= 2;
         line.clear();
-        add(p, 1, 0);
+        add(new Node(p, 1, 0));
         return true;
     }
 
-    private void add(byte[] pos, int turn, long move) {
-        line.add(new Node(pos, turn, move));
+    /** Ekranda hâlâ bilinen konum mu duruyor? */
+    public boolean holds(byte[] occ, long now) { return ready() && now - since >= QUICK && same(board(), occ); }
+
+    private void add(Node n) {
+        line.add(n);
         looks = 0;
         switched = false;
     }
@@ -123,25 +129,40 @@ public final class Tracker {
         return true;
     }
 
-    /** Sırası gelenin bir hamlesi bu dilişi veriyor mu? */
-    private boolean one(Node n, byte[] occ, boolean rules) {
+    /** Yeni oyun mu: başlangıç dizilişi ya da rakibin ilk hamlesi? */
+    private boolean begins(byte[] occ) {
+        Node s = new Node(Rules.start(), 1, 0), m = null;
+        if (!same(s.pos, occ) && (m = next(s = new Node(Rules.start(), -1, 0), occ, rus)) == null) return false;
+        line.clear();
+        add(s);
+        if (m != null) add(m);
+        return true;
+    }
+
+    /** Sırası gelenin bir hamlesi bu dilişi veriyorsa ondan sonraki konum, yoksa null. */
+    private static Node next(Node n, byte[] occ, boolean rules) {
         byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
         for (Rules.Step m : Rules.legal(b.clone(), rules)) {
             byte[] r = Rules.play(b, m);
             if (n.turn != 1) r = Rules.flip(r);
-            if (!same(r, occ)) continue;
-            add(r, -n.turn, code(b, m));
-            return true;
+            if (same(r, occ)) return new Node(r, -n.turn, code(b, m));
         }
-        return false;
+        return null;
+    }
+
+    private boolean one(Node n, byte[] occ, boolean rules) {
+        Node k = next(n, occ, rules);
+        if (k != null) add(k);
+        return k != null;
     }
 
     /** Baştan bakınca sıra bende sanılır; önce rakip oynadıysa sıra onunmuş. */
     private boolean other(Node n, byte[] occ, boolean rules) {
         if (n.move != 0 || n.turn != 1) return false;
-        Node k = new Node(n.pos, -1, 0);
-        if (!one(k, occ, rules)) return false;
-        line.set(line.size() - 2, k);
+        Node k = new Node(n.pos, -1, 0), m = next(k, occ, rules);
+        if (m == null) return false;
+        line.set(line.size() - 1, k);
+        add(m);
         return true;
     }
 
@@ -150,10 +171,11 @@ public final class Tracker {
         byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
         for (Rules.Step m : Rules.legal(b.clone(), rules)) {
             byte[] r = Rules.play(b, m);
-            Node k = new Node(n.turn != 1 ? Rules.flip(r) : r, -n.turn, code(b, m));
-            line.add(k);
-            if (one(k, occ, rules)) return true;
-            line.remove(line.size() - 1);
+            Node k = new Node(n.turn != 1 ? Rules.flip(r) : r, -n.turn, code(b, m)), z = next(k, occ, rules);
+            if (z == null) continue;
+            add(k);
+            add(z);
+            return true;
         }
         return false;
     }

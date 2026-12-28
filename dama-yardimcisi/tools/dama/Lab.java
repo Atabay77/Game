@@ -15,10 +15,10 @@ public class Lab {
     static final int THREADS = 4;
     static final boolean FULL = System.getProperty("full") != null;
     static final Map<Engine, Long> LIMIT = Collections.synchronizedMap(new IdentityHashMap<>());
-    static String endsDir = System.getProperty("ends", "/tmp/claude-0/s/626456955537/scratchpad/ends");
+    static String endsDir = System.getProperty("ends", "veri");
 
     static Ends ends(boolean rus) throws IOException {
-        File f = new File(endsDir, (rus ? "rus" : "us") + ".bin");
+        File f = new File(endsDir, (rus ? "rus" : "us") + ".ends");
         try (InputStream in = new BufferedInputStream(new FileInputStream(f))) { return Ends.read(in); }
     }
 

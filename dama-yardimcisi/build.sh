@@ -2,15 +2,14 @@
 # APK'yı Google SDK'sı olmadan derler.
 # Gerekenler (Ubuntu): apt install aapt2 dalvik-exchange zipalign apksigner openjdk
 #   ANDROID_JAR : Robolectric'in android-all jar'ı (Maven Central: org.robolectric:android-all:14-robolectric-10818077)
-#   VERI        : motorun tabloları (us.eval rus.eval us.ends rus.ends)
 #   ANAHTAR     : imza anahtarı (.p12), ANAHTAR_SIFRE : şifresi; ikisi de depoya konmaz
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${ANDROID_JAR:?}" "${VERI:?}" "${ANAHTAR:?}" "${ANAHTAR_SIFRE:?}"
+: "${ANDROID_JAR:?}" "${ANAHTAR:?}" "${ANAHTAR_SIFRE:?}"
 SURUM=$(cat surum.txt)            # 1.0.0
 KOD=$(echo "$SURUM" | awk -F. '{print $1*10000+$2*100+$3}')
 O=${CIKTI:-build}; rm -rf "$O"; mkdir -p "$O/gen" "$O/cls" "$O/assets"
-cp "$VERI"/{us,rus}.{eval,ends} "$O/assets/"
+cp veri/{us,rus}.{eval,ends} "$O/assets/"
 
 aapt2 compile --dir android/res -o "$O/res.zip"
 aapt2 link -I "$ANDROID_JAR" --manifest android/AndroidManifest.xml -A "$O/assets" --java "$O/gen" \

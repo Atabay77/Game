@@ -156,6 +156,9 @@ public class ServisDenemesi {
         Assert.assertEquals(View.VISIBLE, s.arrow.getVisibility());
         touch(0, -300);
         Assert.assertEquals(y - 300, ((WindowManager.LayoutParams) s.button.getLayoutParams()).y);
+        touch(0, -300); // tahtanın üstüne bırakıldı: hemen altına kaçar (tahtanın altı 1616)
+        y = ((WindowManager.LayoutParams) s.button.getLayoutParams()).y;
+        Assert.assertTrue("düğme " + y, y >= 1614 && y < 1660);
         c.destroy();
         Assert.assertTrue(p.stopped);
         Assert.assertNull(WatchService.running);

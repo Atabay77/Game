@@ -24,6 +24,14 @@ public final class Reader {
     public static final class Look {
         public int wood, mine, opp;
         public int[] manMine, manOpp;
+
+        void swap() {
+            int c = mine; mine = opp; opp = c;
+            int[] m = manMine; manMine = manOpp; manOpp = m;
+        }
+
+        /** Bu renkteki düz taşın bilinen resmi; bilinmiyorsa null. */
+        int[] man(int color) { return dist(color, mine) < 40 ? manMine : dist(color, opp) < 40 ? manOpp : null; }
     }
 
     /** Ekranda bizim çizdiğimiz yerler okumaya katılmaz. */
@@ -34,6 +42,8 @@ public final class Reader {
     /** Okunamayan kare: UNSURE - 1 / UNSURE / UNSURE + 1 (en çok rakibe / boşa / bana benziyor). */
     public static final int UNSURE = 9;
     static final int GRID = 16;
+    /** Üç renge de bundan uzak nokta (süs, ışık) oy vermez. Gerçek ekranda taşların en çok %6'sı böyle. */
+    private static final int STRANGE = 60 * 60;
 
     static boolean unsure(byte b) { return b > 1; }
     /** Okunamayan karede en yakın tahmin. */
@@ -296,7 +306,8 @@ public final class Reader {
         for (int it = 0; it < 4; it++) {
             int[] ga = new int[32], gc = new int[32];
             int na = 0, nc = 0;
-            for (int s = 0; s < 32; s++) if (piece[s]) if (dist2(col[s], a) < dist2(col[s], c)) ga[na++] = col[s]; else gc[nc++] = col[s];
+            for (int s = 0; s < 32; s++) // süsü yüzünden ikisine de benzemeyen (dam) katılmaz
+                if (piece[s] && Math.min(dist2(col[s], a), dist2(col[s], c)) < STRANGE) if (dist2(col[s], a) < dist2(col[s], c)) ga[na++] = col[s]; else gc[nc++] = col[s];
             if (na == 0 || nc == 0) return null;
             a = median(ga, na);
             c = median(gc, nc);
@@ -314,15 +325,19 @@ public final class Reader {
     public static byte[] read(Frame f, Board b, Look k, Mask mask) {
         byte[] r = new byte[32];
         for (int s = 0; s < 32; s++) {
-            int w = 0, m = 0, o = 0;
+            int w = 0, m = 0, o = 0, seen = 0;
             for (int i = 0; i < PX.length; i++) {
                 float x = b.cx(s) + PX[i] * b.cell, y = b.cy(s) + PY[i] * b.cell;
                 if (mask != null && mask.covers(x, y)) continue;
+                seen++;
                 int c = at(f, x, y), dw = dist2(c, k.wood), dm = dist2(c, k.mine), dn = dist2(c, k.opp);
+                if (Math.min(dw, Math.min(dm, dn)) > STRANGE) continue;
                 if (dw <= dm && dw <= dn) w++; else if (dm <= dn) m++; else o++;
             }
             int n = w + m + o, top = Math.max(w, Math.max(m, o)), like = top == w ? 0 : top == m ? 1 : -1;
-            r[s] = (byte) (n < 12 ? UNSURE : top * 100 >= n * 58 ? like : UNSURE + like);
+            // yarıdan azı görünen kareye güvenilmez (kenardaki ince şerit yanıltır); çoğu yabancı renkse boş da sayılmaz
+            boolean sure = seen * 2 >= PX.length && top * 100 >= n * 58 && (like != 0 || n * 2 >= seen);
+            r[s] = (byte) (n < 12 ? UNSURE : sure ? like : UNSURE + like);
         }
         return r;
     }
