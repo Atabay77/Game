@@ -64,7 +64,7 @@ kurulsun diye aynı anahtarla imzalanmalıdır (sertifika SHA-256: `0d5391e4…d
 - **VPN'siz indirme:** `tools/gitlab_koy.py` ve da.gd/tmdama2. (da.gd/tmdama da aynı yere kayıtlı ama yönlendirmiyor: açmadan önce boş mu diye sorulmuştu, site «yok» cevabını hatırlıyor.)
   Betik yönetici (root) olmadan çalıştırılınca yanlışlıkla «başka sunucu» diyordu; artık `sudo` istiyor.
 - **Deneme (APK'nın kendi koduyla):** arkada hesap kapalıyken motor 1.0.2 ile aynı (80 konum); 28 taklit oyunda, 823 hamlede hata yok, rakip oynadıktan ortalama 0,9 sn sonra ok; dört gerçek ekranda ok doğru;
-  gizleme, geri getirme ve gizliyken hesabın durması servis denemesinde. Gerçek telefonda ve gerçek GitLab'da henüz denenmedi.
+  gizleme, geri getirme ve gizliyken hesabın durması servis denemesinde. GitLab'a kondu; da.gd/tmdama2'den inen dosya aynı (SHA-256), VPN dosyaları değişmedi. Gerçek telefonda henüz denenmedi.
 
 **28.12.2026 — 1.0.2** (kullanıcı: «fazla taşı boş verelim, kazanması yeterli»)
 - 1.0.1'de çok taş almaya verilen ek puan kaldırıldı; motor 1.0.0'daki hâline döndü (80 konumda aynı seçimler) ve yalnız kazanmaya bakıyor. Okuma 1.0.1 ile aynı.
