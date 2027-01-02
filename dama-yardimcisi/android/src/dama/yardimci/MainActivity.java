@@ -2,6 +2,7 @@ package dama.yardimci;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -29,6 +30,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import dama.Gen;
+import dama.Style;
 
 /** Tek ekran: kural, izin, Başlat / Durdur. */
 public final class MainActivity extends Activity {
@@ -126,7 +129,7 @@ public final class MainActivity extends Activity {
     // ---- görünüş ----
 
     private void draw() {
-        boolean on = WatchService.running != null, rus = prefs.getBoolean("rus", false), allowed = Settings.canDrawOverlays(this);
+        boolean on = WatchService.running != null, allowed = Settings.canDrawOverlays(this);
         page.removeAllViews();
 
         LinearLayout top = new LinearLayout(this);
@@ -149,25 +152,29 @@ public final class MainActivity extends Activity {
             {"Büyük kombo", "Kaybetmeyi göze alır, 3 ve daha çok taşı birden almaya çalışır"}};
         for (int i = 0; i < m.length; i++) {
             final int k = i;
-            modes.addView(choice(m[i][0], m[i][1], prefs.getInt("mode", 0) == i, new Runnable() {
+            modes.addView(choice(m[i][0], m[i][1], prefs.getInt("mod", Style.COMBO) == i, new Runnable() {
                 @Override public void run() {
-                    prefs.edit().putInt("mode", k).apply();
+                    prefs.edit().putInt("mod", k).apply();
                     if (WatchService.running != null) WatchService.running.mode(k);
                 }
             }));
         }
 
+        autoCard();
+
         LinearLayout how = card("Nasıl kullanılır");
         how.addView(stepRow("1", "Başlat'a bas ve izin ver."));
         how.addView(stepRow("2", "Oyunu aç. Sıra sendeyken mavi ok, oynayacağın taşı ve gideceği yeri gösterir."));
         how.addView(stepRow("3", "Ok yanlış görünürse yuvarlak düğmeye dokun, baştan bakar."));
-        how.addView(stepRow("4", "Gizlemek için boş bir yere basılı tut: tahtanın yukarısı" + (Build.VERSION.SDK_INT >= 33 ? ", aşağısı ya da taş konmayan açık kareler" : " ya da aşağısı") + ". Geri getirmek için yine basılı tut."));
-        how.addView(stepRow("5", "Kapatmak için yuvarlak düğmeye basılı tut, altta çıkan X'in içine sürükle."));
+        how.addView(stepRow("4", "Gizlemek için boş bir yere çift dokun, ikincisinde parmağını basılı tut: tahtanın yukarısı" + (Build.VERSION.SDK_INT >= 33 ? ", aşağısı ya da taş konmayan açık kareler" : " ya da aşağısı") + ". Geri getirmek için yine aynısını yap."));
+        how.addView(stepRow("5", "Kapatmak için yuvarlak düğmeyi sürükle, altta çıkan X'in içine bırak."));
 
         LinearLayout rules = card("Kural");
-        rules.addView(choice("Hepsi 1 kare gider", "Taş sadece öne alır, dam da 1 kare gider", !rus, rule(false)));
-        rules.addView(choice("Rus daması", "Taş geriye de alır, dam uzağa gider", rus, rule(true)));
-        TextView note = text("Oyunda öbür kurala uyan bir hamle görürse program kendisi değiştirir.", 13, SUB, false);
+        int r = WatchService.rule(prefs);
+        rules.addView(choice("Hepsi 1 kare gider", "Taş sadece öne alır, dam da 1 kare gider", r == Gen.US, rule(Gen.US)));
+        rules.addView(choice("Hepsi 1 kare gider, taş geriye de alır", "Dam da 1 kare gider", r == Gen.BACK, rule(Gen.BACK)));
+        rules.addView(choice("Rus daması", "Taş geriye de alır, dam uzağa gider", r == Gen.RUS, rule(Gen.RUS)));
+        TextView note = text("Oyunda başka kurala uyan bir hamle görürse program kendisi değiştirir.", 13, SUB, false);
         note.setPadding(0, dp(6), 0, 0);
         rules.addView(note);
 
@@ -175,31 +182,69 @@ public final class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(text("Oyunun üstünde gösterme", 16, TEXT, false), new LinearLayout.LayoutParams(0, -2, 1));
-        TextView state = text(allowed ? "Açık" : "İzin ver", 15, allowed ? GREEN : 0xFFFFFFFF, true);
-        if (!allowed) {
-            state.setPadding(dp(16), dp(9), dp(16), dp(9));
-            state.setBackground(round(ArrowView.BLUE, 12));
-            state.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-                }
-            });
-        }
-        row.addView(state);
+        row.addView(allowed ? text("Açık", 15, GREEN, true) : ask(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+            }
+        }));
         perms.addView(row);
-        if (!allowed) {
-            TextView help = text("Telefon izin vermiyorsa: buraya dokun, sağ üstteki ⋮ içinden «Kısıtlanmış ayarlara izin ver»i seç, sonra tekrar dene.", 13, SUB, false);
-            help.setPadding(0, dp(10), 0, 0);
-            help.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
-                }
-            });
-            perms.addView(help);
-        }
+        if (!allowed) perms.addView(blocked());
 
         start.setText(on ? "Durdur" : "Başlat");
         start.setBackground(round(on ? STOP : ArrowView.BLUE, 16));
+    }
+
+    /** Otomatik oyun: açma kapama ve dokunma izni. */
+    private void autoCard() {
+        final boolean auto = prefs.getBoolean("auto", false);
+        LinearLayout c = card("Otomatik oyun");
+        c.addView(choice("Kendi kendine oynasın", "Oyunun menüsünü aç, telefonu bırak. Botla reyting oyununu açar, oynar, bitince yenisini açar.", auto, new Runnable() {
+            @Override public void run() {
+                prefs.edit().putBoolean("auto", !auto).apply();
+                if (WatchService.running != null) WatchService.running.auto();
+            }
+        }));
+        if (!auto) return;
+        if (Hand.on == null) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(6), 0, 0);
+            row.addView(text("Ekrana dokunma izni", 16, TEXT, false), new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(ask(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    String me = new ComponentName(MainActivity.this, Hand.class).flattenToString();
+                    Bundle b = new Bundle();
+                    b.putString(":settings:fragment_args_key", me); // listede bizim satır öne çıksın
+                    startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", me).putExtra(":settings:show_fragment_args", b));
+                    Toast.makeText(MainActivity.this, "«Dama Yardımcısı»nı bul (indirilen uygulamalar içinde) ve aç", Toast.LENGTH_LONG).show();
+                }
+            }));
+            c.addView(row);
+            c.addView(blocked());
+        }
+        TextView note = text("Oyun, kendi kendine oynayan hesapları kapatabilir.", 13, SUB, false);
+        note.setPadding(0, dp(8), 0, 0);
+        c.addView(note);
+    }
+
+    private TextView ask(View.OnClickListener go) {
+        TextView b = text("İzin ver", 15, 0xFFFFFFFF, true);
+        b.setPadding(dp(16), dp(9), dp(16), dp(9));
+        b.setBackground(round(ArrowView.BLUE, 12));
+        b.setOnClickListener(go);
+        return b;
+    }
+
+    /** Siteden kurulan programa telefon bu izinleri önce kapalı tutabilir. */
+    private TextView blocked() {
+        TextView help = text("Telefon izin vermiyorsa: buraya dokun, sağ üstteki ⋮ içinden «Kısıtlanmış ayarlara izin ver»i seç, sonra tekrar dene.", 13, SUB, false);
+        help.setPadding(0, dp(10), 0, 0);
+        help.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+            }
+        });
+        return help;
     }
 
     /** Telefonda beklenmeyen bir hata olduysa: metni kopyalanıp gönderilebilir. */
@@ -268,11 +313,11 @@ public final class MainActivity extends Activity {
         return r;
     }
 
-    private Runnable rule(final boolean rus) {
+    private Runnable rule(final int rule) {
         return new Runnable() {
             @Override public void run() {
-                prefs.edit().putBoolean("rus", rus).apply();
-                if (WatchService.running != null) WatchService.running.rule(rus);
+                prefs.edit().putInt("rule", rule).apply();
+                if (WatchService.running != null) WatchService.running.rule(rule);
             }
         };
     }

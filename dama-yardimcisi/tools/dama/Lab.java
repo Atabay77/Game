@@ -21,17 +21,21 @@ public class Lab {
     static final Map<Engine, Engine> LOOK = Collections.synchronizedMap(new IdentityHashMap<>());
     static String endsDir = System.getProperty("ends", "veri");
 
-    static Ends ends(boolean rus) throws IOException {
-        File f = new File(endsDir, (rus ? "rus" : "us") + ".ends");
+    /** us, rus, geri: kurallar (Gen.US, RUS, BACK). */
+    static final String[] RULES = {"us", "rus", "geri"};
+    static int rule(String s) { return Arrays.asList(RULES).indexOf(s); }
+
+    static Ends ends(int rule) throws IOException {
+        File f = new File(endsDir, RULES[rule] + ".ends");
         try (InputStream in = new BufferedInputStream(new FileInputStream(f))) { return Ends.read(in); }
     }
 
-    static Engine engine(boolean rus, String spec, Ends ends, int bits) throws IOException {
+    static Engine engine(int rule, String spec, Ends ends, int bits) throws IOException {
         String[] p = spec.split(",");
         Eval ev;
-        if (p[0].equals("0")) ev = new Eval0(rus);
+        if (p[0].equals("0")) ev = new Eval0(rule);
         else try (InputStream in = new BufferedInputStream(new FileInputStream(p[0]))) { ev = Eval.read(in); }
-        Engine e = new Engine(rus, ev, ends, bits);
+        Engine e = new Engine(rule, ev, ends, bits);
         for (int i = 1; i < p.length; i++) {
             String k = p[i].substring(0, p[i].indexOf('='));
             int v = Integer.parseInt(p[i].substring(p[i].indexOf('=') + 1));
@@ -48,7 +52,7 @@ public class Lab {
                 case "n": LIMIT.put(e, (long) v); break; // bu motorun kendi düğüm sınırı
                 case "d": DEPTH.put(e, v); break;
                 case "rnd": RANDOM.put(e, v); break;
-                case "h": HUMAN.put(e, v); LOOK.put(e, new Engine(rus, ev, ends, 14)); break;
+                case "h": HUMAN.put(e, v); LOOK.put(e, new Engine(rule, ev, ends, 14)); break;
                 case "sap": NOISE.put(e, v); break;
                 case "ark": PONDER.put(e, v); break;
                 default: throw new IllegalArgumentException(k);
@@ -139,17 +143,17 @@ public class Lab {
     }
 
     static void match(String[] x) throws Exception {
-        boolean rus = x[1].equals("rus");
+        int rule = Lab.rule(x[1]);
         long until = System.nanoTime() + Long.parseLong(x[2]) * 1000000000L;
         boolean time = x[3].startsWith("t:");
         long lim = Long.parseLong(x[3].substring(2));
-        Ends ends = ends(rus);
+        Ends ends = ends(rule);
         long[] total = new long[13];
         int[] wdl = new int[3], pairs = new int[5];
         AtomicInteger seed = new AtomicInteger(Integer.getInteger("tohum", 1000));
         Thread[] ts = new Thread[THREADS];
         for (int t = 0; t < THREADS; t++) {
-            Engine a = engine(rus, x[4], ends, Integer.getInteger("tablo", 18)), b = engine(rus, x[5], ends, 18);
+            Engine a = engine(rule, x[4], ends, Integer.getInteger("tablo", 18)), b = engine(rule, x[5], ends, 18);
             ts[t] = new Thread(() -> {
                 while (System.nanoTime() < until) {
                     Random r = new Random(seed.getAndIncrement() * 7919L);
@@ -180,17 +184,17 @@ public class Lab {
 
     /** Kayıt: own, opp, kings (int), puan (short), sonuç (byte: -1, 0, 1, 2 = bilinmiyor), hamle no (byte). */
     static void data(String[] x) throws Exception {
-        boolean rus = x[1].equals("rus");
+        int rule = Lab.rule(x[1]);
         long until = System.nanoTime() + Long.parseLong(x[2]) * 1000000000L;
         long nodes = Long.parseLong(x[3]);
-        Ends ends = ends(rus);
+        Ends ends = ends(rule);
         long seed0 = x.length > 6 ? Long.parseLong(x[6]) : 1;
         AtomicLong seed = new AtomicLong(seed0 << 32), games = new AtomicLong(), pos = new AtomicLong();
         long[] res = new long[3];
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(x[5]), 1 << 20))) {
             Thread[] ts = new Thread[THREADS];
             for (int t = 0; t < THREADS; t++) {
-                Engine e = engine(rus, x[4], ends, 17);
+                Engine e = engine(rule, x[4], ends, 17);
                 ts[t] = new Thread(() -> {
                     int[][] rec = new int[400][];
                     while (System.nanoTime() < until) {
@@ -242,8 +246,8 @@ public class Lab {
     }
 
     static void speed(String[] x) throws Exception {
-        boolean rus = x[1].equals("rus");
-        Engine e = engine(rus, x[2], ends(rus), 20);
+        int rule = Lab.rule(x[1]);
+        Engine e = engine(rule, x[2], ends(rule), 20);
         for (int i = 0; i < 6; i++) {
             e.clear();
             e.setPosition(0xFFF, 0xFFF00000, 0);

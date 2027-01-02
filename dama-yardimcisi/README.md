@@ -1,10 +1,10 @@
 # Dama Yardımcısı
 
-**İndir:** [DamaYardimcisi-1.0.6.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.0.6.apk) (3,2 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
+**İndir:** [DamaYardimcisi-1.1.0.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.1.0.apk) (4,7 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
 VPN'siz (Türkmenistan): [da.gd/tmdama2](https://da.gd/tmdama2) → GitLab'daki kopya. Yeni sürümden sonra `tools/gitlab_koy.py` çalıştırılınca güncellenir, link değişmez.
 
 Ekrandaki dama oyununa bakar, sıra sana gelince oynayacağın taşı ve gideceği yeri mavi okla gösterir.
-Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz, hiçbir yere bir şey göndermez, senin yerine oynamaz.
+Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz, hiçbir yere bir şey göndermez. İstenirse botla reyting oyunlarını kendisi açıp oynar (Otomatik oyun).
 
 ## Kurulum ve kullanım
 
@@ -13,15 +13,18 @@ Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz
    Android 15'te izin düğmesi kapalıysa: Ayarlar → Uygulamalar → Dama Yardımcısı → sağ üst ⋮ → «Kısıtlanmış ayarlara izin ver».
 3. Oyunu aç. Sıra sendeyken ok çıkar. Yuvarlak düğme: büyüteç = tahtayı arıyor, üç nokta = rakip oynuyor, ok = hamle ekranda.
    Ok yanlış görünürse yuvarlak düğmeye dokun, baştan bakar. Düğme sürüklenebilir; tahtanın üstüne bırakılırsa kenara kaçar.
-4. Gizlemek için boş bir yere basılı tut (tahtanın yukarısı, aşağısı; Android 13 ve üstünde tahtanın taş konmayan açık kareleri de):
-   ok ve düğme kaybolur, hesap durur. Geri getirmek için yine basılı tut. Taşların durduğu koyu karelerde ve oyunun kendi düğmelerinde olmaz, orada dokunuş oyunundur.
+4. Gizlemek için boş bir yere çift dokun, ikincisinde parmağını basılı tut (tahtanın yukarısı, aşağısı; Android 13 ve üstünde tahtanın taş konmayan açık kareleri de):
+   ok ve düğme kaybolur, hesap durur. Geri getirmek için yine aynısını yap. Taşların durduğu koyu karelerde ve oyunun kendi düğmelerinde olmaz, orada dokunuş oyunundur.
    Başka yollar: ekranın herhangi bir yerine 3 kez hızlı dokun (dokunuşlar oyuna da gider) ya da bildirimde «Göster».
-5. Kapatmak için yuvarlak düğmeye basılı tut, altta ortada çıkan X'in içine sürükleyip bırak.
+5. Kapatmak için yuvarlak düğmeyi sürükle, altta ortada çıkan X'in içine bırak.
+6. Otomatik oyun: ana ekranda «Kendi kendine oynasın»ı aç, «Ekrana dokunma izni»ni ver (erişilebilirlik ayarı), oyunun menüsünü aç ve telefonu bırak.
+   «Рейтинговая игра с ботом»a basar, oynar, bitince «В меню» ile dönüp yenisini açar. Yalnız kendi açtığı bot oyununda dokunur, başka oyunda sadece ok gösterir.
+   Durdurmak: gizle ya da ana ekranda kapat. Oyun, kendi kendine oynayan hesapları kapatabilir.
 
 Oyun modu ana ekranda seçilir, oyun sürerken de değişir: Kazanma, Kombo, Dalga geçme, Kaybeder gibi yapıp kazanma, Büyük kombo.
 
-Kural: «Hepsi 1 kare gider» (taş sadece öne gider ve alır, dam da 1 kare gider; Amerikan / İngiliz daması) ya da «Rus daması».
-Oyunda öbür kurala uyan bir hamle görülürse program kendisi değiştirir.
+Kural: «Hepsi 1 kare gider» (taş sadece öne gider ve alır, dam da 1 kare gider; Amerikan / İngiliz daması), aynısı ama taş geriye de alır, ya da «Rus daması».
+Oyunda başka kurala uyan bir hamle görülürse program kendisi değiştirir.
 
 ## Nasıl çalışır
 
@@ -36,7 +39,9 @@ Oyunda öbür kurala uyan bir hamle görülürse program kendisi değiştirir.
 | `src/dama/Helper.java`, `Arrow.java` | Hepsini birleştirir, okun yerini hesaplar |
 | `src/dama/Style.java` | Oyun modları: motorun bulduğu hamleler arasından moda uyanı seçer |
 | `src/dama/Free.java` | Tahtanın çevresinde oyunun düğmesi olmayan boş yerler (basılı tutma orada dinlenir) |
-| `android/` | Program: tek ekran, ekran yakalama servisi, ok, yuvarlak düğme, X |
+| `src/dama/Auto.java`, `Screens.java` | Otomatik oyun: ne zaman nereye dokunulacağı; menüyü ve bitiş ekranını düğme yazılarından tanıma (`veri/ekran.bin`, `tools/ekran_kalip.py` keser) |
+| `android/` | Program: tek ekran, ekran yakalama servisi, ok, yuvarlak düğme, X, dokunan servis (`Hand`) |
+| `src/durak`, `tools/durak`, `veri/durak.bin` | Yapılıyor: bota karşı Durak (ekran okuma, kart sayma, motor); programda daha yok |
 
 `src/dama` Android'e bağlı değildir; aynı kod bilgisayarda da çalışır ve orada denenir.
 
@@ -45,16 +50,30 @@ Oyunda öbür kurala uyan bir hamle görülürse program kendisi değiştirir.
 `build.sh` başında gerekenler yazar (Google SDK'sı gerekmez). İmza anahtarı depoda yoktur; yeni sürüm eskisinin üstüne
 kurulsun diye aynı anahtarla imzalanmalıdır (sertifika SHA-256: `0d5391e4…d8fb`).
 
-- `tools/dama/GenTest` kuralları bilinen hamle sayılarıyla ve 800.000 rastgele konumda karşılaştırır.
+- `tools/dama/GenTest` kuralları bilinen hamle sayılarıyla ve 1.200.000 rastgele konumda karşılaştırır.
 - `tools/dama/ReadTest` tek ekran görüntüsünü okur, `tools/dama/GameSim` gerçek görüntüden kesilmiş taşlarla animasyonlu oyunlar oynatır:
   `java -Dveri=veri -cp … dama.GameSim <ekran.png> <us|rus: oyunun kuralı> <oyun sayısı> <us|rus: programın başladığı kural> [karelerin klasörü]`. Ayarlar: `-Dseed=n`,
   `-Donly=n -Dtrace=true` (tek oyunun izi), `-Dhata=<ad>` (takılınca resim), `-Dorta=true` (hep oyunun ortasından başla), `-Dkombo=n` (bir hamlede en az n taş alınabilen yerden başla),
   `-Dagain=n` (düğmeye sık bas), `-Dbutton=true` (düğme tahtada başlasın), `-Dveil=<renk>`, `-Dskin=true` (başka renkler), `-Dyan=n` (n iş parçacığı da arkada hesap yapsın; oyunlar o zaman her seferinde aynı olmaz), `-Ddam=<klasör>` (dam resimleri: `dam0.png`, `dam1.png`; yoksa çizilir).
 - `tools/ui/EkranResmi` programın ekranlarını çizer, `tools/ui/ServisDenemesi` ekran yakalama servisini baştan sona çalıştırır (Robolectric).
 - `tools/dama/Lab` motorları karşılaştırır ve öğrenme oyunları üretir, `Train` puan tablolarını, `EndsBuild` oyun sonu tablolarını yapar.
+- `tools/dama/Feda` taş verince ne olduğunu sayar: rakip bir hamlede kaç taş alabiliyor, geri alınıyor mu.
 - `tools/gitlab_koy.py` son APK'yı VPN'siz indirme için GitLab'a koyar (botun sunucusunda çalışır; anahtar orada durur, depoda yoktur).
 
 ## Çalışma günlüğü
+
+**02.01.2027 — 1.1.0** (kullanıcı: «X sürüklemeye başladığı anda çıksın», «çift tıklayıp basılı tutunca gizlesin, aynısıyla geri gelsin», «kendi kendine oynasın, bitince menüye dönüp bota karşı reyting oyunu açsın», «1 taş veriyor, karşı taraf 2-3 alıyor: bunu bilerek mi yapıyor», «kombo modunda çalışsın her zaman»)
+- **X** düğme sürüklenmeye başlayınca hemen çıkar (basılı tutunca da çıkar). **Gizleme:** dokun + 0,4 sn içinde yeniden dokunup 0,4 sn basılı tut; tek başına basılı tutmak artık bir şey yapmaz.
+- **Otomatik oyun** (`Auto`, `Screens`, `Hand`): erişilebilirlik servisi yalnız dokunur, ekran içeriğini okuma izni istemez. Hamle olmazsa 2,5 sn sonra yineler, 4 denemede olmazsa baştan bakar, sonunda durur ve söyler. Oynarken ekran kararmaz, yuvarlak düğmede yeşil nokta durur.
+  Yenilgi ve beraberlik ekranı görülmedi; orada da «В меню» düğmesi olduğu varsayıldı. Menüden sonra araya başka ekran girerse 1 dakika sonra söyler.
+- **Taş verme denetimi** (`Feda`): kendi kuralında motorun görmediği alma yok (26.000 hamlede 0; yavaş kural koduyla karşılaştırıldı). Kombo, orta rakip: 1 taş oyun başına ~3,7 kez veriliyor, %93'ü geri alınıyor;
+  rakibin birden 2 taş alabildiği hamle 6 oyunda 1, yarıdan çoğunda karşılığı alınıyor, kalanlar kazanılmış oyunlarda.
+- **Bulunan açık:** program yalnız iki kural biliyordu. Oyun «taş geriye de alır ama dam 1 kare gider» türündense, beklenmeyen 2-3'lü alma ihtimali oyun başına 1,4 kez çıkıyor: kullanıcının anlattığına uyuyor. Elimizdeki ekran görüntüleri oyunun hangi kuralda olduğunu göstermiyor.
+  **Üçüncü kural eklendi** (`Gen.BACK`): kendi puan tablosu (3 tur kendi kendine oynama: Amerikan tablosuna göre +90, +54, +23 Elo; 4. tur +4, alınmadı) ve oyun sonu tablosu. Rakip geriye alınca ya da oyunun ışıkları gösterince program kendisi geçer; ilk kez olduğunda o taşlar gitmiş olabilir.
+  Bu kuralda orta rakibe karşı Kazanma %96, Kombo %92, güçlüye karşı Kombo %52; kayıp 0 (kalanı beraberlik).
+- Varsayılan mod **Kombo** (güncelleyende de bir kez Kombo olur, sonra seçim saklanır).
+- Deneme (APK'nın kendi koduyla): iki eski kuralda 80 konumda 1.0.6 ile aynı hamleler; servis 6 test (yeni: gerçek menü ve bitiş görüntüsüyle iki oyunu kendisi oynar, tutmayan dokunuşu yineler, kendi açmadığı oyuna dokunmaz), ekran 2 test, dört gerçek ekranda ok doğru.
+  Taklit oyunlar: doğru ya da yakın kuralla başlayınca 40 oyunda hata yok; «Rus» seçiliyken üçüncü kuraldaki 20 oyunda 2 takılma (düğmeye dokununca düzelir). Gerçek telefonda otomatik oyun henüz denenmedi.
 
 **28.12.2026 — 1.0.6** (kullanıcı: «oyun modları ekle: kazanma, combo, dalga geçme, kaybeder gibi yapıp kazanma», «kaybetse bile 5-6 kombo yapmaya çalışan mod», «at falan olan türü de ekle»)
 - Ana ekranda **Oyun modu** kartı; seçim saklanır, program çalışırken değişince ok yeniden hesaplanır (`Style.java`). «Kazanma» 1.0.5'in aynısı (80 konumda aynı seçimler).

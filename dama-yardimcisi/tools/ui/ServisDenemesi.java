@@ -183,7 +183,7 @@ public class ServisDenemesi {
             Assert.assertEquals(names[k], 1, row.size());
             Assert.assertEquals(names[k], row.get(0).getContentDescription().toString()); // henüz seçili değil
             row.get(0).performClick();
-            Assert.assertEquals(k, s.getSharedPreferences("dama", 0).getInt("mode", -1));
+            Assert.assertEquals(k, s.getSharedPreferences("dama", 0).getInt("mod", -1));
             for (int i = 0; i < 300 && (s.arrow.arrow == old || s.arrow.getVisibility() != View.VISIBLE); i++) step();
             Assert.assertNotSame(names[k], old, s.arrow.arrow);
             row.clear();
@@ -202,7 +202,7 @@ public class ServisDenemesi {
         for (int ply = 0; ply < 16; ply++) {
             boolean mine = ply % 2 == 0;
             byte[] q = mine ? v.b : Rules.flip(v.b);
-            List<Rules.Step> l = Rules.legal(q.clone(), false);
+            List<Rules.Step> l = Rules.legal(q.clone(), 0);
             v.glow = v.veiled = 0;
             v.must = l.get(0).captured != 0;
             if (mine) for (Rules.Step m : l) v.glow |= 1 << m.from();
@@ -277,6 +277,13 @@ public class ServisDenemesi {
         if (move > 0) send(v, t, MotionEvent.ACTION_MOVE, x + move, y);
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));
         send(v, t, MotionEvent.ACTION_UP, x + move, y);
+    }
+
+    /** Çift dokunup ikincisinde (ya da üçüncüsünde) basılı tutar. */
+    void twice(android.view.View v, int ms) {
+        press(v, 80);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(150));
+        press(v, ms);
     }
 
     void press(android.view.View v, int ms) {
@@ -357,23 +364,39 @@ public class ServisDenemesi {
         // her yerde: basılı tut gizler, yine basılı tut geri getirir
         for (android.view.View p : s.pads) {
             if (p.getVisibility() != View.VISIBLE) continue;
-            press(p, 900);
+            press(p, 900); // çift dokunmadan basılı tutmak bir şey yapmaz
+            Assert.assertFalse(s.hidden);
+            twice(p, 600);
             Assert.assertTrue(s.hidden);
             Assert.assertFalse(shown());
             Assert.assertEquals(View.GONE, s.button.getVisibility());
-            Assert.assertEquals("Gizlendi. Geri getirmek için aynı yere yine basılı tut.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+            Assert.assertEquals("Gizlendi. Geri getirmek için yine çift dokunup basılı tut.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
             for (int i = 0; i < 20; i++) step();
             Assert.assertEquals(0, busy());
             Assert.assertEquals(View.VISIBLE, p.getVisibility());
             press(p, 900);
+            Assert.assertTrue(s.hidden);
+            press(p, 80); // dokun, dokun, basılı tut da olur; gizliyken sayılan üç dokunuşla karışmaz
+            taps(1, 1);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(120));
+            press(p, 80);
+            taps(1, 1);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(120));
+            taps(1, 1);
+            press(p, 600);
             Assert.assertFalse(s.hidden);
             Assert.assertEquals(View.VISIBLE, s.button.getVisibility());
             waitArrow(true);
             waitPads(true);
         }
-        // kısa basış ve kayan parmak gizlemez; çabuk dokunuşta pencereler 3 sn çekilir (altta düğme varsa ikinci dokunuş ona gitsin)
-        press(s.pads[0], 400);
+        // iki ayrı dokunuş ve kayan parmak gizlemez; boşuna dokunuşta pencereler 3 sn çekilir (altta düğme varsa sonraki dokunuş ona gitsin)
+        press(s.pads[0], 80);
+        waitPads(true);
+        press(s.pads[0], 80);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(450));
         Assert.assertFalse(s.hidden);
+        waitPads(false);
+        for (int i = 0; i < 45; i++) step();
         waitPads(true);
         press(s.pads[0], 300, 100, 900, 200);
         Assert.assertFalse(s.hidden);
@@ -381,6 +404,9 @@ public class ServisDenemesi {
         for (int i = 0; i < 45; i++) step();
         waitPads(true);
         press(s.pads[0], 90);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600));
+        press(s.pads[0], 900); // geç kalan ikinci dokunuş: pencere çekildi, oyuna gider
+        Assert.assertFalse(s.hidden);
         waitPads(false);
         for (int i = 0; i < 45; i++) step();
         waitPads(true);
@@ -390,7 +416,7 @@ public class ServisDenemesi {
         waitPads(false);
         FakeReader.screen = draw(v);
         waitPads(true);
-        press(s.pads[0], 900);
+        twice(s.pads[0], 900);
         Assert.assertTrue(s.hidden);
         System.out.println("gizli: " + note());
         // gizliyken oyun sürer: iki hamle oynanır, ne ok çıkar ne hesap yapılır
@@ -425,7 +451,7 @@ public class ServisDenemesi {
         waitPads(true);
         touch(0, 0);
         for (int i = 0; i < 12 && s.pads[0].getVisibility() != View.VISIBLE; i++) step();
-        press(s.pads[0], 700);
+        twice(s.pads[0], 700);
         Assert.assertTrue(s.hidden);
         for (int i = 0; i < 80; i++) { step(); Assert.assertFalse(shown()); }
         s.onStartCommand(new Intent().setAction(WatchService.SHOW), 0, 2);
@@ -437,13 +463,14 @@ public class ServisDenemesi {
         Assert.assertFalse(s.hidden);
         Assert.assertEquals(View.GONE, s.pads[4].getVisibility());
         Assert.assertEquals(View.VISIBLE, s.pads[0].getVisibility());
-        press(s.pads[0], 900);
+        twice(s.pads[0], 900);
+        Assert.assertTrue(s.hidden);
         close(); // gizliyken durdurma
         for (int i = 0; i < 100 && busy() > 0; i++) Thread.sleep(20);
         Assert.assertEquals(0, busy());
     }
 
-    /** Düğmeye basılı tutunca altta ortada X çıkar; içine bırakılırsa program kapanır, başka yere bırakılırsa düğme orada kalır. */
+    /** Düğme sürüklenince (ya da basılı tutunca) altta ortada X çıkar; içine bırakılırsa program kapanır, başka yere bırakılırsa düğme orada kalır. */
     @Test public void closes() throws Exception {
         open();
         GameSim.View v = new GameSim.View();
@@ -463,11 +490,14 @@ public class ServisDenemesi {
         send(s.button, t, MotionEvent.ACTION_UP, 20, 20);
         Assert.assertEquals(View.GONE, s.closer.getVisibility());
         Assert.assertTrue(shown()); // ne gizlendi, ne kapandı, ne baştan baktı
-        // basılı tut, başka yere sürükle: düğme orada kalır
+        // basılı tutmadan başka yere sürükle: sürüklemeye başlayınca X çıkar, düğme bırakıldığı yerde kalır
         t = android.os.SystemClock.uptimeMillis();
         send(s.button, t, MotionEvent.ACTION_DOWN, 20, 20);
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900));
-        send(s.button, t, MotionEvent.ACTION_MOVE, 20 - 700, 20); // yer pencereye göredir, pencere parmakla gider
+        send(s.button, t, MotionEvent.ACTION_MOVE, 21, 20); // parmak titremesi sürükleme değildir
+        Assert.assertEquals(View.GONE, s.closer.getVisibility());
+        send(s.button, t, MotionEvent.ACTION_MOVE, 20 - 90, 20);
+        Assert.assertEquals(View.VISIBLE, s.closer.getVisibility());
+        send(s.button, t, MotionEvent.ACTION_MOVE, 20 - 610, 20); // yer pencereye göredir, pencere parmakla gider
         send(s.button, t, MotionEvent.ACTION_UP, 20, 20);
         Assert.assertEquals(at.left - 700, place(s.button).left);
         Assert.assertEquals(View.GONE, s.closer.getVisibility());
@@ -476,7 +506,6 @@ public class ServisDenemesi {
         // X'e götür, içinden geçip geri çık, sonra içine bırak
         t = android.os.SystemClock.uptimeMillis();
         send(s.button, t, MotionEvent.ACTION_DOWN, 20, 20);
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900));
         float dx = x.centerX() - at.centerX(), dy = x.centerY() - at.centerY();
         send(s.button, t, MotionEvent.ACTION_MOVE, 20 + dx, 20 + dy);
         send(s.button, t, MotionEvent.ACTION_MOVE, 20, 20 - 300);
@@ -488,6 +517,125 @@ public class ServisDenemesi {
         Assert.assertEquals("Dama Yardımcısı kapandı.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
         Assert.assertEquals(at.left, s.getSharedPreferences("dama", 0).getInt("x", -1)); // gelecek sefer düğme X'in yerinde açılmaz
         close();
+    }
+
+    static BufferedImage half(String file) throws Exception {
+        BufferedImage im = ImageIO.read(new File(file)), h = new BufferedImage(540, 1170, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = h.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(im, 0, 0, 540, 1170, null);
+        g.dispose();
+        return h;
+    }
+
+    Hand finger;
+    int used; // bakılmış dokunuş sayısı
+
+    /** Yeni dokunuşu bekler; yarı boy ekrandaki yeri. Gelmezse null. */
+    float[] tapped(int steps) throws Exception {
+        List<org.robolectric.shadows.ShadowAccessibilityService.GestureDispatch> l = Shadows.shadowOf(finger).getGesturesDispatched();
+        for (int i = 0; i < steps && l.size() == used; i++) { step(); l = Shadows.shadowOf(finger).getGesturesDispatched(); }
+        if (l.size() == used) return null;
+        android.graphics.RectF r = new android.graphics.RectF();
+        l.get(used++).description().getStroke(0).getPath().computeBounds(r, true);
+        return new float[]{r.left / 2, r.top / 2};
+    }
+
+    /** Otomatik oyun: gerçek menü ve bitiş görüntüsüyle iki oyun; kendisinin açmadığı oyuna dokunmaz, tutmayan dokunuşu yineler. */
+    @Test public void playsAlone() throws Exception {
+        Assume.assumeNotNull(System.getProperty("menu"));
+        final BufferedImage menu = half(System.getProperty("menu")), end = half(System.getProperty("bitis"));
+        RuntimeEnvironment.getApplication().getSharedPreferences("dama", 0).edit().putBoolean("auto", true).commit();
+        finger = Robolectric.buildService(Hand.class).create().get();
+        finger.onServiceConnected();
+        open();
+        GameSim.View v = new GameSim.View();
+        v.b = Rules.start();
+        FakeReader.screen = draw(v);
+        waitArrow(true);
+        Assert.assertNull(tapped(60));
+        Assert.assertEquals("Otomatik oyun: menüye dön, bot oyununu kendim açarım.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        Assert.assertTrue((((WindowManager.LayoutParams) s.button.getLayoutParams()).flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0);
+        Random r = new Random(3);
+        for (int game = 0; game < 2; game++) {
+            if (game == 1) { // yuvarlak düğme tam menüdeki düğmenin üstünde
+                WindowManager.LayoutParams at = (WindowManager.LayoutParams) s.button.getLayoutParams();
+                at.x = 680;
+                at.y = 1390;
+            }
+            FakeReader.screen = menu;
+            float[] t = tapped(100);
+            Assert.assertNotNull("menü", t);
+            Assert.assertEquals(365, t[0], 3);
+            Assert.assertEquals(721, t[1], 3);
+            Assert.assertEquals(game == 1 ? View.GONE : View.VISIBLE, s.button.getVisibility());
+            FakeReader.screen = OTHER; // açılış beklemesi
+            for (int i = 0; i < 20; i++) step();
+            Assert.assertEquals(View.VISIBLE, s.button.getVisibility());
+            v = new GameSim.View();
+            v.b = Rules.start();
+            int missed = 0;
+            for (int ply = 0; ply < 24; ply++) {
+                boolean mine = ply % 2 == 0;
+                byte[] q = mine ? v.b : Rules.flip(v.b);
+                List<Rules.Step> l = Rules.legal(q.clone(), 0);
+                if (l.isEmpty()) break;
+                v.glow = v.veiled = 0;
+                v.must = l.get(0).captured != 0;
+                if (mine) for (Rules.Step m : l) v.glow |= 1 << m.from();
+                if (mine && v.must) v.veiled = Rules.own(v.b) & ~v.glow;
+                FakeReader.screen = draw(v);
+                Rules.Step m = null;
+                if (!mine) {
+                    Assert.assertNull("sıra rakipteyken", tapped(25));
+                    m = l.get(r.nextInt(l.size()));
+                } else {
+                    for (int go = 0; go < (ply == 4 ? 2 : 1); go++) { // bir kez oyun dokunuşu duymaz
+                        if (go == 1) missed++;
+                        StringBuilder squares = new StringBuilder();
+                        float[] p = tapped(300);
+                        Assert.assertNotNull("hamle " + ply, p);
+                        int n = s.arrow.arrow.x.length;
+                        for (int i = 0; i < n; i++) {
+                            if (i > 0) p = tapped(20);
+                            Assert.assertNotNull(p);
+                            squares.append((int) Math.floor((p[0] - 44.25) / 56.43)).append(7 - (int) Math.floor((p[1] - 356.75) / 56.43)).append(' ');
+                        }
+                        m = null;
+                        for (Rules.Step k : l) {
+                            StringBuilder w = new StringBuilder();
+                            for (int c : k.path) w.append(Rules.col(c)).append(Rules.row(c)).append(' ');
+                            if (w.toString().equals(squares.toString())) m = k;
+                        }
+                        Assert.assertNotNull("geçersiz dokunuş " + squares, m);
+                    }
+                }
+                byte[] n = Rules.play(q, m);
+                v.b = mine ? n : Rules.flip(n);
+            }
+            Assert.assertEquals(1, missed);
+            FakeReader.screen = end;
+            t = tapped(100);
+            Assert.assertNotNull("bitiş", t);
+            Assert.assertEquals(165.5, t[0], 3);
+            Assert.assertEquals(775.5, t[1], 3);
+            System.out.println("otomatik oyun " + (game + 1) + ": " + used + " dokunuş");
+        }
+        // gizliyken oynamaz
+        s.onStartCommand(new Intent(), 0, 3);
+        v.b = Rules.start();
+        v.glow = v.veiled = 0;
+        FakeReader.screen = menu;
+        Assert.assertNotNull(tapped(100));
+        FakeReader.screen = draw(v);
+        waitPads(true);
+        twice(s.pads[0], 600);
+        Assert.assertTrue(s.hidden);
+        while (tapped(1) != null);
+        Assert.assertNull(tapped(80));
+        close();
+        finger.onUnbind(null);
+        Assert.assertNull(Hand.on);
     }
 
     void touch(float dx, float dy) {

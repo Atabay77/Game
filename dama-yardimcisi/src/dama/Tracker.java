@@ -28,8 +28,8 @@ public final class Tracker {
         boolean isKing(int square);
     }
 
-    /** true: Rus daması (geriye alır, dam uzağa gider); false: hepsi 1 kare. */
-    public boolean rus;
+    /** Oyunun kuralı (Gen.US, RUS, BACK). */
+    public int rule;
     /** Oyunda öbür kurala uyan bir hamle görülürse kural kendiliğinden değişsin mi? */
     public boolean auto = true;
 
@@ -78,7 +78,7 @@ public final class Tracker {
         looks++;
         if (ready() && same(board(), occ)) {
             if (turn() == 1 && looks <= 12 && age >= QUICK && rulesFromGlow(occ, glow)) return true;
-            if (turn() == -1 && age >= SLOW && lights(occ, glow, rus)) { // oyun beni bekliyor: sıra bende
+            if (turn() == -1 && age >= SLOW && lights(occ, glow, rule)) { // oyun beni bekliyor: sıra bende
                 add(new Node(board(), 1, 0));
                 return true;
             }
@@ -87,17 +87,18 @@ public final class Tracker {
         if (age < QUICK) return false;
         if (ready()) {
             Node n = line.get(line.size() - 1);
-            if (one(n, occ, rus) || other(n, occ, rus)) {
+            if (one(n, occ, rule) || other(n, occ, rule)) {
                 if (turn() == 1) rulesFromGlow(occ, glow);
                 return true;
             }
             if (age < MID) return false;
-            if (begins(occ) || two(n, occ, rus)) return true;
+            if (begins(occ) || two(n, occ, rule)) return true;
             if (age < SLOW) return false;
-            if (auto && (one(n, occ, !rus) || other(n, occ, !rus) || two(n, occ, !rus))) {
-                rus = !rus;
-                return true;
-            }
+            for (int r : others())
+                if (one(n, occ, r) || other(n, occ, r) || two(n, occ, r)) {
+                    rule = r;
+                    return true;
+                }
             for (int i = line.size() - 2; i >= 0; i--) // oyunda geri alındı
                 if (same(line.get(i).pos, occ) && line.get(i).turn == 1) {
                     while (line.size() > i + 1) line.remove(line.size() - 1);
@@ -116,7 +117,7 @@ public final class Tracker {
         }
         if (mine > 12 || opp > 12 || mine + opp == 0) return false;
         if (ready() && age < 5000) { // taş sayısı artmaz: oyunun seçim ışıkları taş sanılmış olabilir
-            if (mid(line.get(line.size() - 1), occ, rus)) return false;
+            if (mid(line.get(line.size() - 1), occ, rule)) return false;
             for (byte b : board()) if (b > 0) mine--; else if (b < 0) opp--;
             if (mine > 0 || opp > 0) return false;
         }
@@ -162,7 +163,7 @@ public final class Tracker {
     /** Yeni oyun mu: başlangıç dizilişi ya da rakibin ilk hamlesi? */
     private boolean begins(byte[] occ) {
         Node s = new Node(Rules.start(), 1, 0), m = null;
-        if (!same(s.pos, occ) && (m = next(s = new Node(Rules.start(), -1, 0), occ, rus)) == null) return false;
+        if (!same(s.pos, occ) && (m = next(s = new Node(Rules.start(), -1, 0), occ, rule)) == null) return false;
         line.clear();
         add(s);
         if (m != null) add(m);
@@ -170,7 +171,7 @@ public final class Tracker {
     }
 
     /** Sırası gelenin bir hamlesi bu dilişi veriyorsa ondan sonraki konum, yoksa null. */
-    private static Node next(Node n, byte[] occ, boolean rules) {
+    private static Node next(Node n, byte[] occ, int rules) {
         byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
         Node best = null;
         for (Rules.Step m : Rules.legal(b.clone(), rules)) {
@@ -181,14 +182,14 @@ public final class Tracker {
         return best;
     }
 
-    private boolean one(Node n, byte[] occ, boolean rules) {
+    private boolean one(Node n, byte[] occ, int rules) {
         Node k = next(n, occ, rules);
         if (k != null) add(k);
         return k != null;
     }
 
     /** Baştan bakınca sıra bende sanılır; önce rakip oynadıysa sıra onunmuş. */
-    private boolean other(Node n, byte[] occ, boolean rules) {
+    private boolean other(Node n, byte[] occ, int rules) {
         if (n.move != 0 || n.turn != 1) return false;
         Node k = new Node(n.pos, -1, 0), m = next(k, occ, rules);
         if (m == null) return false;
@@ -198,7 +199,7 @@ public final class Tracker {
     }
 
     /** Arada bir kare kaçtıysa: bir hamle ve hemen cevabı. */
-    private boolean two(Node n, byte[] occ, boolean rules) {
+    private boolean two(Node n, byte[] occ, int rules) {
         byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
         Node first = null, best = null;
         for (Rules.Step m : Rules.legal(b.clone(), rules)) {
@@ -215,7 +216,7 @@ public final class Tracker {
     }
 
     /** Çoklu yemenin ortası mı: taş ara karede bekliyor, hamle bitmedi. Geçilen taşlar kalkmış ya da daha duruyor olabilir. */
-    private static boolean mid(Node n, byte[] occ, boolean rules) {
+    private static boolean mid(Node n, byte[] occ, int rules) {
         byte[] b = n.turn == 1 ? n.pos : Rules.flip(n.pos);
         for (Rules.Step m : Rules.legal(b.clone(), rules))
             for (int i = 1; i < m.path.length - 1; i++) {
@@ -235,14 +236,14 @@ public final class Tracker {
     }
 
     /** Benim oynayabilen taşlarım. */
-    static int movers(byte[] b, boolean rules) {
+    static int movers(byte[] b, int rules) {
         int f = 0;
         for (Rules.Step m : Rules.legal(b.clone(), rules)) f |= 1 << m.from();
         return f;
     }
 
     /** Işıklı taşlar bu kuralda oynayabilenlerle aynı mı? Bakılamayan ve rengi yanlış okunan taşlar sayılmaz. */
-    private boolean lights(byte[] occ, long glow, boolean rules) {
+    private boolean lights(byte[] occ, long glow, int rules) {
         int hidden = (int) (glow >>> 32);
         for (int s = 0; s < 32; s++) if (board()[s] > 0 && occ[s] != 1) hidden |= 1 << s;
         return (int) glow != 0 && (int) glow == (movers(board(), rules) & ~hidden);
@@ -250,9 +251,18 @@ public final class Tracker {
 
     /** Oyunun ışıklandırdığı taşlar sadece öbür kurala uyuyorsa kural odur. */
     private boolean rulesFromGlow(byte[] occ, long glow) {
-        if (!auto || switched || lights(occ, glow, rus) || !lights(occ, glow, !rus)) return false;
-        rus = !rus;
-        return switched = true;
+        if (switched || lights(occ, glow, rule)) return false;
+        for (int r : others())
+            if (lights(occ, glow, r)) {
+                rule = r;
+                return switched = true;
+            }
+        return false;
+    }
+
+    /** Şimdiki kural oyuna uymayınca denenecek öbürleri, en yakını önce (uzağa giden dam görülmeden Rus daması sanılmaz). */
+    private int[] others() {
+        return !auto ? new int[0] : rule == Gen.US ? new int[]{Gen.BACK, Gen.RUS} : rule == Gen.RUS ? new int[]{Gen.BACK, Gen.US} : new int[]{Gen.RUS, Gen.US};
     }
 
     /** Motoru bu konuma getirir (tekrarları görmesi için bilinen geçmişle). */

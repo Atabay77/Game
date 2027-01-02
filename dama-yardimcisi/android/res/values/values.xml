@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app">Dama Yardımcısı</string>
+    <string name="hand">Otomatik oyunda hamleleri senin yerine oynar. Sadece ekrana dokunur; yazdıklarını ve ekrandaki yazıları okumaz.</string>
     <color name="bg">#FF1B1411</color>
     <style name="App" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>

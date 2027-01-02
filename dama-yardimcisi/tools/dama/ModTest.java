@@ -6,16 +6,16 @@ import java.util.concurrent.atomic.*;
 /** Oyun modlarını taklit rakibe karşı ölçer: java dama.ModTest <us|rus> <saniye> <düğüm> <A> <rakip> <mod 0-3> [-Dtohum=n] [-Dgoster=n] */
 public class ModTest {
     public static void main(String[] x) throws Exception {
-        boolean rus = x[0].equals("rus");
+        int rule = Lab.rule(x[0]);
         long until = System.nanoTime() + Long.parseLong(x[1]) * 1000000000L, nodes = Long.parseLong(x[2]);
         int mode = Integer.parseInt(x[5]);
-        Ends ends = Lab.ends(rus);
+        Ends ends = Lab.ends(rule);
         AtomicInteger seed = new AtomicInteger(Integer.getInteger("tohum", 1000)), show = new AtomicInteger(Integer.getInteger("goster", 0));
         double[] st = new double[16];
         int[] top = new int[8];
         Thread[] ts = new Thread[Lab.THREADS];
         for (int t = 0; t < ts.length; t++) {
-            Engine a = Lab.engine(rus, x[3], ends, 20), b = Lab.engine(rus, x[4], ends, 18);
+            Engine a = Lab.engine(rule, x[3], ends, 20), b = Lab.engine(rule, x[4], ends, 18);
             ts[t] = new Thread(() -> {
                 while (System.nanoTime() < until) {
                     Random r = new Random(seed.getAndIncrement() * 7919L);

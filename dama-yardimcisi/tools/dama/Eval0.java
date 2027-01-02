@@ -13,7 +13,7 @@ public class Eval0 extends Eval {
         0, 0, 0, 0};
     final int king;
 
-    public Eval0(boolean rus) { king = rus ? 300 : 135; }
+    public Eval0(int rule) { king = rule == Gen.RUS ? 300 : 135; }
 
     @Override public int eval(int own, int opp, int kings) {
         int v = 3;

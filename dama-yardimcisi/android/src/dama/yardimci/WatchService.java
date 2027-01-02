@@ -36,13 +36,17 @@ import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.widget.Toast;
 import dama.Arrow;
+import dama.Auto;
 import dama.Ends;
 import dama.Engine;
 import dama.Eval;
 import dama.Frame;
 import dama.Free;
 import dama.Helper;
+import dama.Gen;
 import dama.Reader;
+import dama.Screens;
+import dama.Style;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -57,7 +61,7 @@ public final class WatchService extends Service {
     static WatchService running;
 
     private static final int EVERY = 70; // ms
-    private static final int HOLD = 600; // gizleyen / geri getiren basılı tutma (ms)
+    private static final int HOLD = 400, TWICE = 400; // gizleyen / geri getiren hareket: dokun, TWICE içinde yeniden dokunup HOLD kadar basılı tut (ms)
     private static final int TAPS = 700; // geri getiren üç dokunuşun en uzun süresi (ms)
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -67,16 +71,16 @@ public final class WatchService extends Service {
     private WindowManager wm;
     ArrowView arrow;
     ButtonView button;
-    CloseView closer; // düğmeye basılı tutunca altta ortada çıkan X
+    CloseView closer; // düğme sürüklenince ya da basılı tutulunca altta ortada çıkan X
     /**
-     * Görünmez pencereler: basılı tutunca gizler, yine basılı tutunca geri getirir. Android başka programın üstünde parmağın basılı
+     * Görünmez pencereler: çift dokunup basılı tutunca gizler, yine öyle yapınca geri getirir. Android başka programın üstünde parmağın basılı
      * kaldığını bildirmez, dokunuşu alan pencere de onu oyuna geri veremez; bu yüzden sadece dokunmanın oyuna gerekmediği yerlerdedirler
      * (0-3 tahtanın çevresi, 4 tahtanın taş konmayan kareleri) ve sadece ekranda tahta varken.
      */
     final View[] pads = new View[5];
     private Rect[] rooms; // pencerelerin yerleri; ekranda tahta yoksa null
     private Region light; // taş konmayan kareler, tahtanın penceresine göre
-    private boolean aside; // çabuk bir dokunuş oldu: pencereler biraz çekilir, altta bir düğme varsa ikinci dokunuş ona gider
+    private boolean aside; // boşuna bir dokunuş oldu: pencereler biraz çekilir, altta bir düğme varsa ikinci dokunuş ona gider
     private WindowManager.LayoutParams arrowAt;
     private volatile WindowManager.LayoutParams buttonAt;
     private Rect boardAt; // tahtanın ekrandaki yeri; bilinmiyorsa null
@@ -97,7 +101,8 @@ public final class WatchService extends Service {
     private Reader.Board seen; // ekrandaki tahta
     private long nextRooms;
     Helper helper;
-    private boolean savedRule;
+    private int savedRule;
+    Auto auto;
     private volatile long told; // ekrandaki yazımız bu zamana dek durur (boş yeri kapatır)
 
     /** Ekran yansıtmasından gelen görüntünün kopyası. */
@@ -144,7 +149,7 @@ public final class WatchService extends Service {
             @Override public void onStop() { stopSelf(); }
         }, ui);
         prefs = getSharedPreferences("dama", MODE_PRIVATE);
-        savedRule = prefs.getBoolean("rus", false);
+        savedRule = rule(prefs);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         measure();
         addViews();
@@ -181,7 +186,7 @@ public final class WatchService extends Service {
         Notification.Builder b = new Notification.Builder(this, "izle")
             .setSmallIcon(R.drawable.note)
             .setContentTitle(hidden ? "Dama Yardımcısı gizli" : "Dama Yardımcısı çalışıyor")
-            .setContentText(hidden ? "Geri getirmek için boş bir yere basılı tut" : "Oyunu aç, sıra sendeyken ok çıkar")
+            .setContentText(hidden ? "Geri getirmek için boş bir yere çift dokunup basılı tut" : "Oyunu aç, sıra sendeyken ok çıkar")
             .setContentIntent(open)
             .setOngoing(true);
         if (hidden) {
@@ -243,7 +248,7 @@ public final class WatchService extends Service {
             float dx, dy;
             int x0, y0;
             boolean drag;
-            final Runnable close = new Runnable() { // basılı tutuldu: X çıkar
+            final Runnable close = new Runnable() { // X çıkar
                 @Override public void run() {
                     if (stopped) return;
                     button.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -262,7 +267,6 @@ public final class WatchService extends Service {
             }
 
             @Override public boolean onTouch(View v, MotionEvent e) {
-                boolean open = closer.getVisibility() == View.VISIBLE;
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         held = true;
@@ -275,19 +279,24 @@ public final class WatchService extends Service {
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         if (!drag && Math.abs(e.getRawX() - dx) + Math.abs(e.getRawY() - dy) < slop) return true;
+                        if (!drag && closer.getVisibility() != View.VISIBLE) {
+                            ui.removeCallbacks(close);
+                            close.run();
+                        }
                         drag = true;
                         buttonAt.x = x0 + Math.round(e.getRawX() - dx);
                         buttonAt.y = y0 + Math.round(e.getRawY() - dy);
                         clamp(size);
                         wm.updateViewLayout(button, buttonAt);
-                        if (open) closer.ready(inside());
+                        closer.ready(inside());
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         held = false;
                         ui.removeCallbacks(close);
+                        boolean open = closer.getVisibility() == View.VISIBLE;
                         closer.setVisibility(View.GONE);
-                        if (open && drag && inside() && e.getActionMasked() == MotionEvent.ACTION_UP) {
+                        if (drag && inside() && e.getActionMasked() == MotionEvent.ACTION_UP) {
                             say("Dama Yardımcısı kapandı.");
                             stopSelf();
                             return true;
@@ -301,6 +310,7 @@ public final class WatchService extends Service {
             }
         });
         wm.addView(button, buttonAt);
+        auto();
         watcher = new View(this);
         watcher.setOnTouchListener(new View.OnTouchListener() {
             @Override public boolean onTouch(View v, MotionEvent e) {
@@ -315,34 +325,20 @@ public final class WatchService extends Service {
         });
     }
 
-    /** Görünmez pencerelerin dokunuşu: parmak yerinde basılı kalırsa gizler ya da geri getirir. */
+    /** Görünmez pencerelerin dokunuşu: dokunup hemen yeniden dokunan parmak basılı kalırsa gizler ya da geri getirir (arada bir dokunuş daha olabilir). */
     private final View.OnTouchListener hold = new View.OnTouchListener() {
         float x, y;
-        boolean moved;
+        boolean moved, again, want;
+        long tapped = -TWICE; // son kısa dokunuşun bitişi
         View on;
         final Runnable done = new Runnable() {
             @Override public void run() {
                 on.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                hide(!hidden);
+                hide(want);
             }
         };
-
-        @Override public boolean onTouch(View v, MotionEvent e) {
-            int a = e.getActionMasked();
-            if (a == MotionEvent.ACTION_DOWN) {
-                on = v;
-                x = e.getRawX();
-                y = e.getRawY();
-                moved = false;
-                if (v == pads[4] && rooms != null && !light((int) x - rooms[4].left, (int) y - rooms[4].top)) { // telefon taş karelerini ayırmıyor: tahtadan bir daha gelmemek üzere çekil
-                    prefs.edit().putBoolean("whole", true).apply();
-                    pads();
-                } else ui.postDelayed(done, HOLD);
-                return true;
-            }
-            moved |= Math.abs(e.getRawX() - x) + Math.abs(e.getRawY() - y) > 3 * ViewConfiguration.get(WatchService.this).getScaledTouchSlop();
-            if (moved || a != MotionEvent.ACTION_MOVE) ui.removeCallbacks(done);
-            if (a == MotionEvent.ACTION_UP && (moved || e.getEventTime() - e.getDownTime() < 200)) { // basılı tutma değil: belki alttaki bir şeye dokunuyor
+        final Runnable away = new Runnable() { // hareket değilmiş: belki alttaki bir şeye dokunuyor, pencereler çekilir
+            @Override public void run() {
                 aside = true;
                 pads();
                 ui.postDelayed(new Runnable() {
@@ -352,6 +348,31 @@ public final class WatchService extends Service {
                     }
                 }, 3000);
             }
+        };
+
+        @Override public boolean onTouch(View v, MotionEvent e) {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) {
+                ui.removeCallbacks(away);
+                on = v;
+                x = e.getRawX();
+                y = e.getRawY();
+                moved = false;
+                again = e.getEventTime() - tapped < TWICE;
+                if (!again) want = !hidden;
+                if (v == pads[4] && rooms != null && !light((int) x - rooms[4].left, (int) y - rooms[4].top)) { // telefon taş karelerini ayırmıyor: tahtadan bir daha gelmemek üzere çekil
+                    prefs.edit().putBoolean("whole", true).apply();
+                    pads();
+                } else if (again) ui.postDelayed(done, HOLD);
+                return true;
+            }
+            moved |= Math.abs(e.getRawX() - x) + Math.abs(e.getRawY() - y) > 3 * ViewConfiguration.get(WatchService.this).getScaledTouchSlop();
+            if (moved || a != MotionEvent.ACTION_MOVE) ui.removeCallbacks(done);
+            if (a != MotionEvent.ACTION_UP) return true;
+            boolean tap = !moved && e.getEventTime() - e.getDownTime() < HOLD;
+            if (tap) tapped = e.getEventTime();
+            if (tap) ui.postDelayed(away, TWICE);
+            else if (moved) away.run();
             return true;
         }
     };
@@ -386,7 +407,7 @@ public final class WatchService extends Service {
         return true;
     }
 
-    /** Gizliyken ok ve düğme yoktur, hesap yapılmaz. Basılı tutmaktan başka üç hızlı dokunuş ve bildirimdeki «Göster» geri getirir. */
+    /** Gizliyken ok ve düğme yoktur, hesap yapılmaz. Aynı hareketten başka üç hızlı dokunuş ve bildirimdeki «Göster» geri getirir. */
     private void hide(boolean h) {
         if (stopped || h == hidden) return;
         if (!h) again(); // eski oyunu unutup baştan bakar
@@ -396,7 +417,7 @@ public final class WatchService extends Service {
             arrow.show(null, 1);
             tap1 = tap2 = -TAPS;
             wm.addView(watcher, window(1, 1, WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH));
-            say("Gizlendi. Geri getirmek için aynı yere yine basılı tut.");
+            say("Gizlendi. Geri getirmek için yine çift dokunup basılı tut.");
         } else {
             wm.removeView(watcher);
             toast.cancel();
@@ -456,7 +477,7 @@ public final class WatchService extends Service {
 
     private void open() {
         try {
-            helper = new Helper(new Engine[]{engine("us"), engine("rus")}, new Helper.Output() {
+            helper = new Helper(new Engine[]{engine("us", Gen.US), engine("rus", Gen.RUS), engine("geri", Gen.BACK)}, new Helper.Output() {
                 @Override public void board(Reader.Board b) {
                     seen = b;
                     nextRooms = 0;
@@ -489,11 +510,14 @@ public final class WatchService extends Service {
                     });
                 }
             });
+            Screens screens;
+            try (InputStream in = new BufferedInputStream(getAssets().open("ekran.bin"))) { screens = Screens.read(in); }
+            auto = new Auto(helper, screens, hand);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
-        helper.tracker.rus = savedRule;
-        helper.mode(prefs.getInt("mode", 0));
+        helper.tracker.rule = savedRule;
+        helper.mode(prefs.getInt("mod", Style.COMBO));
         if (Process.is64Bit()) helper.mates(Math.min(3, Runtime.getRuntime().availableProcessors() - 1));
         helper.cover = new Reader.Mask() { // yuvarlak düğmenin altı okunmaz
             @Override public boolean covers(float x, float y) {
@@ -506,13 +530,13 @@ public final class WatchService extends Service {
         step.run();
     }
 
-    private Engine engine(String name) throws IOException {
+    private Engine engine(String name, int rule) throws IOException {
         AssetManager a = getAssets();
         Eval eval;
         Ends ends;
         try (InputStream in = new BufferedInputStream(a.open(name + ".eval"), 1 << 16)) { eval = Eval.read(in); }
         try (InputStream in = new BufferedInputStream(a.open(name + ".ends"), 1 << 16)) { ends = Ends.read(in); }
-        return new Engine(name.equals("rus"), eval, ends, 20);
+        return new Engine(rule, eval, ends, 20);
     }
 
     /** Ekranı yarı boyda yansıtmaya başlar; ekran dönünce yeni boyla sürdürür. */
@@ -550,16 +574,19 @@ public final class WatchService extends Service {
         }
         // ekran değişmeyince yeni görüntü gelmez; karar için biraz daha bakılır, sonra beklenir
         if (hidden) helper.rest();
-        if (shot.w == 0 || now - lastImage > 6000) return;
+        if (shot.w == 0) return;
+        auto.set(!hidden && Hand.on != null && prefs.getBoolean("auto", false));
+        auto.tick(shot, now); // ekran kımıldamasa da sürer
+        if (now - lastImage > 6000) return;
         helper.idle = hidden;
         helper.frame(shot, now);
         if (seen != null && now >= nextRooms && (nextRooms == 0 || now > told)) {
             nextRooms = now + 1000;
             findRooms(seen);
         }
-        if (helper.tracker.rus != savedRule) {
-            savedRule = helper.tracker.rus;
-            prefs.edit().putBoolean("rus", savedRule).apply();
+        if (helper.tracker.rule != savedRule) {
+            savedRule = helper.tracker.rule;
+            prefs.edit().putInt("rule", savedRule).apply();
         }
     }
 
@@ -596,16 +623,65 @@ public final class WatchService extends Service {
         });
     }
 
-    void rule(final boolean rus) {
+    /** Saklanan kural; 1.0.6'da «Rus» görünen oyun aslında damı 1 kare giden oyun da olabilir: dam uzağa gidince yine Rus olur. */
+    static int rule(SharedPreferences p) { return p.getInt("rule", p.getBoolean("rus", false) ? Gen.BACK : Gen.US); }
+
+    void rule(final int rule) {
         work.post(new Runnable() {
             @Override public void run() {
                 if (helper == null) return;
-                savedRule = rus;
-                helper.tracker.rus = rus;
+                savedRule = rule;
+                helper.tracker.rule = rule;
                 lastImage = SystemClock.uptimeMillis();
                 helper.again(lastImage);
             }
         });
+    }
+
+    /** Otomatik oyunun dokunuşları ve söyledikleri (iş parçacığından çağrılır). */
+    private final Auto.Hand hand = new Auto.Hand() {
+        @Override public void tap(float x, float y) {
+            final float k = screenW / (float) shot.w, sx = x * k, sy = y * k;
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    if (stopped || hidden) return;
+                    boolean under = new Rect(buttonAt.x, buttonAt.y, buttonAt.x + buttonAt.width, buttonAt.y + buttonAt.height).contains(Math.round(sx), Math.round(sy));
+                    if (!under) { touch(sx, sy); return; }
+                    button.setVisibility(View.GONE); // yuvarlak düğme tam orada duruyor: biraz çekilir
+                    ui.postDelayed(new Runnable() {
+                        @Override public void run() { touch(sx, sy); }
+                    }, 150);
+                    ui.postDelayed(new Runnable() {
+                        @Override public void run() { if (!stopped && !hidden) button.setVisibility(View.VISIBLE); }
+                    }, 700);
+                }
+            });
+        }
+
+        private void touch(float x, float y) {
+            if (!stopped && Hand.on != null) Hand.on.tap(x, y);
+        }
+
+        @Override public void say(final int what) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    if (stopped) return;
+                    if (what == Auto.FAIL) prefs.edit().putBoolean("auto", false).apply();
+                    WatchService.this.say(what == Auto.ASK ? "Otomatik oyun: menüye dön, bot oyununu kendim açarım."
+                        : what == Auto.LOST ? "Otomatik oyun: bu ekranı tanımadım. Menüye dönersen sürdürürüm." : "Dokunuşlar işe yaramadı, otomatik oyunu durdurdum.");
+                    auto();
+                    MainActivity.refreshIfOpen();
+                }
+            });
+        }
+    };
+
+    /** Otomatik oyun açılıp kapanınca: düğmede yeşil nokta, oynarken ekran kararmaz. */
+    void auto() {
+        boolean on = Hand.on != null && prefs.getBoolean("auto", false);
+        button.auto(on);
+        buttonAt.flags = on ? buttonAt.flags | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : buttonAt.flags & ~WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        wm.updateViewLayout(button, buttonAt);
     }
 
     void mode(final int mode) {

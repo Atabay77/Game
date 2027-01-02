@@ -12,7 +12,7 @@ public final class Engine {
     private static final Stop STOP = new Stop();
 
     public final Gen gen;
-    public final boolean rus;
+    public final int rule;
     public Eval eval;
     public Ends ends;
     /** Beraberliğin arayan tarafa puanı: -contempt (zayıf rakibe karşı beraberlikten kaçınmak için). */
@@ -54,20 +54,20 @@ public final class Engine {
     public int probMargin = 40, futility = 45, qLimit = 2;
     public boolean lmr = true, probcut = true;
 
-    public Engine(boolean rus, Eval eval, Ends ends, int ttBits) { this(rus, eval, ends, new long[1 << ttBits], null); }
+    public Engine(int rule, Eval eval, Ends ends, int ttBits) { this(rule, eval, ends, new long[1 << ttBits], null); }
 
     /** Aynı belleği kullanan yardımcı: başka iş parçacığında arar, birinin bulduğunu öbürü de görür (kayıtlar tek long, 64 bit makinede bölünmez). */
-    public Engine(Engine main) { this(main.rus, main.eval, main.ends, main.tt, main); }
+    public Engine(Engine main) { this(main.rule, main.eval, main.ends, main.tt, main); }
 
-    private Engine(boolean rus, Eval eval, Ends ends, long[] tt, Engine main) {
-        this.rus = rus;
+    private Engine(int rule, Eval eval, Ends ends, long[] tt, Engine main) {
+        this.rule = rule;
         this.main = main;
-        gen = new Gen(rus);
+        gen = new Gen(rule);
         this.eval = eval;
         this.ends = ends;
         this.tt = tt;
         ttMask = tt.length - 4;
-        quietLimit = rus ? 30 : 80;
+        quietLimit = rule == Gen.RUS ? 30 : 80;
     }
 
     public void clear() {

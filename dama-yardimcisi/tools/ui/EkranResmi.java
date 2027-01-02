@@ -37,10 +37,10 @@ public class EkranResmi {
         return b;
     }
 
-    void main(String name, String qualifiers, boolean allowed, boolean on, boolean hidden, boolean rus) throws Exception {
+    void main(String name, String qualifiers, boolean allowed, boolean on, boolean hidden, boolean auto) throws Exception {
         RuntimeEnvironment.setQualifiers(qualifiers);
         ShadowSettings.setCanDrawOverlays(allowed);
-        RuntimeEnvironment.getApplication().getSharedPreferences("dama", 0).edit().putBoolean("rus", rus).commit();
+        RuntimeEnvironment.getApplication().getSharedPreferences("dama", 0).edit().putBoolean("auto", auto).commit();
         WatchService.running = on ? new WatchService() : null;
         if (hidden) WatchService.running.hidden = true;
         Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
@@ -55,6 +55,7 @@ public class EkranResmi {
         main("ana_calisiyor", s24, true, true, false, true);
         main("ana_gizli", s24, true, true, true, false);
         main("kucuk_izinsiz", small, false, false, false, false);
+        main("ana_uzun", "w384dp-h1900dp-320dpi", true, true, false, true);
     }
 
     @Test public void overlay() throws Exception {
@@ -78,6 +79,7 @@ public class EkranResmi {
             int size = Math.round(50 * 450 / 160f);
             k.layout(0, 0, size, size);
             k.state(new int[]{Helper.MOVE, Helper.WAIT, Helper.NO_BOARD, Helper.OVER}[i]);
+            k.auto(i < 2);
             c.translate(s.getWidth() - size - 23, s.getHeight() * .84f);
             k.draw(c);
             save(s, "ok" + i);

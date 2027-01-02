@@ -20,11 +20,11 @@ public class EndsBuild {
     }
 
     static final int BAD = 255;
-    final boolean rus;
+    final int rule;
     final Ends e = new Ends();
     int maxDtw = 0;
 
-    EndsBuild(boolean rus) { this.rus = rus; }
+    EndsBuild(int rule) { this.rule = rule; }
 
     int[] shape(int key) { return new int[]{key & 3, key >> 2 & 3, key >> 4 & 3, key >> 6 & 3}; }
 
@@ -42,7 +42,7 @@ public class EndsBuild {
         for (int a0 = 0; a0 < total; a0 += part) {
             final int lo = a0, hi = Math.min(total, a0 + part);
             fs.add(ex.submit(() -> {
-                Gen g = new Gen(rus);
+                Gen g = new Gen(rule);
                 long[] l = new long[Gen.MAX];
                 int changed = 0;
                 for (int a = lo; a < hi; a++) {
@@ -117,11 +117,11 @@ public class EndsBuild {
     }
 
     public static void main(String[] a) throws Exception {
-        boolean rus = a[0].equals("rus");
-        EndsBuild b = new EndsBuild(rus);
+        int rule = Lab.rule(a[0]);
+        EndsBuild b = new EndsBuild(rule);
         long t0 = System.nanoTime();
         b.build();
-        Gen g = new Gen(rus);
+        Gen g = new Gen(rule);
         long raw = 0;
         try (DataOutputStream o = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(a[1])))) {
             for (int k = 1; k < 256; k++) {

@@ -43,7 +43,7 @@ public class Helper {
     /** Son hamlenin puanı (100 = bir taş) ve derinliği. */
     public int score, depth;
 
-    /** engines[0]: hepsi 1 kare, engines[1]: Rus daması. */
+    /** engines: kural başına bir motor (Gen.US, RUS, BACK). */
     public Helper(Engine[] engines, Output out) {
         this.engines = engines;
         this.out = out;
@@ -62,11 +62,16 @@ public class Helper {
 
     /** Asıl motorun durduğu konumda sıra rakipte: arkada onun yerine düşünür. Cevabı gelince bellek dolu olur, aynı sürede daha derine bakılır. */
     private void ponder() {
-        int r = tracker.rus ? 1 : 0;
+        int r = tracker.rule;
         if (mates.length == 0 || mates[r].on()) return;
         rest();
         mates[r].start(false, PONDER);
     }
+
+    public int state() { return state; }
+
+    /** Ekranda duran ok; yoksa null. */
+    public Arrow arrow() { return arrow; }
 
     /** Oyun modu (Style). Sıra bendeyse ok yeni moda göre yeniden hesaplanır. */
     public void mode(int m) {
@@ -88,7 +93,7 @@ public class Helper {
 
     /** İlk hamle de çabuk gelsin diye motoru boşta biraz çalıştırır. */
     public void warmUp(int millis) {
-        Engine e = engines[tracker.rus ? 1 : 0];
+        Engine e = engines[tracker.rule];
         e.setPosition(0xFFF, 0xFFF00000, 0);
         e.go(millis, 60, Long.MAX_VALUE);
         e.clear();
@@ -172,8 +177,8 @@ public class Helper {
         show(null, now);
         if (tracker.turn() != 1) {
             set(WAIT);
-            tracker.setup(engines[tracker.rus ? 1 : 0]);
-            Style.setup(engines[tracker.rus ? 1 : 0], mode);
+            tracker.setup(engines[tracker.rule]);
+            Style.setup(engines[tracker.rule], mode);
             ponder();
             return;
         }
@@ -182,7 +187,7 @@ public class Helper {
         if (best == null) { set(OVER); return; }
         show(new Arrow(board, best.path, Math.max(1.5f, .02f * board.cell)), now + (nanos() - t0) / 1000000);
         set(MOVE);
-        engines[tracker.rus ? 1 : 0].play(move);
+        engines[tracker.rule].play(move);
         ponder();
     }
 
@@ -233,12 +238,13 @@ public class Helper {
             if (Rules.row(s) == (b[s] > 0 ? 7 : 0) || Reader.crown(f, board, s, mask)) b[s] *= 2;
         }
         int seen = ~(int) (g >>> 32);
-        return (Tracker.movers(b, tracker.rus) & seen) == (int) g || (Tracker.movers(b, !tracker.rus) & seen) == (int) g;
+        for (int r = 0; r < 3; r++) if ((Tracker.movers(b, r) & seen) == (int) g) return true;
+        return false;
     }
 
     /** Şimdiki konumda en iyi hamle; hamle yoksa null. */
     Rules.Step think() {
-        int r = tracker.rus ? 1 : 0;
+        int r = tracker.rule;
         Engine e = engines[r];
         rest();
         tracker.setup(e);
@@ -250,7 +256,7 @@ public class Helper {
         score = d.score;
         depth = d.depth;
         long m = move = Style.pick(e, mode, d.best, score, depth, thinkMillis - time, thinkNodes);
-        for (Rules.Step s : Rules.legal(tracker.board().clone(), tracker.rus))
+        for (Rules.Step s : Rules.legal(tracker.board().clone(), tracker.rule))
             if (s.from() == Gen.from(m) && s.to() == Gen.to(m) && s.captured == Gen.captured(m)) return s;
         return null;
     }

@@ -235,7 +235,7 @@ public class GameSim {
     }
 
     // ---- zaman çizelgesi ----
-    final boolean rules, helperRules;
+    final int rules, helperRules;
     final Random r;
     final View v = new View();
     final BufferedImage half = new BufferedImage(540, 1170, BufferedImage.TYPE_INT_RGB);
@@ -249,7 +249,7 @@ public class GameSim {
     static int dumped;
     String err;
 
-    GameSim(boolean rules, boolean helperRules, Engine[] es, long seed) {
+    GameSim(int rules, int helperRules, Engine[] es, long seed) {
         this.rules = rules;
         this.helperRules = helperRules;
         r = new Random(seed);
@@ -271,7 +271,7 @@ public class GameSim {
         }) {
             @Override long nanos() { return 0; } // aynı tohum hep aynı oyunu versin
         };
-        h.tracker.rus = helperRules;
+        h.tracker.rule = helperRules;
         h.mode(Integer.getInteger("mod", 0));
         h.thinkMillis = 60000;
         h.thinkNodes = 20000; // hep aynı oyun çıksın diye süre değil düğüm sınırı
@@ -349,11 +349,11 @@ public class GameSim {
             }
         };
         f.w = 540; f.h = 1170;
-        boolean rus = h.tracker.rus;
+        int rule = h.tracker.rule;
         byte[] was = TRACE && h.tracker.ready() ? h.tracker.board() : null;
         if (now >= busy) h.frame(f, now);
         if (TRACE && h.tracker.ready() && h.tracker.board() != was) System.out.println(now + " konum " + show(h.tracker.board()) + " sıra " + h.tracker.turn());
-        if (TRACE && h.tracker.rus != rus) System.out.println(now + " KURAL " + (rus ? "us" : "rus") + " ışık " + Long.toBinaryString(v.glow) + " gerçek " + show(v.b));
+        if (TRACE && h.tracker.rule != rule) System.out.println(now + " KURAL " + Lab.RULES[h.tracker.rule] + " ışık " + Long.toBinaryString(v.glow) + " gerçek " + show(v.b));
         frames++;
         if (dump != null && dumped < 400) try { ImageIO.write(half, "png", new File(dump, String.format("k%04d.png", dumped++))); } catch (IOException e) { throw new RuntimeException(e); }
     }
@@ -467,7 +467,7 @@ public class GameSim {
                 Rules.Step best = null;
                 for (Rules.Step s : l) if (at(s.path[0], 0) && at(s.path[s.path.length - 1], shown.x.length - 1) && s.path.length == shown.x.length) best = s;
                 if (best == null) {
-                    if (h.tracker.rus == rules) return "gösterilen hamle geçersiz: " + show(v.b);
+                    if (h.tracker.rule == rules) return "gösterilen hamle geçersiz: " + show(v.b);
                     stat[3]++; // yanlış kural sanılıyor: kullanıcı başka hamle oynar
                     best = l.get(r.nextInt(l.size()));
                 }
@@ -504,7 +504,7 @@ public class GameSim {
     }
 
     /** Bir hamlede en az KOMBO taş alınabiliyor mu? */
-    static boolean shot(byte[] b, boolean rules) {
+    static boolean shot(byte[] b, int rules) {
         for (Rules.Step m : Rules.legal(b.clone(), rules)) if (Integer.bitCount(m.captured) >= KOMBO) return true;
         return false;
     }
@@ -524,7 +524,7 @@ public class GameSim {
     }
 
     String where(int ply) {
-        return "yarım hamle " + ply + " tahta " + show(v.b) + " yardımcı " + (h.tracker.ready() ? show(h.tracker.board()) + " sıra " + h.tracker.turn() : "boş") + " durum " + state + " kural " + h.tracker.rus + " okunan " + (h.read == null ? "yok" : show(h.read));
+        return "yarım hamle " + ply + " tahta " + show(v.b) + " yardımcı " + (h.tracker.ready() ? show(h.tracker.board()) + " sıra " + h.tracker.turn() : "boş") + " durum " + state + " kural " + h.tracker.rule + " okunan " + (h.read == null ? "yok" : show(h.read));
     }
 
     boolean at(int s, int i) {
@@ -540,19 +540,20 @@ public class GameSim {
 
     public static void main(String[] a) throws Exception {
         cut(ImageIO.read(new File(a[0])));
-        boolean rules = a[1].equals("rus"), hr = a[3].equals("rus"), later = Boolean.getBoolean("orta") || KOMBO > 0;
+        int rules = Lab.rule(a[1]), hr = Lab.rule(a[3]);
+        boolean later = Boolean.getBoolean("orta") || KOMBO > 0;
         int games = Integer.parseInt(a[2]);
         if (a.length > 4) { dump = new File(a[4]); dump.mkdirs(); }
         long[] st = new long[8];
         int bad = 0;
         long fr = 0, t0 = System.nanoTime();
         String veri = System.getProperty("veri") + "/";
-        Engine[] es = new Engine[2];
-        for (int i = 0; i < 2; i++) {
+        Engine[] es = new Engine[3];
+        for (int i = 0; i < 3; i++) {
             Eval ev; Ends en;
-            try (InputStream in = new BufferedInputStream(new FileInputStream(veri + (i == 0 ? "us" : "rus") + ".eval"))) { ev = Eval.read(in); }
-            try (InputStream in = new BufferedInputStream(new FileInputStream(veri + (i == 0 ? "us" : "rus") + ".ends"))) { en = Ends.read(in); }
-            es[i] = new Engine(i == 1, ev, en, 18);
+            try (InputStream in = new BufferedInputStream(new FileInputStream(veri + Lab.RULES[i] + ".eval"))) { ev = Eval.read(in); }
+            try (InputStream in = new BufferedInputStream(new FileInputStream(veri + Lab.RULES[i] + ".ends"))) { en = Ends.read(in); }
+            es[i] = new Engine(i, ev, en, 18);
         }
         int only = Integer.getInteger("only", -1);
         for (int i = 0; i < games; i++) {

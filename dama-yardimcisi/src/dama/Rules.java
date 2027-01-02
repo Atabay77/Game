@@ -43,13 +43,14 @@ public final class Rules {
     private static final int[][] DIRS = {{-1, 1}, {1, 1}, {-1, -1}, {1, -1}};
 
     /** Aşağıdan yukarı oynayan (artı işaretli) tarafın bütün geçerli hamleleri. */
-    public static List<Step> legal(byte[] b, boolean rus) {
+    public static List<Step> legal(byte[] b, int rule) {
+        boolean rus = rule == Gen.RUS;
         List<Step> out = new ArrayList<>();
         for (int s = 0; s < 32; s++)
             if (b[s] > 0) {
                 byte p = b[s];
                 b[s] = 0;
-                jump(b, rus, p == KING, new int[]{s}, 0, out);
+                jump(b, rule, p == KING, new int[]{s}, 0, out);
                 b[s] = p;
             }
         if (!out.isEmpty()) return out;
@@ -70,11 +71,12 @@ public final class Rules {
     }
 
     /** Almaya devam edilebiliyorsa true. Alınan taşlar hamle bitene kadar tahtada kalır, iki kez alınmaz. */
-    private static boolean jump(byte[] b, boolean rus, boolean king, int[] path, int cap, List<Step> out) {
+    private static boolean jump(byte[] b, int rule, boolean king, int[] path, int cap, List<Step> out) {
+        boolean rus = rule == Gen.RUS, back = rule != Gen.US;
         int s = path[path.length - 1];
         boolean any = false;
         for (int[] d : DIRS) {
-            if (!king && !rus && d[1] < 0) continue;
+            if (!king && !back && d[1] < 0) continue;
             int k = 1, max = king && rus ? 7 : 1, x = -1;
             for (; k <= max; k++) {
                 x = square(col(s) + k * d[0], row(s) + k * d[1]);
@@ -91,12 +93,12 @@ public final class Rules {
                 next[path.length] = t;
                 any = true;
                 boolean crowned = !king && row(t) == 7;
-                if (crowned && !rus) {
+                if (crowned && !back) {
                     out.add(new Step(next, taken, true));
                     more = true; // bu yol bitti
                     continue;
                 }
-                if (jump(b, rus, king || crowned, next, taken, out)) more = true;
+                if (jump(b, rule, king || crowned, next, taken, out)) more = true;
                 else ends.add(next);
             }
             if (!more) for (int[] e : ends) out.add(new Step(e, taken, king || row(e[e.length - 1]) == 7));

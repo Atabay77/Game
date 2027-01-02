@@ -14,12 +14,19 @@ final class ButtonView extends View {
     private final Path path = new Path();
     private final RectF r = new RectF();
     private int state = Helper.NO_BOARD;
+    private boolean auto;
 
     ButtonView(Context c) { super(c); }
 
     void state(int s) {
         state = s;
         setContentDescription(text(s));
+        invalidate();
+    }
+
+    /** Otomatik oyun açıksa köşede yeşil nokta durur. */
+    void auto(boolean on) {
+        auto = on;
         invalidate();
     }
 
@@ -66,6 +73,13 @@ final class ButtonView extends View {
             path.lineTo(31.4f, 20.6f);
             path.lineTo(31.4f, 15.2f);
             c.drawPath(path, p);
+        }
+        if (auto) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(39.5f, 8.5f, 7, p);
+            p.setColor(0xFF2FB463);
+            c.drawCircle(39.5f, 8.5f, 5.4f, p);
         }
         c.restore();
     }

@@ -30,9 +30,9 @@ public class GenTest {
         return r;
     }
 
-    static Set<String> slow(byte[] b, boolean rus) {
+    static Set<String> slow(byte[] b, int rule) {
         Set<String> r = new TreeSet<>();
-        for (Rules.Step m : Rules.legal(b, rus)) r.add(m.from() + ">" + m.to() + "x" + Integer.toHexString(m.captured) + (m.king ? "K" : ""));
+        for (Rules.Step m : Rules.legal(b, rule)) r.add(m.from() + ">" + m.to() + "x" + Integer.toHexString(m.captured) + (m.king ? "K" : ""));
         return r;
     }
 
@@ -40,20 +40,20 @@ public class GenTest {
         int depth = a.length > 0 ? Integer.parseInt(a[0]) : 9;
         long[][] known = {
             {1, 7, 49, 302, 1469, 7361, 36768, 179740, 845931, 3963680, 18391564, 85242128, 388623673},
-            {1, 7, 49, 302, 1469, 7482, 37986, 190146, 929899, 0, 0, 110917189}};
-        for (int r = 0; r < 2; r++) {
-            Gen g = new Gen(r == 1);
+            {1, 7, 49, 302, 1469, 7482, 37986, 190146, 929899, 0, 0, 110917189}, {}};
+        for (int r = 0; r < 3; r++) {
+            Gen g = new Gen(r);
             for (int d = 1; d <= depth; d++) {
                 long t = System.nanoTime(), n = perft(g, 0xFFF, 0xFFF00000, 0, d);
                 long want = d < known[r].length ? known[r][d] : 0;
-                System.out.printf("%s %2d %12d %s  %.1f M/s%n", r == 1 ? "rus" : "amerikan", d, n, want == 0 ? "?" : want == n ? "DOGRU" : "YANLIS " + want, n / 1e3 / ((System.nanoTime() - t) / 1e6 + 1e-9));
+                System.out.printf("%s %2d %12d %s  %.1f M/s%n", Lab.RULES[r], d, n, want == 0 ? "?" : want == n ? "DOGRU" : "YANLIS " + want, n / 1e3 / ((System.nanoTime() - t) / 1e6 + 1e-9));
                 if (want != 0 && want != n) System.exit(1);
             }
         }
         Random rnd = new Random(5);
         long seen = 0, caps = 0;
-        for (int r = 0; r < 2; r++) {
-            Gen g = new Gen(r == 1);
+        for (int r = 0; r < 3; r++) {
+            Gen g = new Gen(r);
             for (int i = 0; i < 400000; i++) { // rastgele dizilişler (çok damlı olanlar da)
                 byte[] b = new byte[32];
                 int no = 1 + rnd.nextInt(12), np = 1 + rnd.nextInt(12), kp = rnd.nextInt(100);
@@ -63,13 +63,13 @@ public class GenTest {
                     if (j < no) { if (!k && s >= 28) k = true; b[s] = (byte) (k ? 2 : 1); }
                     else { if (!k && s < 4) k = true; b[s] = (byte) (k ? -2 : -1); }
                 }
-                Set<String> f = fast(g, b), s = slow(b, r == 1);
+                Set<String> f = fast(g, b), s = slow(b, r);
                 if (!f.equals(s)) { System.out.println("FARK " + Arrays.toString(b) + "\n" + f + "\n" + s); System.exit(1); }
                 boolean cap = !f.isEmpty() && !f.iterator().next().contains("x0");
                 if (cap != g.canCapture(Rules.own(b), Rules.opp(b), Rules.kings(b))) { System.out.println("canCapture yanlis " + Arrays.toString(b)); System.exit(1); }
                 seen += f.size(); if (cap) caps++;
             }
         }
-        System.out.println("rastgele 800000 dizilis ayni, hamle " + seen + ", almali " + caps);
+        System.out.println("rastgele 1200000 dizilis ayni, hamle " + seen + ", almali " + caps);
     }
 }

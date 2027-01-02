@@ -1,7 +1,7 @@
 package dama;
 
 /**
- * Hızlı hamle üretici (bit tahtası). İki kural: Rus daması ve Amerikan daması.
+ * Hızlı hamle üretici (bit tahtası). Üç kural.
  *
  * Kareler: 0 = sol alt köşe (a1), her satırda 4 oynanan kare, satır satır yukarı (31 = h8).
  * Sırası gelen taraf hep «own» olur ve YUKARI oynar; hamleden sonra tahta 180 derece çevrilir.
@@ -48,12 +48,20 @@ public final class Gen {
         return cap & 0xFFFFFFFFL | (long) (from | to << 5 | king << 10 | irr << 11) << 32;
     }
 
-    public final boolean rus;
+    /** Kurallar: taş yalnız öne alır, dam 1 kare; Rus daması (taş geriye de alır, dam uzağa gider); taş geriye de alır ama dam 1 kare. */
+    public static final int US = 0, RUS = 1, BACK = 2;
+
+    public final int rule;
+    private final boolean back, fly;
     private int opp, occ, start;
     private long[] out;
     private int n;
 
-    public Gen(boolean rus) { this.rus = rus; }
+    public Gen(int rule) {
+        this.rule = rule;
+        back = rule != US;
+        fly = rule == RUS;
+    }
 
     /** Bütün geçerli hamleler; alma varsa sadece almalar. Hamle sayısını döndürür. */
     public int all(int own, int opp, int kings, long[] out) {
@@ -65,7 +73,7 @@ public final class Gen {
     public boolean canCapture(int own, int opp, int kings) {
         int empty = ~(own | opp), men = own & ~kings, kg = own & kings;
         if ((ul(ul(men) & opp) & empty) != 0 || (ur(ur(men) & opp) & empty) != 0) return true;
-        if (rus) {
+        if (fly) {
             if ((dl(dl(men) & opp) & empty) != 0 || (dr(dr(men) & opp) & empty) != 0) return true;
             int all = own | opp;
             for (; kg != 0; kg &= kg - 1) {
@@ -81,6 +89,7 @@ public final class Gen {
             }
             return false;
         }
+        if (back) kg = own; // geriye herkes alır
         return kg != 0 && ((ul(ul(kg) & opp) & empty) != 0 || (ur(ur(kg) & opp) & empty) != 0
                 || (dl(dl(kg) & opp) & empty) != 0 || (dr(dr(kg) & opp) & empty) != 0);
     }
@@ -98,16 +107,16 @@ public final class Gen {
         n = 0;
         // alabilecek taşlar: alınan taşın iki yanından geriye bakılır
         int can = dr(dr(empty) & opp) | dl(dl(empty) & opp);
-        if (rus) can |= ur(ur(empty) & opp) | ul(ul(empty) & opp);
+        if (back) can |= ur(ur(empty) & opp) | ul(ul(empty) & opp);
         for (int m = men & can; m != 0; m &= m - 1) {
             start = Integer.numberOfTrailingZeros(m);
             occ = (own | opp) & ~(1 << start);
-            if (rus) manRus(start, 0); else manUs(start, 0);
+            if (back) manBack(start, 0); else manUs(start, 0);
         }
         for (; kg != 0; kg &= kg - 1) {
             start = Integer.numberOfTrailingZeros(kg);
             occ = (own | opp) & ~(1 << start);
-            if (rus) kingRus(start, 0); else kingUs(start, 0);
+            if (fly) kingRus(start, 0); else kingUs(start, 0);
         }
         return n;
     }
@@ -118,7 +127,7 @@ public final class Gen {
         if (n < MAX) out[n++] = m;
     }
 
-    private boolean manRus(int s, int cap) {
+    private boolean manBack(int s, int cap) {
         boolean any = false;
         int live = opp & ~cap;
         for (int d = 0; d < 4; d++) {
@@ -129,8 +138,8 @@ public final class Gen {
             any = true;
             int c = cap | 1 << b;
             if (t >= 28) {
-                if (!kingRus(t, c)) emit(t, c, 1);
-            } else if (!manRus(t, c)) emit(t, c, 0);
+                if (!(fly ? kingRus(t, c) : kingUs(t, c))) emit(t, c, 1);
+            } else if (!manBack(t, c)) emit(t, c, 0);
         }
         return any;
     }
@@ -204,7 +213,7 @@ public final class Gen {
             int s = Integer.numberOfTrailingZeros(kg);
             for (int d = 0; d < 4; d++) {
                 int land;
-                if (rus) {
+                if (fly) {
                     land = RAY[d][s];
                     int stop = land & all;
                     if (stop != 0) {
