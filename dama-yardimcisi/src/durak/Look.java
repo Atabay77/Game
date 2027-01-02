@@ -187,6 +187,9 @@ public final class Look {
 
     // ---- el ----
 
+    private int[] strip;
+    private View known;
+
     private void hand(View o) {
         int w = 2023, h = GY * 3 + 4; // 0,9 birimlik sütunlar, 1 birimlik satırlar
         int[] g = new int[w * h], q = new int[w * h];
@@ -196,6 +199,20 @@ public final class Look {
                 g[y * w + x] = ink(c);
                 q[y * w + x] = c >> 16;
             }
+        int[] now = new int[(h / 9 + 1) * (w / 5 + 1)]; // el değişmediyse yeniden okunmaz
+        boolean same0 = strip != null;
+        for (int y = 0, i = 0; y < h; y += 9) for (int x = 0; x < w; x += 5, i++) {
+            now[i] = g[y * w + x];
+            if (same0 && Math.abs(now[i] - strip[i]) > 24) same0 = false;
+        }
+        if (same0) {
+            o.hand = known.hand;
+            o.at = known.at;
+            o.steady = known.steady;
+            return;
+        }
+        strip = now;
+        known = o;
         int[] cards = new int[40], miss = new int[40];
         float[] at = new float[40];
         int n = 0;
@@ -238,7 +255,6 @@ public final class Look {
 
     /** Oyundan çıkmış kartlar: masada aranmaz. */
     public long gone;
-    static boolean DEBUG; String note;
     private long ban;
     /** Yuvaların son görünüşü ve okunuşu: değişmeyen yuva yeniden okunmaz. */
     private final int[][] seen = new int[6][], read = new int[6][];
@@ -267,7 +283,6 @@ public final class Look {
                 read[s] = slot(u, v, no);
                 seen[s] = now;
             }
-            if (DEBUG) System.out.println(s + ": " + note);
             o.slot[s] = read[s];
         }
         ban = no;
@@ -326,7 +341,7 @@ public final class Look {
                     }
                 }
             best[c] = m;
-            if (DEBUG) System.out.print(Cards.name(c) + m + "@" + p[0] + "," + p[1] + "," + p[2] + "  "); if (m < 42) r[n++] = c;
+            if (m < 42) r[n++] = c;
             pose[c] = p;
         }
         for (int i = 0; i < n; i++) for (int j = i; j > 0 && best[r[j]] < best[r[j - 1]]; j--) { int x = r[j]; r[j] = r[j - 1]; r[j - 1] = x; }
@@ -338,7 +353,6 @@ public final class Look {
             }
             if (d > 0) { int x = r[0]; r[0] = r[1]; r[1] = x; }
         }
-        if (DEBUG) { note = ""; for (int i = 0; i < n; i++) note += Cards.name(r[i]) + best[r[i]] + "@" + (int) pose[r[i]][0] + "," + (int) pose[r[i]][1] + " "; }
         // aynı yerdeki ikinci aday (benzeri) sayılmaz
         int k = 0;
         for (int i = 0; i < n; i++) {

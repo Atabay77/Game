@@ -54,9 +54,14 @@ public final class Brain {
         final int[] path = new int[400];
     }
 
-    static final float C = .7f;
+    private static final float C = .4f;
+    /** Ağaçta bot bu yüzdeyle sade oyuncu gibi, kalanında en iyisini oynar: gerçek botlara karşı çok daha fazla kazandırır. */
+    private static final int PLAIN = 50;
 
-    private static void grow(Info f, Tree t, World w, World.Dice d, int[] pool) {
+    /** Deste bittikten sonra toplam kart bu kadarsa oyun atılmaz, sonucu hesaplanır. */
+    private static final int END = 8;
+
+    private static void grow(Info f, Tree t, World w, World.Dice d, int[] pool, Solver z) {
         deal(f, w, d, pool);
         int node = 0, k = 0;
         boolean leaf = false;
@@ -66,6 +71,11 @@ public final class Brain {
             if (Long.bitCount(m) + (pass ? 1 : 0) == 1) { w.play(pass ? PASS : Long.numberOfTrailingZeros(m)); continue; } // tek hamle: düğüm gerekmez
             // denenmemiş hamle varsa birini ekle
             long fresh = m;
+            if (w.turn() == 1 && d.next(100) < PLAIN) {
+                int q = w.quick(d);
+                m = fresh = q == PASS ? 0 : 1L << q;
+                pass = q == PASS;
+            }
             boolean fp = pass;
             int best = -1;
             float bv = -1;
@@ -95,7 +105,14 @@ public final class Brain {
             t.path[k++] = node;
             w.play(t.move[node]);
         }
-        for (int i = 0; w.over < 0 && i < 400; i++) w.play(w.quick(d));
+        for (int i = 0; w.over < 0 && i < 400; i++) {
+            if (w.left == 0 && w.table == 0 && Long.bitCount(w.hand[0] | w.hand[1]) <= END) {
+                z.nodes = 0;
+                int v = z.solve(w, 0, 0, 2);
+                if (v >= 0) { w.over = v == 1 ? 2 : v == 2 ? w.att : 1 - w.att; break; }
+            }
+            w.play(w.quick(d));
+        }
         for (int i = 0; i < k; i++) {
             int c = t.path[i];
             t.n[c]++;
@@ -105,61 +122,67 @@ public final class Brain {
 
     // ---- tam hesap (deste bitti, her kart belli) ----
 
-    private long[] key;
-    private byte[] val;
-    private long nodes, cap;
+    private static final class Solver {
+        final long[] key;
+        final byte[] val;
+        final World[] st = new World[220];
+        long nodes, cap;
 
-    /** Sıradakinin sonucu: 2 kazanır, 1 berabere, 0 kaybeder. Sınır aşılırsa istisna yerine -1. */
-    private int solve(World w, int depth, World[] st, int alpha, int beta) {
-        if (++nodes > cap || depth >= st.length - 1) return -1;
-        int me = w.turn();
-        long k = 0;
-        int slot = 0;
-        if (w.table == 0) {
-            k = (w.hand[0] * 0x9E3779B97F4A7C15L ^ Long.rotateLeft(w.hand[1] * 0xC2B2AE3D27D4EB4FL, 31)) * 0xFF51AFD7ED558CCDL + w.att;
-            if (k == 0) k = 1;
-            slot = (int) (k >>> 44) & key.length - 1;
-            if (key[slot] == k) {
-                int v = val[slot];
-                if ((v & 3) == 0 || (v & 3) == 1 && v >> 2 >= beta || (v & 3) == 2 && v >> 2 <= alpha) return v >> 2;
+        Solver(int bits) {
+            key = new long[1 << bits];
+            val = new byte[1 << bits];
+            for (int i = 0; i < st.length; i++) st[i] = new World();
+        }
+
+
+        /** Sıradakinin sonucu: 2 kazanır, 1 berabere, 0 kaybeder. Sınır aşılırsa istisna yerine -1. */
+        int solve(World w, int depth, int alpha, int beta) {
+            if (++nodes > cap || depth >= st.length - 1) return -1;
+            int me = w.turn();
+            long k = 0;
+            int slot = 0;
+            if (w.table == 0) {
+                k = (w.hand[0] * 0x9E3779B97F4A7C15L ^ Long.rotateLeft(w.hand[1] * 0xC2B2AE3D27D4EB4FL, 31)) * 0xFF51AFD7ED558CCDL + w.att;
+                if (k == 0) k = 1;
+                slot = (int) (k >>> 44) & key.length - 1;
+                if (key[slot] == k) {
+                    int v = val[slot];
+                    if ((v & 3) == 0 || (v & 3) == 1 && v >> 2 >= beta || (v & 3) == 2 && v >> 2 <= alpha) return v >> 2;
+                }
             }
+            long m = w.moves(), done = 0;
+            int best = -1, a0 = alpha;
+            World n = st[depth];
+            boolean pass = w.pass(), passFirst = w.phase == World.DEFEND ? false : w.phase == World.ADD;
+            for (int i = 0; ; i++) {
+                int a;
+                long rest = m & ~done;
+                if (pass && (rest == 0 || passFirst)) { a = PASS; pass = false; }
+                else if (rest == 0) break;
+                else { a = World.low(rest, w.trump); done |= 1L << a; }
+                n.copy(w);
+                n.play(a);
+                int v;
+                if (n.over >= 0) v = n.over == me ? 2 : n.over == 2 ? 1 : 0;
+                else if (n.turn() == me) v = solve(n, depth + 1, alpha, beta);
+                else { v = solve(n, depth + 1, 2 - beta, 2 - alpha); if (v >= 0) v = 2 - v; }
+                if (v < 0) return -1;
+                if (v > best) best = v;
+                if (best > alpha) alpha = best;
+                if (alpha >= beta) break;
+            }
+            if (w.table == 0) {
+                key[slot] = k;
+                val[slot] = (byte) (best << 2 | (best >= beta ? 1 : best <= a0 ? 2 : 0));
+            }
+            return best;
         }
-        long m = w.moves(), done = 0;
-        int best = -1, a0 = alpha;
-        World n = st[depth];
-        boolean pass = w.pass(), passFirst = w.phase == World.DEFEND ? false : w.phase == World.ADD;
-        for (int i = 0; ; i++) {
-            int a;
-            long rest = m & ~done;
-            if (pass && (rest == 0 || passFirst)) { a = PASS; pass = false; }
-            else if (rest == 0) break;
-            else { a = World.low(rest, w.trump); done |= 1L << a; }
-            n.copy(w);
-            n.play(a);
-            int v;
-            if (n.over >= 0) v = n.over == me ? 2 : n.over == 2 ? 1 : 0;
-            else if (n.turn() == me) v = solve(n, depth + 1, st, alpha, beta);
-            else { v = solve(n, depth + 1, st, 2 - beta, 2 - alpha); if (v >= 0) v = 2 - v; }
-            if (v < 0) return -1;
-            if (v > best) best = v;
-            if (best > alpha) alpha = best;
-            if (alpha >= beta) break;
-        }
-        if (w.table == 0) {
-            key[slot] = k;
-            val[slot] = (byte) (best << 2 | (best >= beta ? 1 : best <= a0 ? 2 : 0));
-        }
-        return best;
     }
 
     /** Bütün hamlelerin kesin sonucu {hamle -> 0-2}; yetişmezse null. */
     private int[] exact(World w, long cap) {
-        if (key == null) { key = new long[1 << 18]; val = new byte[1 << 18]; }
-        java.util.Arrays.fill(key, 0);
-        this.cap = cap;
-        nodes = 0;
-        World[] st = new World[220];
-        for (int i = 0; i < st.length; i++) st[i] = new World();
+        Solver s = new Solver(18);
+        s.cap = cap;
         int[] r = new int[37];
         java.util.Arrays.fill(r, -1);
         long m = w.moves() | (w.pass() ? 1L << PASS : 0);
@@ -170,7 +193,7 @@ public final class Brain {
             n.play(a);
             int v;
             if (n.over >= 0) v = n.over == 0 ? 2 : n.over == 2 ? 1 : 0;
-            else { v = solve(n, 0, st, 0, 2); if (v >= 0 && n.turn() != 0) v = 2 - v; }
+            else { v = s.solve(n, 0, 0, 2); if (v >= 0 && n.turn() != 0) v = 2 - v; }
             if (v < 0) return null;
             r[a] = v;
         }
@@ -207,7 +230,9 @@ public final class Brain {
                     World q = new World();
                     World.Dice d = new World.Dice(seed * 31 + id + 1);
                     int[] pool = new int[36];
-                    for (int g = 0; rounds > 0 ? g < rounds : (g & 63) != 0 || System.nanoTime() < end; g++) grow(f, t, q, d, pool);
+                    Solver z = new Solver(16);
+                    z.cap = 3000;
+                    for (int g = 0; rounds > 0 ? g < rounds : (g & 63) != 0 || System.nanoTime() < end; g++) grow(f, t, q, d, pool, z);
                 }
             };
             if (ts.length == 1) r.run(); else (th[i] = new Thread(r)).start();
@@ -216,11 +241,14 @@ public final class Brain {
         try { for (Thread t : th) if (t != null) t.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         for (Tree t : ts) if (t != null) for (int c = t.first[0]; c != 0; c = t.next[c]) { n[t.move[c]] += t.n[c]; s[t.move[c]] += t.sum[c]; games += t.n[c]; }
         int best = -1;
-        for (int a = 0; a <= PASS; a++) if (n[a] > 0 && (sure == null || sure[a] == (int) (chance * 2)) && (best < 0 || n[a] > n[best])) best = a;
+        for (int a = 0; a <= PASS; a++) if (n[a] > 0 && (sure == null || sure[a] == (int) (chance * 2)) && (best < 0 || sure(s[a], n[a]) > sure(s[best], n[best]))) best = a;
         if (best < 0) return w.pass() ? PASS : World.low(m, f.trump);
         if (!exact) chance = s[best] / n[best];
         return best;
     }
+
+    /** Ortalama, az denenmiş hamlede biraz düşük sayılır. */
+    private static double sure(double sum, double n) { return sum / n - 1 / Math.sqrt(n); }
 
     private static boolean wins(World w, int a) {
         World n = new World();

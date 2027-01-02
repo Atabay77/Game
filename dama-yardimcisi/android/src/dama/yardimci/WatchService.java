@@ -60,11 +60,15 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.util.Arrays;
+import durak.Look;
+import durak.Seat;
 import satranc.Coach;
 import satranc.Eye;
 
 /** Ekranı izler, oku ve yuvarlak düğmeyi oyunun üstünde gösterir. */
 public final class WatchService extends Service {
+    /** Ana ekranda seçilen oyun. */
+    static final int CHECKERS = 0, CHESS = 1, DURAK = 2;
     static final String STOP = "dama.yardimci.STOP", SHOW = "dama.yardimci.SHOW";
     static WatchService running;
 
@@ -92,6 +96,7 @@ public final class WatchService extends Service {
     private WindowManager.LayoutParams arrowAt;
     private volatile WindowManager.LayoutParams buttonAt;
     private Rect boardAt; // tahtanın ekrandaki yeri; bilinmiyorsa null
+    private Rect[] parts; // Durak: düğmenin duramayacağı yerler (el, masa, oyunun düğmesi), sonuncusu duracağı yer; yoksa null
     private boolean held; // parmak düğmenin üstünde
     volatile boolean hidden; // ok ve düğme gizli, hesap yapılmıyor
     View watcher; // gizliyken ekrana dokunulduğunu duyan bir piksellik pencere
@@ -109,7 +114,8 @@ public final class WatchService extends Service {
     private Reader.Board seen; // ekrandaki tahta
     private long nextRooms;
     Helper helper;
-    volatile Coach coach; // satranç seçiliyken; damada null
+    volatile Coach coach; // satranç seçiliyken, yoksa null
+    volatile Seat seat; // Durak seçiliyken, yoksa null
     private int savedRule;
     Auto auto;
     private Helper.Output output;
@@ -420,7 +426,7 @@ public final class WatchService extends Service {
     /** Gizliyken ok ve düğme yoktur, hesap yapılmaz. Aynı hareketten başka üç hızlı dokunuş ve bildirimdeki «Göster» geri getirir. */
     private void hide(boolean h) {
         if (stopped || h == hidden) return;
-        if (!h) again(); // eski oyunu unutup baştan bakar
+        if (!h && seat == null) again(); // eski oyunu unutup baştan bakar (Durak kartları gizliyken de sayar)
         hidden = h;
         button.setVisibility(h ? View.GONE : View.VISIBLE);
         if (h) {
@@ -446,6 +452,15 @@ public final class WatchService extends Service {
     /** Düğme taşları kapatmasın: tahtanın üstünde kaldıysa en yakın boş yere kayar. */
     private void offBoard() {
         int s = buttonAt.width, gap = s / 8;
+        if (parts != null) {
+            boolean on = false;
+            for (int i = 0; i < parts.length - 1; i++) on |= Rect.intersects(parts[i], new Rect(buttonAt.x, buttonAt.y, buttonAt.x + s, buttonAt.y + s));
+            if (!on || held) return;
+            buttonAt.x = parts[parts.length - 1].centerX() - s / 2;
+            buttonAt.y = parts[parts.length - 1].centerY() - s / 2;
+            wm.updateViewLayout(button, buttonAt);
+            return;
+        }
         if (boardAt == null || held || !Rect.intersects(boardAt, new Rect(buttonAt.x, buttonAt.y, buttonAt.x + s, buttonAt.y + s))) return;
         int[][] spots = {{buttonAt.x, boardAt.bottom + gap}, {buttonAt.x, boardAt.top - gap - s}, {boardAt.right + gap, buttonAt.y}, {boardAt.left - gap - s, buttonAt.y}};
         int[] best = null;
@@ -471,6 +486,7 @@ public final class WatchService extends Service {
         super.onConfigurationChanged(c);
         if (button == null || !measure()) return;
         boardAt = null;
+        parts = null;
         rooms = null;
         pads();
         clamp(buttonAt.width);
@@ -537,9 +553,51 @@ public final class WatchService extends Service {
             }
         };
         capture();
-        if (prefs.getBoolean("chess", false)) chess();
-        else helper.warmUp(1200); // kod ısınsın, ilk hamle de çabuk gelsin
+        if (game(prefs) == CHECKERS) helper.warmUp(1200); // kod ısınsın, ilk hamle de çabuk gelsin
+        else other();
         step.run();
+    }
+
+    static int game(SharedPreferences p) { return p.getInt("game", p.getBoolean("chess", false) ? CHESS : CHECKERS); }
+
+    /** Seçilen dama dışı oyuna geçer. */
+    private void other() {
+        if (game(prefs) == CHESS) chess(); else durak();
+    }
+
+    private void durak() {
+        Look l;
+        try (InputStream in = new BufferedInputStream(getAssets().open("durak.bin"))) {
+            l = Look.read(in);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        Seat s = new Seat(l, output, new Seat.Place() {
+            @Override public void at(Look l) { table(l); }
+        });
+        s.threads = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 1));
+        s.warmUp(600);
+        seat = s;
+    }
+
+    /** Durak masasının yeri: düğme kartların üstünde durmasın, gizleme hareketi boş yerlerde dinlensin. */
+    private void table(Look l) {
+        final Rect[] p = l == null ? null : new Rect[]{part(l, 0, 700, 1820, 922), part(l, 420, 130, 1400, 700), part(l, 20, 430, 420, 680), part(l, 1690, 350, 1790, 450)};
+        final Rect[] r = l == null ? null : new Rect[]{part(l, 40, 0, 560, 430), part(l, 1480, 130, 1810, 690), null, null, null};
+        ui.post(new Runnable() {
+            @Override public void run() {
+                if (stopped) return;
+                parts = p;
+                offBoard();
+                rooms = r;
+                pads();
+            }
+        });
+    }
+
+    private Rect part(Look l, int x0, int y0, int x1, int y1) {
+        float k = screenW / (float) shot.w;
+        return new Rect(Math.round(l.sx(x0) * k), Math.round(l.sy(y0) * k), Math.round(l.sx(x1) * k), Math.round(l.sy(y1) * k));
     }
 
     /** Satranca geçer: taşların saklanan görünüşünü okur; yoksa ilk dizilişi görünce öğrenir. */
@@ -574,12 +632,16 @@ public final class WatchService extends Service {
                 lastImage = SystemClock.uptimeMillis();
                 if (coach != null) coach.again(lastImage); // oku siler
                 coach = null;
+                if (seat != null) {
+                    seat.again();
+                    table(null);
+                }
+                seat = null;
                 auto.set(false);
                 helper.again(lastImage);
-                if (prefs.getBoolean("chess", false)) {
-                    chess();
-                    coach.again(SystemClock.uptimeMillis());
-                }
+                if (game(prefs) == CHECKERS) return;
+                other();
+                if (coach != null) coach.again(SystemClock.uptimeMillis()); else seat.again();
             }
         });
     }
@@ -629,6 +691,12 @@ public final class WatchService extends Service {
         // ekran değişmeyince yeni görüntü gelmez; karar için biraz daha bakılır, sonra beklenir
         if (hidden) helper.rest();
         if (shot.w == 0) return;
+        if (seat != null) {
+            if (now - lastImage > 6000) return;
+            seat.idle = hidden;
+            seat.frame(shot, now);
+            return;
+        }
         if (coach != null) {
             if (now - lastImage > 6000) return;
             coach.idle = hidden;
@@ -686,7 +754,7 @@ public final class WatchService extends Service {
             @Override public void run() {
                 if (helper == null) return;
                 lastImage = SystemClock.uptimeMillis();
-                if (coach != null) coach.again(lastImage); else helper.again(lastImage);
+                if (seat != null) seat.again(); else if (coach != null) coach.again(lastImage); else helper.again(lastImage);
             }
         });
     }
@@ -746,7 +814,7 @@ public final class WatchService extends Service {
 
     /** Otomatik oyun açılıp kapanınca: düğmede yeşil nokta, oynarken ekran kararmaz. */
     void auto() {
-        boolean on = Hand.on != null && prefs.getBoolean("auto", false) && !prefs.getBoolean("chess", false);
+        boolean on = Hand.on != null && prefs.getBoolean("auto", false) && game(prefs) == CHECKERS;
         button.auto(on);
         buttonAt.flags = on ? buttonAt.flags | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : buttonAt.flags & ~WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
         wm.updateViewLayout(button, buttonAt);

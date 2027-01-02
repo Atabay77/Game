@@ -156,21 +156,22 @@ public final class MainActivity extends Activity {
         page.addView(top);
         if (prefs.contains("error")) errorCard(prefs.getString("error", ""));
 
-        final boolean chess = prefs.getBoolean("chess", false);
-        gameCard(chess);
-        if (!chess) {
+        final int game = WatchService.game(prefs);
+        final boolean durak = game == WatchService.DURAK;
+        gameCard(game);
+        if (game == WatchService.CHECKERS) {
             modes();
             autoCard();
         }
 
         LinearLayout how = card("Nasıl kullanılır");
         how.addView(stepRow("1", "Başlat'a bas ve izin ver."));
-        how.addView(stepRow("2", "Oyunu aç. Sıra sendeyken mavi ok, oynayacağın taşı ve gideceği yeri gösterir."));
-        how.addView(stepRow("3", "Ok yanlış görünürse yuvarlak düğmeye dokun, baştan bakar."));
-        how.addView(stepRow("4", "Gizlemek için boş bir yere çift dokun, ikincisinde parmağını basılı tut: tahtanın yukarısı" + (Build.VERSION.SDK_INT >= 33 && !chess ? ", aşağısı ya da taş konmayan açık kareler" : " ya da aşağısı") + ". Geri getirmek için yine aynısını yap."));
+        how.addView(stepRow("2", durak ? "Oyunu aç. Sıra sendeyken mavi işaret, oynayacağın kartı ya da basacağın düğmeyi gösterir." : "Oyunu aç. Sıra sendeyken mavi ok, oynayacağın taşı ve gideceği yeri gösterir."));
+        how.addView(stepRow("3", durak ? "İşaret çıkmazsa ya da yanlış görünürse yuvarlak düğmeye dokun." : "Ok yanlış görünürse yuvarlak düğmeye dokun, baştan bakar."));
+        how.addView(stepRow("4", "Gizlemek için boş bir yere çift dokun, ikincisinde parmağını basılı tut: " + (durak ? "oyuncuların üstü" : "tahtanın yukarısı" + (Build.VERSION.SDK_INT >= 33 && game == WatchService.CHECKERS ? ", aşağısı ya da taş konmayan açık kareler" : " ya da aşağısı")) + ". Geri getirmek için yine aynısını yap."));
         how.addView(stepRow("5", "Kapatmak için yuvarlak düğmeyi sürükle, altta çıkan X'in içine bırak."));
 
-        if (!chess) rules();
+        if (game == WatchService.CHECKERS) rules();
 
         LinearLayout perms = card("İzin");
         LinearLayout row = new LinearLayout(this);
@@ -216,10 +217,18 @@ public final class MainActivity extends Activity {
     }
 
     /** Hangi oyun; yeni bir oyunun ekran görüntüsünden tanıtılması. */
-    private void gameCard(boolean chess) {
+    private void gameCard(int now) {
+        boolean chess = now == WatchService.CHESS;
         LinearLayout c = card("Oyun");
-        c.addView(choice("Dama", "Taşlar yerindeyken ya da oyunun ortasında, kendisi tanır", !chess, game(false)));
-        c.addView(choice("Satranç", "Yeni oyun açınca taşları kendisi tanır", chess, game(true)));
+        c.addView(choice("Dama", "Taşlar yerindeyken ya da oyunun ortasında, kendisi tanır", now == WatchService.CHECKERS, game(WatchService.CHECKERS)));
+        c.addView(choice("Satranç", "Yeni oyun açınca taşları kendisi tanır", chess, game(WatchService.CHESS)));
+        c.addView(choice("Durak", "Bota karşı, 36 kart, çevirmesiz. Kartları sayar", now == WatchService.DURAK, game(WatchService.DURAK)));
+        if (now == WatchService.DURAK) {
+            TextView note = text("Şimdilik yalnız bir oyunda çalışır: yatay ekranlı, tek bota karşı Durak (videosunu gönderdiğin). Yeni oyun başlamadan aç; ortasında açarsan daha önce çıkan kartları bilmez.", 13, SUB, false);
+            note.setPadding(0, dp(8), 0, 0);
+            c.addView(note);
+            return;
+        }
         TextView pick = text(learning ? "Bakıyor…" : "Ekran görüntüsünden tanıt", 15, 0xFFFFFFFF, true);
         pick.setPadding(dp(16), dp(9), dp(16), dp(9));
         pick.setBackground(round(STOP, 12));
@@ -240,11 +249,11 @@ public final class MainActivity extends Activity {
         c.addView(note);
     }
 
-    private Runnable game(final boolean chess) {
+    private Runnable game(final int game) {
         return new Runnable() {
             @Override public void run() {
-                if (prefs.getBoolean("chess", false) == chess) return;
-                prefs.edit().putBoolean("chess", chess).apply();
+                if (WatchService.game(prefs) == game) return;
+                prefs.edit().putInt("game", game).apply();
                 changed();
             }
         };
@@ -272,10 +281,10 @@ public final class MainActivity extends Activity {
                     if (p == null) said = "Bu resim açılmadı, başkasını seç.";
                     else if (p.chess != null) {
                         WatchService.save(app, p.chess);
-                        prefs.edit().putBoolean("chess", true).apply();
+                        prefs.edit().putInt("game", WatchService.CHESS).apply();
                         said = "Satranç tahtasını tanıdım. Oyunu açabilirsin.";
                     } else if (p.checkers) {
-                        prefs.edit().putBoolean("chess", false).apply();
+                        prefs.edit().putInt("game", WatchService.CHECKERS).apply();
                         said = "Dama tahtasını tanıdım. Oyunu açabilirsin.";
                     } else said = "Tanıyamadım. Oyun yeni başlamış olmalı, tahtanın önünde pencere olmamalı.";
                 } catch (IOException | RuntimeException | OutOfMemoryError e) {

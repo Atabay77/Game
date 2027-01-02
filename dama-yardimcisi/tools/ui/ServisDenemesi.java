@@ -559,7 +559,7 @@ public class ServisDenemesi {
         a.onActivityResult(3, android.app.Activity.RESULT_OK, new Intent().setData(u));
         for (int i = 0; i < 500 && org.robolectric.shadows.ShadowToast.getTextOfLatestToast() == null; i++) { Thread.sleep(20); Shadows.shadowOf(Looper.getMainLooper()).idle(); }
         Assert.assertEquals("Satranç tahtasını tanıdım. Oyunu açabilirsin.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
-        Assert.assertTrue(app.getSharedPreferences("dama", 0).getBoolean("chess", false));
+        Assert.assertEquals(WatchService.CHESS, WatchService.game(app.getSharedPreferences("dama", 0)));
         open();
         int[] l = new int[satranc.Pos.MAX];
         Random r = new Random(7);
@@ -588,7 +588,7 @@ public class ServisDenemesi {
         }
         Assert.assertEquals(View.GONE, s.pads[4].getVisibility()); // satrançta tahtanın üstünde görünmez pencere olmaz
         // programdan damaya geçilir, oyun açıkken
-        app.getSharedPreferences("dama", 0).edit().putBoolean("chess", false).commit();
+        app.getSharedPreferences("dama", 0).edit().putInt("game", WatchService.CHECKERS).commit();
         s.game();
         GameSim.View v = new GameSim.View();
         v.b = Rules.start();
@@ -596,6 +596,60 @@ public class ServisDenemesi {
         waitArrow(true);
         Assert.assertNull(s.coach);
         Assert.assertArrayEquals(v.b, s.helper.tracker.board());
+        close();
+    }
+
+    /** Durak: gerçek kaydın kareleri (-Dkayit=<klasör>) yatay ekranda; işaret doğru yerde mi, düğme kartlardan çekiliyor mu, gizlenince sayma sürüyor mu. */
+    @Test @Config(qualifiers = "w832dp-h384dp-land-450dpi") public void durak() throws Exception {
+        Assume.assumeNotNull(System.getProperty("kayit"));
+        RuntimeEnvironment.getApplication().getSharedPreferences("dama", 0).edit().putInt("game", WatchService.DURAK).commit();
+        open();
+        int marks = 0;
+        for (int n = 834; n <= 1060; n += 2) {
+            BufferedImage im = ImageIO.read(new File(System.getProperty("kayit"), String.format("f%04d.png", n))), o = new BufferedImage(1170, 540, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = o.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(im, 0, 0, 1170, 540, null);
+            FakeReader.screen = o;
+            for (int i = 0; i < 3 || FakeReader.screen != null && i < 200; i++) step();
+            if (n % 20 == 4) { // kayıt burada durmuş gibi: karar verilsin
+                for (int i = 0; i < 180 && (i < 40 || s.arrow.getVisibility() != View.VISIBLE); i++) step();
+                durak.Seat q = s.seat;
+                boolean on = s.arrow.getVisibility() == View.VISIBLE;
+                System.out.println((n - 1) / 10. + " " + q.game + " -> " + (!on ? "-" : q.move == durak.Brain.PASS ? "düğme" : durak.Cards.name(q.move)));
+                if (on) {
+                    marks++;
+                    Assert.assertTrue(q.move == durak.Brain.PASS || (q.game.mine >> q.move & 1) != 0);
+                    android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(2340, 1080, android.graphics.Bitmap.Config.ARGB_8888);
+                    android.graphics.Canvas c = new android.graphics.Canvas(b);
+                    android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+                    c.drawBitmap(android.graphics.BitmapFactory.decodeFile(System.getProperty("kayit") + String.format("/f%04d.png", n)), null, new android.graphics.Rect(0, 0, 2340, 1080), p);
+                    s.arrow.layout(0, 0, 2340, 1080);
+                    c.saveLayerAlpha(null, 200);
+                    s.arrow.draw(c);
+                    c.restore();
+                    WindowManager.LayoutParams at = (WindowManager.LayoutParams) s.button.getLayoutParams();
+                    s.button.layout(0, 0, at.width, at.height);
+                    c.translate(at.x, at.y);
+                    s.button.draw(c);
+                    EkranResmi.save(b, "durak" + n);
+                    // ekran yansıtması kendi işaretimizi de görür: okuma değişmemeli
+                    int move = q.move;
+                    String said = q.game.toString();
+                    BufferedImage own = new BufferedImage(1170, 540, BufferedImage.TYPE_INT_RGB);
+                    Graphics2D h = own.createGraphics();
+                    h.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                    h.drawImage(ImageIO.read(new File(System.getProperty("out"), "durak" + n + ".png")), 0, 0, 1170, 540, null);
+                    FakeReader.screen = own;
+                    for (int i = 0; i < 20; i++) step();
+                    Assert.assertEquals(said, q.game.toString());
+                    Assert.assertEquals(move, q.move);
+                    Assert.assertTrue("düğme kartların üstünde: " + at.x + "," + at.y, at.x > 1900 && at.y < 700);
+                }
+            }
+        }
+        Assert.assertTrue("işaret " + marks, marks >= 5);
+        Assert.assertEquals(View.VISIBLE, s.pads[0].getVisibility());
         close();
     }
 

@@ -56,9 +56,12 @@ public class EkranResmi {
         main("ana_gizli", s24, true, true, true, false);
         main("kucuk_izinsiz", small, false, false, false, false);
         main("ana_uzun", "w384dp-h2100dp-320dpi", true, true, false, true);
-        RuntimeEnvironment.getApplication().getSharedPreferences("dama", 0).edit().putBoolean("chess", true).commit();
+        RuntimeEnvironment.getApplication().getSharedPreferences("dama", 0).edit().putInt("game", WatchService.CHESS).commit();
         main("satranc_hazir", s24, true, false, false, true);
         main("satranc_kucuk", small, true, false, false, true);
+        RuntimeEnvironment.getApplication().getSharedPreferences("dama", 0).edit().putInt("game", WatchService.DURAK).commit();
+        main("durak_hazir", s24, true, false, false, true);
+        main("durak_uzun", "w320dp-h1300dp-320dpi", true, true, false, true);
     }
 
     @Test public void overlay() throws Exception {

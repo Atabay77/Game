@@ -31,6 +31,13 @@ public final class Game {
         clear();
     }
 
+    /** Masaya yeniden bakar; sayılan kartlar unutulmaz. */
+    void relook() {
+        prev = null;
+        known = false;
+        clear();
+    }
+
     private void clear() {
         java.util.Arrays.fill(low, -1);
         java.util.Arrays.fill(top, -1);
@@ -151,8 +158,9 @@ public final class Game {
             if (took) bot |= b; else gone |= b;
             attack = took;
         } else {
-            boolean took = open || (hand & b) != 0; // kartlar elimde
-            if (!took) gone |= b;
+            long played = mine & ~hand; // son kapattığım kart masada görülmemiş olabilir
+            boolean took = (hand & b) != 0 || open && played == 0; // kartlar elimde
+            if (!took) gone |= b | played;
             attack = !took;
         }
         clear();
@@ -161,9 +169,10 @@ public final class Game {
 
     /** Şimdi benden bir karar bekleniyor mu? */
     public boolean turn(long now) {
-        if (prev == null || !done || trump < 0 || mine == 0) return false;
+        if (prev == null || !done || trump < 0 || mine == 0 && button != Look.DONE && button != Look.GIVE) return false;
         if (button == Look.TAKE) { for (int i = 0; i < 6; i++) if (low[i] >= 0 && top[i] < 0) return !attack; return false; }
-        if (button == Look.DONE || button == Look.GIVE) return attack && table() != 0;
+        if (button == Look.GIVE) return attack && table() != 0;
+        if (button == Look.DONE) { for (int i = 0; i < 6; i++) if (low[i] >= 0 && top[i] < 0) return false; return attack && table() != 0; }
         return button == Look.NONE && table() == 0 && empty > 0 && now - Math.max(empty, since) > (!known ? 2500 : deck == 0 || Long.bitCount(mine) >= 6 ? 250 : 1200) && (!known || attack);
     }
 

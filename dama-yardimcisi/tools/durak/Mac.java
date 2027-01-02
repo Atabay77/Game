@@ -4,7 +4,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 
-/** Motorun kazanma oranı: java durak.Mac <rakip> <oyun> <tur> [tohum]; rakip: zayif, orta, iyi, sayan, motor:<tur> */
+/** Motorun kazanma oranı: java durak.Mac <rakip> <oyun> <tur> [tohum]; rakip: zayif, orta, cimri, sert, iyi, sayan, motor:<tur> */
 public class Mac {
     /** Bir oyuncunun gördükleri (kart sayma dahil). */
     static final class Eye {
@@ -44,6 +44,25 @@ public class Mac {
         return c < 0 || w.pass() && w.phase != World.DEFEND && c / 9 == w.trump && w.left > 0 ? World.PASS : c;
     }
 
+    static int miser(World w) { // kozunu saklar: deste varken küçük karta koz vermez, büyük kart eklemez
+        long m = w.moves(), t = Cards.suitMask(w.trump);
+        if (w.left > 0) m = w.table == 0 && (m & ~t) == 0 ? m : w.phase == World.DEFEND && Long.numberOfTrailingZeros(w.open) % 9 >= 5 ? m : m & ~t;
+        int c = World.low(m, w.trump);
+        return c < 0 || w.pass() && w.phase != World.DEFEND && w.left > 0 && c % 9 > 5 ? World.PASS : c;
+    }
+
+    static int fierce(World w) { // bastırır: en çok olan rütbeyle saldırır, her şeyi ekler, hep kapatır
+        long m = w.moves(), t = Cards.suitMask(w.trump);
+        if (m == 0) return World.PASS;
+        if (w.table != 0 || w.phase == World.DEFEND) return World.low(m, w.trump);
+        int best = -1, bv = -99;
+        for (long k = m; k != 0; k &= k - 1) {
+            int c = Long.numberOfTrailingZeros(k), v = 4 * Long.bitCount(m & Cards.rankMask(c % 9)) - c % 9 - (c / 9 == w.trump ? 20 : 0);
+            if (v > bv) { bv = v; best = c; }
+        }
+        return best;
+    }
+
     /** 1: ben (0) kazandım, 0: kaybettim, 0.5 berabere. */
     static double game(String foe, int rounds, long seed, int threads, long millis) {
         Random r = new Random(seed);
@@ -66,6 +85,8 @@ public class Mac {
             if (p == 0) m = b[0].think(info(w, 0, e[0], tc), millis, rounds, threads, seed * 1000 + ply);
             else if (foe.equals("zayif")) m = weak(w, r);
             else if (foe.equals("orta")) m = plain(w);
+            else if (foe.equals("cimri")) m = miser(w);
+            else if (foe.equals("sert")) m = fierce(w);
             else if (foe.equals("iyi")) m = w.quick(dice);
             else if (foe.equals("sayan")) { // sade oyuncu + deste bitince kusursuz
                 Brain.Info f = info(w, 1, e[1], tc);

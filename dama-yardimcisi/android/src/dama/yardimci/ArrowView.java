@@ -31,6 +31,24 @@ final class ArrowView extends View {
         invalidate();
     }
 
+    /** Oynanacak kartın üstündeki şerit ve içinde oku. */
+    private void badge(Canvas c, Arrow a) {
+        float r = a.ring, x = a.x[0], y = a.y[0], s = -a.badge * r;
+        fill.setColor(0xFFFFFFFF);
+        c.drawRoundRect(x - a.half, y - r, x + a.half, y + r, r * .45f, r * .45f, fill);
+        fill.setColor(BLUE);
+        float e = r * .12f;
+        c.drawRoundRect(x - a.half + e, y - r + e, x + a.half - e, y + r - e, r * .36f, r * .36f, fill);
+        head.rewind();
+        head.moveTo(x, y + s * .6f);
+        head.lineTo(x - r * .5f, y + s * .02f);
+        head.lineTo(x + r * .5f, y + s * .02f);
+        head.close();
+        fill.setColor(0xFFFFFFFF);
+        c.drawPath(head, fill);
+        c.drawRect(x - r * .2f, Math.min(y, y - s * .55f), x + r * .2f, Math.max(y, y - s * .55f), fill);
+    }
+
     @Override protected void onDraw(Canvas c) {
         Arrow a = arrow;
         if (a == null) return;
@@ -38,6 +56,11 @@ final class ArrowView extends View {
         c.save();
         c.translate(-at[0], -at[1]);
         c.scale(scale, scale);
+        if (a.badge != 0) {
+            badge(c, a);
+            c.restore();
+            return;
+        }
         int n = a.x.length - 1;
         way.rewind();
         way.moveTo(a.startX, a.startY);

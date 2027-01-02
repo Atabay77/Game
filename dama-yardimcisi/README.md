@@ -1,9 +1,9 @@
 # Dama Yardımcısı
 
-**İndir:** [DamaYardimcisi-1.2.0.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.2.0.apk) (4,7 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
+**İndir:** [DamaYardimcisi-1.3.0.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.3.0.apk) (4,7 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
 VPN'siz (Türkmenistan): [da.gd/tmdama2](https://da.gd/tmdama2) → GitLab'daki kopya. Yeni sürümden sonra `tools/gitlab_koy.py` çalıştırılınca güncellenir, link değişmez.
 
-Ekrandaki dama ya da satranç oyununa bakar, sıra sana gelince oynayacağın taşı ve gideceği yeri mavi okla gösterir.
+Ekrandaki dama, satranç ya da Durak oyununa bakar, sıra sana gelince oynayacağın taşı ve gideceği yeri mavi okla (Durak'ta oynayacağın kartı ya da basacağın düğmeyi mavi şeritle) gösterir.
 Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz, hiçbir yere bir şey göndermez. İstenirse botla reyting oyunlarını kendisi açıp oynar (Otomatik oyun).
 
 ## Kurulum ve kullanım
@@ -21,9 +21,12 @@ Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz
    «Рейтинговая игра с ботом»a basar, oynar, bitince «В меню» ile dönüp yenisini açar. Yalnız kendi açtığı bot oyununda dokunur, başka oyunda sadece ok gösterir.
    Durdurmak: gizle ya da ana ekranda kapat. Oyun, kendi kendine oynayan hesapları kapatabilir.
 
-Oyun ana ekranda seçilir: **Dama** ya da **Satranç**. Satrançta taşların görünüşü ilk dizilişten öğrenilir: yeni oyun açılınca kendisi öğrenir ve saklar, ya da
+Oyun ana ekranda seçilir: **Dama**, **Satranç** ya da **Durak**. Satrançta taşların görünüşü ilk dizilişten öğrenilir: yeni oyun açılınca kendisi öğrenir ve saklar, ya da
 yeni başlamış oyunun ekran görüntüsü «Ekran görüntüsünden tanıt» ile seçilir (internet gerekmez). Oyun modları ve otomatik oyun yalnız damadadır; satrançta hep en güçlü hamle gösterilir.
 Satranç yardımı da bota karşı oyunlar içindir.
+
+Durak şimdilik tek bir oyunda çalışır: yatay ekranlı, tek bota karşı, 36 kartlı, çevirmesiz. Çıkan ve botun aldığı kartları sayar; bunun için oyun başlamadan açılmalı.
+Yuvarlak düğmeye dokunmak ve gizlemek saydıklarını unutturmaz.
 
 Damada oyun modu ana ekranda seçilir, oyun sürerken de değişir: Kazanma, Kombo, Dalga geçme, Kaybeder gibi yapıp kazanma, Büyük kombo.
 
@@ -49,7 +52,10 @@ Oyunda başka kurala uyan bir hamle görülürse program kendisi değiştirir.
 | `src/satranc/Eye.java` | Satranç taşlarını ilk dizilişten öğrenir ve okur; şah ile vezirin yarım kalan kalıbını oyun sürerken tamamlar |
 | `src/satranc/Coach.java` | Satranç oyununu ekrandan takip eder, sıra sendeyse oku verir |
 | `android/` | Program: tek ekran, ekran yakalama servisi, ok, yuvarlak düğme, X, dokunan servis (`Hand`) |
-| `src/durak`, `tools/durak`, `veri/durak.bin` | Yapılıyor: bota karşı Durak (ekran okuma, kart sayma, motor); programda daha yok |
+| `src/durak/Look.java` | Durak ekranını okur: el, masa (eğik masa kuşbakışına çevrilir), deste, koz, düğme (kalıplar `veri/durak.bin`) |
+| `src/durak/Game.java` | Kim saldırıyor, hangi kart kimde, hangisi çıktı (kart sayma) |
+| `src/durak/Brain.java`, `World.java` | Bilinmeyen kartları binlerce kez dağıtıp hamle ağacı büyütür; deste bitince kesin hesap |
+| `src/durak/Seat.java` | Hepsini birleştirir, işaretin yerini verir |
 
 `src/dama` Android'e bağlı değildir; aynı kod bilgisayarda da çalışır ve orada denenir.
 
@@ -68,9 +74,21 @@ kurulsun diye aynı anahtarla imzalanmalıdır (sertifika SHA-256: `0d5391e4…d
 - `tools/dama/Feda` taş verince ne olduğunu sayar: rakip bir hamlede kaç taş alabiliyor, geri alınıyor mu.
 - `tools/satranc`: `Dene perft` kuralları bilinen hamle sayılarıyla karşılaştırır, `Ekran` taklit satranç ekranlarında okumayı, `Oyun` animasyonlu bütün oyunları, `Foto` resimdeki oyunu tanımayı dener;
   `Kiyas` motoru gücü sınırlanmış Stockfish'le oynatır (yalnız ölçmek için, programda yoktur).
+- `tools/durak`: `Takip` oyun kaydının karelerini baştan sona izler, `Oyun` ekran okumasını taklit ederek bütün oyunlarda takibi ve saymayı, `Mac` kazanma oranını dener (rakip: zayif, orta, cimri, sert, iyi, sayan, motor:<tur>).
 - `tools/gitlab_koy.py` son APK'yı VPN'siz indirme için GitLab'a koyar (botun sunucusunda çalışır; anahtar orada durur, depoda yoktur).
 
 ## Çalışma günlüğü
+
+**02.01.2027 — 1.3.0** (kullanıcı: «bu dama iyi, Durak için kart sayma gibi yapabilir misin», «aşırı güçlü, %90-95 kazanma oranı istiyorum», «en düşük bot bu, daha güçlüleri var»)
+- **Durak** ana ekranda üçüncü oyun. Kullanıcının kaydındaki oyun: 2 kişi, 36 kart, çevirmesiz, yatay ekran. İşaret kartın altındaki, okumanın bakmadığı şeride çizilir; yuvarlak düğme kartların üstünde durmaz.
+- **Motor:** botun eline ve desteye bilinenlere uygun rastgele dağıtım, tek ortak hamle ağacı (ISMCTS), 8 kart ve altında oyun sonu atılmaz, hesaplanır. Ağaçta bot yarı yarıya «sade oyuncu» gibi oynatılır: sade botlara karşı %78'den %90'a çıkardı.
+  Denenip alınmayan: botun oynadığından elini tahmin etme (kazanç 0), çok sayıda küçük ağaç (fark yok).
+- **Kazanma oranı** (karar başına 20.000 deneme, 150-200 oyun; telefonda süre 1 sn): rastgele bot %100, hep bastıran %96, kozunu saklayan %93, en küçük kartı oynayan %87-89, aklı başında %89, kart sayıp sonunu kusursuz oynayan %72-75 (kalanların %3-5'i beraberlik).
+  Kıyas: bütün kartları gören biri aynı botlara karşı %95, sonuncuya karşı %85 kazanıyor; Durak'ta şansın payı bu. Oyunun güçlü botlarının nasıl oynadığı bilinmiyor.
+- **Denemeler:** 145 saniyelik kayıt baştan sona doğru izlendi. Taklit: 750 x 3 oyun, 100.000 karar, hata 1; APK koduyla 360 x 3 oyunda 1 (ortasından izlenen oyunda botun kart sayısı bilinmediği için). Servis denemesi gerçek kayıt kareleriyle, kendi işaretimiz ekrandayken okuma değişmiyor.
+  Yalnız bir oyunun kaydı var; oyunun bitiş ekranı ve yeni oyunun dağıtılışı görülmedi.
+- İkinci video (DURAK3D) internette gerçek kişilerle, ortaya çip konarak oynanan oyun: ona yardım eklenmedi.
+- Eski denemeler (dama 80 konum, 6 servis; satranç 24 oyun) aynı sonuçla geçti.
 
 **02.01.2027 — 1.2.0** (kullanıcı: «başka bu tarz oyunlar için sadece oyun kutusunun ekranının fotoğrafını yükleme yapsak ve onu algılayıp onu da anlasa», «şah-mat modunu da aynı şekilde ekle»)
 - **Satranç:** yeni motor (bit tahtası, alfa-beta). Kurallar 6 bilinen konumda 42 milyon hamleyle aynı sayıyı verdi. Hamle başına 0,1 sn ile, Elo'su sınırlanmış Stockfish 16'ya (0,05 sn) karşı: 1800 → %95 (20 oyun), 2200 → %91 (17), 2600 → %71 (12).
