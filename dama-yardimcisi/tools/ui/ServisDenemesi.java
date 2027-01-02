@@ -542,6 +542,68 @@ public class ServisDenemesi {
     }
 
     /** Otomatik oyun: gerçek menü ve bitiş görüntüsüyle iki oyun; kendisinin açmadığı oyuna dokunmaz, tutmayan dokunuşu yineler. */
+    /** Satranç: fotoğraftan tanıtma, ok, rakibin hamlesi, gizleme, damaya dönüş. */
+    @Test public void chess() throws Exception {
+        final satranc.Ekran e = new satranc.Ekran(new Random(3));
+        satranc.Pos b = satranc.Pos.start();
+        File photo = new File(System.getProperty("java.io.tmpdir"), "satranc.png");
+        ImageIO.write(e.big(2).draw(satranc.Ekran.screen(b, true)), "png", photo);
+        android.net.Uri u = android.net.Uri.parse("content://resim/1");
+        android.content.Context app = RuntimeEnvironment.getApplication();
+        for (int i = 0; i < 2; i++) Shadows.shadowOf(app.getContentResolver()).registerInputStreamSupplier(u, new java.util.function.Supplier<java.io.InputStream>() {
+            @Override public java.io.InputStream get() {
+                try { return new java.io.FileInputStream(photo); } catch (java.io.IOException x) { throw new RuntimeException(x); }
+            }
+        });
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.onActivityResult(3, android.app.Activity.RESULT_OK, new Intent().setData(u));
+        for (int i = 0; i < 500 && org.robolectric.shadows.ShadowToast.getTextOfLatestToast() == null; i++) { Thread.sleep(20); Shadows.shadowOf(Looper.getMainLooper()).idle(); }
+        Assert.assertEquals("Satranç tahtasını tanıdım. Oyunu açabilirsin.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        Assert.assertTrue(app.getSharedPreferences("dama", 0).getBoolean("chess", false));
+        open();
+        int[] l = new int[satranc.Pos.MAX];
+        Random r = new Random(7);
+        for (int ply = 0; ply < 20 && b.legal(l) > 0; ply++) {
+            boolean mine = b.stm == 0;
+            FakeReader.screen = e.draw(satranc.Ekran.screen(b, true));
+            long t0 = System.nanoTime();
+            for (int i = 0; i < 600; i++) {
+                step();
+                if (mine ? s.arrow.getVisibility() == View.VISIBLE && s.coach != null && s.coach.pos != null && java.util.Arrays.equals(s.coach.pos.at, b.at) : s.arrow.getVisibility() != View.VISIBLE && i > 12) break;
+            }
+            int n = b.legal(l), m = 0;
+            if (mine) {
+                Assert.assertEquals("ok yok, hamle " + ply, View.VISIBLE, s.arrow.getVisibility());
+                Arrow k = s.arrow.arrow;
+                for (int i = 0; i < n; i++) if (on(e, k, 0, l[i] & 63) && on(e, k, 1, l[i] >> 6 & 63)) m = l[i];
+                Assert.assertNotEquals("geçersiz ok, hamle " + ply, 0, m);
+                System.out.printf("%s puan %d, derinlik %d, %.0f ms%n", satranc.Pos.name(m), s.coach.score, s.coach.depth, (System.nanoTime() - t0) / 1e6);
+            } else {
+                Assert.assertNotEquals("ok gizlenmedi, hamle " + ply, View.VISIBLE, s.arrow.getVisibility());
+                m = l[r.nextInt(n)];
+            }
+            e.mark1 = satranc.Pos.from(m) ^ 56;
+            e.mark2 = satranc.Pos.to(m) ^ 56;
+            b.play(m);
+        }
+        Assert.assertEquals(View.GONE, s.pads[4].getVisibility()); // satrançta tahtanın üstünde görünmez pencere olmaz
+        // programdan damaya geçilir, oyun açıkken
+        app.getSharedPreferences("dama", 0).edit().putBoolean("chess", false).commit();
+        s.game();
+        GameSim.View v = new GameSim.View();
+        v.b = Rules.start();
+        FakeReader.screen = draw(v);
+        waitArrow(true);
+        Assert.assertNull(s.coach);
+        Assert.assertArrayEquals(v.b, s.helper.tracker.board());
+        close();
+    }
+
+    static boolean on(satranc.Ekran e, Arrow a, int i, int square) {
+        int q = square ^ 56;
+        return Math.abs(a.x[i] - e.x - ((q & 7) + .5f) * e.cell) < 4 && Math.abs(a.y[i] - e.y - ((q >> 3) + .5f) * e.cell) < 4;
+    }
+
     @Test public void playsAlone() throws Exception {
         Assume.assumeNotNull(System.getProperty("menu"));
         final BufferedImage menu = half(System.getProperty("menu")), end = half(System.getProperty("bitis"));

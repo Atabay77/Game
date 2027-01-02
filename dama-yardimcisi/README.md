@@ -1,9 +1,9 @@
 # Dama Yardımcısı
 
-**İndir:** [DamaYardimcisi-1.1.0.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.1.0.apk) (4,7 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
+**İndir:** [DamaYardimcisi-1.2.0.apk](https://github.com/Atabay77/Game/raw/claude/fervent-ritchie-9os26e/dama-yardimcisi/DamaYardimcisi-1.2.0.apk) (4,7 MB, Android 8 ve üstü, bütün telefonlar). Eskisini silmeden üstüne kurulur; sonra programı açıp yeniden **Başlat**'a bas.
 VPN'siz (Türkmenistan): [da.gd/tmdama2](https://da.gd/tmdama2) → GitLab'daki kopya. Yeni sürümden sonra `tools/gitlab_koy.py` çalıştırılınca güncellenir, link değişmez.
 
-Ekrandaki dama oyununa bakar, sıra sana gelince oynayacağın taşı ve gideceği yeri mavi okla gösterir.
+Ekrandaki dama ya da satranç oyununa bakar, sıra sana gelince oynayacağın taşı ve gideceği yeri mavi okla gösterir.
 Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz, hiçbir yere bir şey göndermez. İstenirse botla reyting oyunlarını kendisi açıp oynar (Otomatik oyun).
 
 ## Kurulum ve kullanım
@@ -21,7 +21,11 @@ Bilgisayara (bota) karşı oynarken yardım için yapıldı. İnternet kullanmaz
    «Рейтинговая игра с ботом»a basar, oynar, bitince «В меню» ile dönüp yenisini açar. Yalnız kendi açtığı bot oyununda dokunur, başka oyunda sadece ok gösterir.
    Durdurmak: gizle ya da ana ekranda kapat. Oyun, kendi kendine oynayan hesapları kapatabilir.
 
-Oyun modu ana ekranda seçilir, oyun sürerken de değişir: Kazanma, Kombo, Dalga geçme, Kaybeder gibi yapıp kazanma, Büyük kombo.
+Oyun ana ekranda seçilir: **Dama** ya da **Satranç**. Satrançta taşların görünüşü ilk dizilişten öğrenilir: yeni oyun açılınca kendisi öğrenir ve saklar, ya da
+yeni başlamış oyunun ekran görüntüsü «Ekran görüntüsünden tanıt» ile seçilir (internet gerekmez). Oyun modları ve otomatik oyun yalnız damadadır; satrançta hep en güçlü hamle gösterilir.
+Satranç yardımı da bota karşı oyunlar içindir.
+
+Damada oyun modu ana ekranda seçilir, oyun sürerken de değişir: Kazanma, Kombo, Dalga geçme, Kaybeder gibi yapıp kazanma, Büyük kombo.
 
 Kural: «Hepsi 1 kare gider» (taş sadece öne gider ve alır, dam da 1 kare gider; Amerikan / İngiliz daması), aynısı ama taş geriye de alır, ya da «Rus daması».
 Oyunda başka kurala uyan bir hamle görülürse program kendisi değiştirir.
@@ -40,6 +44,10 @@ Oyunda başka kurala uyan bir hamle görülürse program kendisi değiştirir.
 | `src/dama/Style.java` | Oyun modları: motorun bulduğu hamleler arasından moda uyanı seçer |
 | `src/dama/Free.java` | Tahtanın çevresinde oyunun düğmesi olmayan boş yerler (basılı tutma orada dinlenir) |
 | `src/dama/Auto.java`, `Screens.java` | Otomatik oyun: ne zaman nereye dokunulacağı; menüyü ve bitiş ekranını düğme yazılarından tanıma (`veri/ekran.bin`, `tools/ekran_kalip.py` keser) |
+| `src/dama/Photo.java` | Seçilen ekran görüntüsünde hangi oyun var (satranç / dama / tanınmadı) |
+| `src/satranc/Pos.java`, `Eval.java`, `Engine.java` | Satranç: kurallar, konum puanı, hamle arama |
+| `src/satranc/Eye.java` | Satranç taşlarını ilk dizilişten öğrenir ve okur; şah ile vezirin yarım kalan kalıbını oyun sürerken tamamlar |
+| `src/satranc/Coach.java` | Satranç oyununu ekrandan takip eder, sıra sendeyse oku verir |
 | `android/` | Program: tek ekran, ekran yakalama servisi, ok, yuvarlak düğme, X, dokunan servis (`Hand`) |
 | `src/durak`, `tools/durak`, `veri/durak.bin` | Yapılıyor: bota karşı Durak (ekran okuma, kart sayma, motor); programda daha yok |
 
@@ -58,9 +66,20 @@ kurulsun diye aynı anahtarla imzalanmalıdır (sertifika SHA-256: `0d5391e4…d
 - `tools/ui/EkranResmi` programın ekranlarını çizer, `tools/ui/ServisDenemesi` ekran yakalama servisini baştan sona çalıştırır (Robolectric).
 - `tools/dama/Lab` motorları karşılaştırır ve öğrenme oyunları üretir, `Train` puan tablolarını, `EndsBuild` oyun sonu tablolarını yapar.
 - `tools/dama/Feda` taş verince ne olduğunu sayar: rakip bir hamlede kaç taş alabiliyor, geri alınıyor mu.
+- `tools/satranc`: `Dene perft` kuralları bilinen hamle sayılarıyla karşılaştırır, `Ekran` taklit satranç ekranlarında okumayı, `Oyun` animasyonlu bütün oyunları, `Foto` resimdeki oyunu tanımayı dener;
+  `Kiyas` motoru gücü sınırlanmış Stockfish'le oynatır (yalnız ölçmek için, programda yoktur).
 - `tools/gitlab_koy.py` son APK'yı VPN'siz indirme için GitLab'a koyar (botun sunucusunda çalışır; anahtar orada durur, depoda yoktur).
 
 ## Çalışma günlüğü
+
+**02.01.2027 — 1.2.0** (kullanıcı: «başka bu tarz oyunlar için sadece oyun kutusunun ekranının fotoğrafını yükleme yapsak ve onu algılayıp onu da anlasa», «şah-mat modunu da aynı şekilde ekle»)
+- **Satranç:** yeni motor (bit tahtası, alfa-beta). Kurallar 6 bilinen konumda 42 milyon hamleyle aynı sayıyı verdi. Hamle başına 0,1 sn ile, Elo'su sınırlanmış Stockfish 16'ya (0,05 sn) karşı: 1800 → %95 (20 oyun), 2200 → %91 (17), 2600 → %71 (12).
+- **Görünüş öğrenme:** hangi oyun olduğu bilinmeden, ilk dizilişte hangi karede hangi taşın durduğu belli olduğundan taşların resmi oradan kesilir; internet ve yapay zekâ gerekmez. Aynı taşın açık ve koyu karedeki hali karşılaştırılıp zemin ayıklanır.
+- **Takip:** hamle 0,18 sn değişmeden durunca kabul edilir; arada kaçan hamle, tahtanın çevrilmesi, oyunun ortasından başlama (boyalı kareden sıra kimde anlaşılır), rok, geçerken alma, terfi var. Ortadan başlayınca şah ve kale yerindeyse rok hakkı var sayılır, yanlış olabilir.
+- **Ekran görüntüsünden tanıtma:** ana ekranda «Oyun» kartı. Dama görüntüsü oyunun ortasından da tanınır.
+- Deneme: 3 yazı tipinden taşlar, 6 tahta, 4 taş rengi, damar / gölge / harf karışımı taklit ekranlar. 48 görünüşte 36.864 karede yanlış 0; son haliyle 64 oyunda takılma 0, yanlış ok 0; fotoğraftan öğrenerek 42 oyunda da 0. Önceki turlarda bulunan takılmalar (titreyen tahta yeri, okun örttüğü kare,
+  yarım vezir kalıbı, iki açıklamaya uyan ekran) düzeltildi. Gerçek dama ekranları «dama» sayıldı, satranç sayılmadı. Servis denemesi: fotoğraf → ok → 20 yarım hamle → damaya dönüş; eski 6 servis ve 2 ekran denemesi geçti, damada 80 konumda 1.1.0 ile aynı hamleler.
+- **Gerçek bir satranç uygulamasının ekranıyla denenmedi** (elimizde görüntü yok). Eğik / üç boyutlu tahtalar okunmaz.
 
 **02.01.2027 — 1.1.0** (kullanıcı: «X sürüklemeye başladığı anda çıksın», «çift tıklayıp basılı tutunca gizlesin, aynısıyla geri gelsin», «kendi kendine oynasın, bitince menüye dönüp bota karşı reyting oyunu açsın», «1 taş veriyor, karşı taraf 2-3 alıyor: bunu bilerek mi yapıyor», «kombo modunda çalışsın her zaman»)
 - **X** düğme sürüklenmeye başlayınca hemen çıkar (basılı tutunca da çıkar). **Gizleme:** dokun + 0,4 sn içinde yeniden dokunup 0,4 sn basılı tut; tek başına basılı tutmak artık bir şey yapmaz.

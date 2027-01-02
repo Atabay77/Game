@@ -7,16 +7,27 @@ public final class Arrow implements Reader.Mask {
     public final float ring, line, head;
     private final float pad;
 
-    public Arrow(Reader.Board b, int[] path, float pad) {
-        x = new float[path.length];
-        y = new float[path.length];
-        for (int i = 0; i < path.length; i++) {
-            x[i] = b.cx(path[i]);
-            y[i] = b.cy(path[i]);
-        }
-        ring = .47f * b.cell;
-        line = .13f * b.cell;
-        head = .36f * b.cell;
+    public Arrow(Reader.Board b, int[] path, float pad) { this(b.cell, xs(b, path), ys(b, path), pad); }
+
+    private static float[] xs(Reader.Board b, int[] path) {
+        float[] r = new float[path.length];
+        for (int i = 0; i < r.length; i++) r[i] = b.cx(path[i]);
+        return r;
+    }
+
+    private static float[] ys(Reader.Board b, int[] path) {
+        float[] r = new float[path.length];
+        for (int i = 0; i < r.length; i++) r[i] = b.cy(path[i]);
+        return r;
+    }
+
+    /** Karelerin ortaları ve bir karenin boyu. */
+    public Arrow(float cell, float[] x, float[] y, float pad) {
+        this.x = x;
+        this.y = y;
+        ring = .47f * cell;
+        line = .13f * cell;
+        head = .36f * cell;
         this.pad = pad;
         // çizgi taşın üstünü örtmesin: halkadan başlar
         float dx = x[1] - x[0], dy = y[1] - y[0], l = (float) Math.sqrt(dx * dx + dy * dy);

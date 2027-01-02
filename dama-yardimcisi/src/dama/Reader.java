@@ -14,7 +14,13 @@ public final class Reader {
         public boolean mirror;
         /** Taş konan kareler öbürlerinden koyu mu? */
         boolean dark;
+        /** Satranç tahtası: taşlar iki renk karede de durur, yalnız köşelere bakılır. */
+        public boolean full;
         public float quality;
+
+        /** Satranç karesinin ekrandaki ortası (sütun ve satır sol üstten, 0-7). */
+        public float mx(int c) { return x + (c + .5f) * cell; }
+        public float my(int r) { return y + (r + .5f) * cell; }
 
         /** Oynanan karenin ekrandaki ortası. */
         public float cx(int s) { return x + (col(s) + .5f) * cell; }
@@ -94,7 +100,10 @@ public final class Reader {
     // ---- tahtayı bulma ----
 
     /** Tahtayı arar; bulamazsa null. */
-    public static Board find(Frame f) {
+    public static Board find(Frame f) { return find(f, false); }
+
+    /** full: satranç tahtası (bütün karelerde taş olabilir). */
+    public static Board find(Frame f, boolean full) {
         int dw = 180, step = Math.max(1, Math.round(f.w / (float) dw));
         dw = f.w / step;
         int dh = f.h / step;
@@ -108,15 +117,32 @@ public final class Reader {
                 sum[(y + 1) * (dw + 1) + x + 1] = sum[y * (dw + 1) + x + 1] + line;
             }
         }
-        float best = 0, bx = 0, by = 0, bc = 0;
-        for (float c = Math.min(dw, dh) * .55f / 8; c * 8 <= Math.min(dw, dh) + 1; c += .4f)
+        float[][] best = new float[40][]; // her kare boyunun en iyi yeri: puan, x, y, kare
+        int sizes = 0;
+        for (float c = Math.min(dw, dh) * .55f / 8; c * 8 <= Math.min(dw, dh) + 1; c += .4f, sizes++) {
+            best[sizes] = new float[4];
             for (float y = 0; y + 8 * c <= dh; y += 2)
                 for (float x = 0; x + 8 * c <= dw + 1; x += 2) {
                     if (!promising(sum, dw, dh, x, y, c)) continue;
-                    float q = contrast(sum, dw, dh, x, y, c);
-                    if (q > best) { best = q; bx = x; by = y; bc = c; }
+                    float q = contrast(sum, dw, dh, x, y, c, full);
+                    if (q > best[sizes][0]) best[sizes] = new float[]{q, x, y, c};
                 }
-        if (best < 2) return null;
+        }
+        // damada en iyisi yeter; satrançta taşlar köşeleri örtünce en yüksek puan kaymış bir yerde olabilir, sıradakiler de denenir
+        for (int tries = full ? 6 : 1; tries > 0; tries--) {
+            int k = 0;
+            for (int i = 1; i < sizes; i++) if (best[i][0] > best[k][0]) k = i;
+            if (best[k][0] < (full ? 1.2f : 2)) return null;
+            Board b = place(f, full, sum, dw, dh, step, best[k].clone());
+            if (b != null) return b;
+            best[k][0] = 0;
+        }
+        return null;
+    }
+
+    /** Kaba yerin yakınında ince arar; orada tahta yoksa null. */
+    private static Board place(Frame f, boolean full, int[] sum, int dw, int dh, int step, float[] at) {
+        float best = at[0], bx = at[1], by = at[2], bc = at[3];
         // yakınında daha ince ara (önce küçük resimde, sonra gerçek piksellerde)
         for (float st = 1; st >= .25f; st /= 2)
             for (boolean go = true; go; ) {
@@ -124,7 +150,7 @@ public final class Reader {
                 for (int k = 0; k < 6; k++) {
                     float d = (k & 1) == 0 ? st : -st, x = bx + (k < 2 ? d : 0), y = by + (k / 2 == 1 ? d : 0), c = bc;
                     if (k >= 4) { c += d / 8; x -= d / 2; y -= d / 2; }
-                    float q = contrast(sum, dw, dh, x, y, c);
+                    float q = contrast(sum, dw, dh, x, y, c, full);
                     if (q > best) { best = q; bx = x; by = y; bc = c; go = true; }
                 }
             }
@@ -133,6 +159,12 @@ public final class Reader {
         b.y = by * step;
         b.cell = bc * step;
         for (int i = 0; i < 3; i++) if (!align(f, b)) return null;
+        if (full) {
+            b.full = true;
+            b.dark = light(patch(f, b.x + 7.1f * b.cell, b.y + 7.9f * b.cell, .03f * b.cell)) > light(patch(f, b.x + 7.1f * b.cell, b.y + 6.9f * b.cell, .03f * b.cell));
+            b.quality = check(f, b);
+            return b.quality < 1.2f ? null : b;
+        }
         // taşlar hangi renkteki karelerde: ortası köşelerinden belirgin farklı olan kareler; hiç taş yoksa koyu kareler
         int[] pieces = new int[2], tone = new int[2];
         for (int r = 0; r < 8; r++)
@@ -153,20 +185,21 @@ public final class Reader {
     }
 
     /** Tahtanın yerini bir daha ölçer (açılırken hareket ediyor olabilir). Belirgin kaydıysa true. */
-    static boolean moved(Frame f, Board b) {
+    public static boolean moved(Frame f, Board b) {
         Board n = new Board();
         n.x = b.x;
         n.y = b.y;
         n.cell = b.cell;
         if (!align(f, n)) return false;
-        boolean far = Math.abs(n.x - b.x) + Math.abs(n.y - b.y) + 8 * Math.abs(n.cell - b.cell) >= .04f * b.cell;
+        boolean far = Math.abs(n.x - b.x) + Math.abs(n.y - b.y) + 8 * Math.abs(n.cell - b.cell) >= (b.full ? .15f : .04f) * b.cell; // satrançta taşlar çizgileri örter, ölçüm biraz oynar
+        if (b.full && !far) return false;
         b.x = n.x;
         b.y = n.y;
         b.cell = n.cell;
         return far;
     }
 
-    static int light(int c) { return (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); }
+    public static int light(int c) { return (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); }
 
     private static float box(int[] sum, int w, int h, float x, float y, int r) {
         int x0 = Math.max(0, Math.round(x) - r), y0 = Math.max(0, Math.round(y) - r), x1 = Math.min(w, Math.round(x) + r), y1 = Math.min(h, Math.round(y) + r);
@@ -186,8 +219,9 @@ public final class Reader {
     }
 
     /** İki kare renginin ayrılığı (standart sapmaya göre). Bir renk hep boş karelerdir (orta + köşe), öbürü taşlı (sadece köşe). */
-    private static float contrast(int[] sum, int w, int h, float x, float y, float c) {
+    private static float contrast(int[] sum, int w, int h, float x, float y, float c, boolean full) {
         float m0 = 0, m1 = 0, v0 = 0, v1 = 0, c0 = 0, c1 = 0, w0 = 0, w1 = 0, o = .38f * c;
+        int[][] all = new int[2][full ? 128 : 0];
         for (int i = 0; i < 8; i++)
             for (int j = 0; j < 8; j++) {
                 float cx = x + (j + .5f) * c, cy = y + (i + .5f) * c, s = 0, q = 0;
@@ -195,11 +229,38 @@ public final class Reader {
                     float l = box(sum, w, h, cx + ((k & 1) == 0 ? -o : o), cy + (k < 2 ? -o : o), 1);
                     s += l;
                     q += l * l;
+                    if (full) all[i + j & 1][(i * 8 + j) / 2 * 4 + k] = Math.round(l);
                 }
                 float l = box(sum, w, h, cx, cy, 2);
                 if ((i + j & 1) == 0) { m0 += s; v0 += q; c0 += l; w0 += l * l; } else { m1 += s; v1 += q; c1 += l; w1 += l * l; }
             }
+        if (full) return apart(all[0], all[1]);
         return Math.max(apart(m0 + c0, v0 + w0, m1, v1), apart(m1 + c1, v1 + w1, m0, v0));
+    }
+
+    /**
+     * Satranç: köşelerin bir bölümünü taş örtebilir, onun için ortancalara ve ortadaki yarının sapmasına bakılır.
+     * İki renk her satırda ve her sütunda görünmeli; yoksa tahta kaymıştır. Kare başına 4 örnek.
+     */
+    private static float apart(int[] a, int[] b) {
+        int[][] v = new int[2][16];
+        int sign = 0;
+        for (int i = 0; i < 16; i++) {
+            int[] n = new int[2];
+            for (int j = 0; j < 8; j++) {
+                int cell = i < 8 ? i * 8 + j : j * 8 + i - 8, t = (cell >> 3) + cell & 1;
+                for (int k = 0; k < 4; k++) v[t][n[t]++] = (t == 0 ? a : b)[cell / 2 * 4 + k];
+            }
+            java.util.Arrays.sort(v[0]);
+            java.util.Arrays.sort(v[1]);
+            int e = v[0][8] - v[1][8];
+            if (Math.abs(e) < 12 || (sign ^ e) < 0 && i > 0) return 0;
+            sign = e;
+        }
+        java.util.Arrays.sort(a);
+        java.util.Arrays.sort(b);
+        int n = a.length, ma = a[n / 2], mb = b[n / 2], d = Math.abs(ma - mb);
+        return d <= 50 ? 0 : d / (float) (a[n * 3 / 4] - a[n / 4] + b[n * 3 / 4] - b[n / 4] + 17);
     }
 
     /** a: 160 örnek (128 köşe + 32 orta), b: 128 köşe. */
@@ -256,29 +317,33 @@ public final class Reader {
         return median(c, n);
     }
 
-    static int at(Frame f, float x, float y) {
+    public static int at(Frame f, float x, float y) {
         int X = Math.round(x), Y = Math.round(y);
         return f.rgb(X < 0 ? 0 : X >= f.w ? f.w - 1 : X, Y < 0 ? 0 : Y >= f.h ? f.h - 1 : Y);
     }
 
     /** Tahta hâlâ orada mı? 2'nin altı: yok (başka ekran, pencere açık, tahta kaymış...). */
     public static float check(Frame f, Board b) {
-        if (b.x < -1 || b.y < -1 || b.x + 8 * b.cell > f.w + 1 || b.y + 8 * b.cell > f.h + 1) return 0;
+        float edge = b.full ? .04f * b.cell : 1;
+        if (b.x < -edge || b.y < -edge || b.x + 8 * b.cell > f.w + edge || b.y + 8 * b.cell > f.h + edge) return 0;
         int[] n = new int[2];
         double[] m = new double[2], v = new double[2];
+        int[][] full = new int[2][128];
         int[][][] line = new int[2][16][17]; // her satırın ve sütunun köşeleri (sonuncu: kaç tane)
         for (int i = 0; i < 8; i++)
             for (int j = 0; j < 8; j++) {
                 int play = ((i + 7 + j) & 1) == (b.mirror ? 1 : 0) ? 1 : 0; // taş konan kare mi
-                for (int k = play; k < 5; k++) {
+                for (int k = b.full ? 1 : play; k < 5; k++) {
                     float o = k == 0 ? 0 : .40f, cx = b.x + (j + .5f + ((k & 1) == 0 ? -o : o)) * b.cell, cy = b.y + (i + .5f + (k <= 2 ? -o : o)) * b.cell;
                     int l = light(at(f, cx, cy));
                     n[play]++; m[play] += l; v[play] += (double) l * l;
                     if (k == 0) continue;
+                    if (b.full) full[play][(i * 8 + j) / 2 * 4 + k - 1] = l;
                     line[play][i][line[play][i][16]++] = l;
                     line[play][8 + j][line[play][8 + j][16]++] = l;
                 }
             }
+        if (b.full) return apart(full[0], full[1]);
         double a = m[0] / n[0], c = m[1] / n[1], d = b.dark ? a - c : c - a;
         if (d < 60) return 0;
         // iki renk her satırda ve her sütunda ayrı ayrı görünmeli; yoksa tahta kaymış ya da bir yanı kapanmıştır

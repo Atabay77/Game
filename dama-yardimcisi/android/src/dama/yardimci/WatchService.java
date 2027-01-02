@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
@@ -48,12 +49,19 @@ import dama.Reader;
 import dama.Screens;
 import dama.Style;
 import java.io.BufferedInputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.util.Arrays;
+import satranc.Coach;
+import satranc.Eye;
 
 /** Ekranı izler, oku ve yuvarlak düğmeyi oyunun üstünde gösterir. */
 public final class WatchService extends Service {
@@ -101,8 +109,10 @@ public final class WatchService extends Service {
     private Reader.Board seen; // ekrandaki tahta
     private long nextRooms;
     Helper helper;
+    volatile Coach coach; // satranç seçiliyken; damada null
     private int savedRule;
     Auto auto;
+    private Helper.Output output;
     private volatile long told; // ekrandaki yazımız bu zamana dek durur (boş yeri kapatır)
 
     /** Ekran yansıtmasından gelen görüntünün kopyası. */
@@ -477,7 +487,7 @@ public final class WatchService extends Service {
 
     private void open() {
         try {
-            helper = new Helper(new Engine[]{engine("us", Gen.US), engine("rus", Gen.RUS), engine("geri", Gen.BACK)}, new Helper.Output() {
+            output = new Helper.Output() {
                 @Override public void board(Reader.Board b) {
                     seen = b;
                     nextRooms = 0;
@@ -509,7 +519,8 @@ public final class WatchService extends Service {
                         }
                     });
                 }
-            });
+            };
+            helper = new Helper(new Engine[]{engine("us", Gen.US), engine("rus", Gen.RUS), engine("geri", Gen.BACK)}, output);
             Screens screens;
             try (InputStream in = new BufferedInputStream(getAssets().open("ekran.bin"))) { screens = Screens.read(in); }
             auto = new Auto(helper, screens, hand);
@@ -526,8 +537,51 @@ public final class WatchService extends Service {
             }
         };
         capture();
-        helper.warmUp(1200); // kod ısınsın, ilk hamle de çabuk gelsin
+        if (prefs.getBoolean("chess", false)) chess();
+        else helper.warmUp(1200); // kod ısınsın, ilk hamle de çabuk gelsin
         step.run();
+    }
+
+    /** Satranca geçer: taşların saklanan görünüşünü okur; yoksa ilk dizilişi görünce öğrenir. */
+    private void chess() {
+        coach = new Coach(new satranc.Engine(20), output);
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(look(this))))) {
+            coach.eye = Eye.read(in);
+        } catch (IOException e) {
+            coach.eye = null;
+        }
+        coach.cover = helper.cover;
+        coach.warmUp(1000);
+    }
+
+    /** Satranç taşlarının görünüşünün saklandığı dosya. */
+    static File look(Context c) { return new File(c.getFilesDir(), "satranc.bin"); }
+
+    static void save(Context c, Eye e) {
+        try (DataOutputStream o = new DataOutputStream(new java.io.BufferedOutputStream(new FileOutputStream(look(c))))) {
+            e.write(o);
+        } catch (IOException x) { // saklanamazsa bir dahaki oyunda yeniden öğrenilir
+            look(c).delete();
+        }
+    }
+
+    /** Oyun değişti (ayar saklandı) ya da satrançta yeni görünüş tanıtıldı. */
+    void game() {
+        work.post(new Runnable() {
+            @Override public void run() {
+                if (helper == null) return;
+                helper.rest();
+                lastImage = SystemClock.uptimeMillis();
+                if (coach != null) coach.again(lastImage); // oku siler
+                coach = null;
+                auto.set(false);
+                helper.again(lastImage);
+                if (prefs.getBoolean("chess", false)) {
+                    chess();
+                    coach.again(SystemClock.uptimeMillis());
+                }
+            }
+        });
     }
 
     private Engine engine(String name, int rule) throws IOException {
@@ -575,19 +629,33 @@ public final class WatchService extends Service {
         // ekran değişmeyince yeni görüntü gelmez; karar için biraz daha bakılır, sonra beklenir
         if (hidden) helper.rest();
         if (shot.w == 0) return;
+        if (coach != null) {
+            if (now - lastImage > 6000) return;
+            coach.idle = hidden;
+            coach.frame(shot, now);
+            if (coach.fresh) {
+                coach.fresh = false;
+                save(this, coach.eye);
+            }
+            rooms(now);
+            return;
+        }
         auto.set(!hidden && Hand.on != null && prefs.getBoolean("auto", false));
         auto.tick(shot, now); // ekran kımıldamasa da sürer
         if (now - lastImage > 6000) return;
         helper.idle = hidden;
         helper.frame(shot, now);
-        if (seen != null && now >= nextRooms && (nextRooms == 0 || now > told)) {
-            nextRooms = now + 1000;
-            findRooms(seen);
-        }
+        rooms(now);
         if (helper.tracker.rule != savedRule) {
             savedRule = helper.tracker.rule;
             prefs.edit().putInt("rule", savedRule).apply();
         }
+    }
+
+    private void rooms(long now) {
+        if (seen == null || now < nextRooms || nextRooms != 0 && now <= told) return;
+        nextRooms = now + 1000;
+        findRooms(seen);
     }
 
     /** Tahtanın çevresindeki boş yerleri ve taş konmayan karelerini ekranın ölçülerine çevirir. */
@@ -596,9 +664,9 @@ public final class WatchService extends Service {
         int[][] at = Free.around(shot, b, hidden ? null : helper.cover);
         final Rect[] r = new Rect[pads.length];
         for (int i = 0; i < 4; i++) if (at[i] != null) r[i] = new Rect(Math.round(at[i][0] * k), Math.round(at[i][1] * k), Math.round(at[i][2] * k), Math.round(at[i][3] * k));
-        r[4] = new Rect(Math.round(b.x * k), Math.round(b.y * k), Math.round(b.x * k + 8 * c), Math.round(b.y * k + 8 * c));
-        final Region l = new Region(0, 0, r[4].width(), r[4].height());
-        for (int s = 0; s < 32; s++) { // taşın biraz dışına dokunmak da oyunun
+        if (!b.full) r[4] = new Rect(Math.round(b.x * k), Math.round(b.y * k), Math.round(b.x * k + 8 * c), Math.round(b.y * k + 8 * c));
+        final Region l = b.full ? null : new Region(0, 0, r[4].width(), r[4].height()); // satrançta her kare oyunundur
+        for (int s = 0; s < 32 && !b.full; s++) { // taşın biraz dışına dokunmak da oyunun
             int x = Math.round(b.cx(s) * k) - r[4].left, y = Math.round(b.cy(s) * k) - r[4].top, h = Math.round(.62f * c);
             l.op(x - h, y - h, x + h, y + h, Region.Op.DIFFERENCE);
         }
@@ -618,7 +686,7 @@ public final class WatchService extends Service {
             @Override public void run() {
                 if (helper == null) return;
                 lastImage = SystemClock.uptimeMillis();
-                helper.again(lastImage);
+                if (coach != null) coach.again(lastImage); else helper.again(lastImage);
             }
         });
     }
@@ -678,7 +746,7 @@ public final class WatchService extends Service {
 
     /** Otomatik oyun açılıp kapanınca: düğmede yeşil nokta, oynarken ekran kararmaz. */
     void auto() {
-        boolean on = Hand.on != null && prefs.getBoolean("auto", false);
+        boolean on = Hand.on != null && prefs.getBoolean("auto", false) && !prefs.getBoolean("chess", false);
         button.auto(on);
         buttonAt.flags = on ? buttonAt.flags | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : buttonAt.flags & ~WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
         wm.updateViewLayout(button, buttonAt);
@@ -704,6 +772,8 @@ public final class WatchService extends Service {
         if (hidden) wm.removeView(watcher);
         if (projection != null) projection.stop();
         if (helper != null) helper.stop();
+        Coach c = coach;
+        if (c != null) c.stop();
         if (thread != null) {
             work.removeCallbacksAndMessages(null);
             work.post(new Runnable() {

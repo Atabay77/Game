@@ -261,7 +261,7 @@ public class Helper {
         return null;
     }
 
-    private static boolean sane(byte[] occ) {
+    static boolean sane(byte[] occ) {
         int m = 0, o = 0, u = 0;
         for (byte b : occ) if (Reader.hidden(b)) continue; else if (Reader.unsure(b)) u++; else if (b == 1) m++; else if (b == -1) o++;
         return m <= 12 && o <= 12 && u <= 3 && m + o > 0;

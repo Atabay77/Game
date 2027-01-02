@@ -2,6 +2,7 @@ package dama.yardimci;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -10,6 +11,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -22,6 +25,8 @@ import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -30,8 +35,12 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import dama.Frame;
 import dama.Gen;
+import dama.Photo;
 import dama.Style;
+import java.io.IOException;
+import java.io.InputStream;
 
 /** Tek ekran: kural, izin, Başlat / Durdur. */
 public final class MainActivity extends Activity {
@@ -112,6 +121,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
+        if (code == 3 && result == RESULT_OK && data != null && data.getData() != null) learn(data.getData());
         if (code != 1) return;
         if (result != RESULT_OK || data == null) {
             Toast.makeText(this, "Ekranı görme izni verilmedi", Toast.LENGTH_LONG).show();
@@ -146,37 +156,21 @@ public final class MainActivity extends Activity {
         page.addView(top);
         if (prefs.contains("error")) errorCard(prefs.getString("error", ""));
 
-        LinearLayout modes = card("Oyun modu");
-        String[][] m = {{"Kazanma", "En sağlam hamleler"}, {"Kombo", "Bir hamlede 2-3 taş almaya oynar"}, {"Dalga geçme", "Kazanırken hemen bitirmez, önce taşlarını dam yapar"},
-            {"Kaybeder gibi yapıp kazanma", "Bilerek taş verip zayıf görünür, sonra kazanmaya oynar"},
-            {"Büyük kombo", "Kaybetmeyi göze alır, 3 ve daha çok taşı birden almaya çalışır"}};
-        for (int i = 0; i < m.length; i++) {
-            final int k = i;
-            modes.addView(choice(m[i][0], m[i][1], prefs.getInt("mod", Style.COMBO) == i, new Runnable() {
-                @Override public void run() {
-                    prefs.edit().putInt("mod", k).apply();
-                    if (WatchService.running != null) WatchService.running.mode(k);
-                }
-            }));
+        final boolean chess = prefs.getBoolean("chess", false);
+        gameCard(chess);
+        if (!chess) {
+            modes();
+            autoCard();
         }
-
-        autoCard();
 
         LinearLayout how = card("Nasıl kullanılır");
         how.addView(stepRow("1", "Başlat'a bas ve izin ver."));
         how.addView(stepRow("2", "Oyunu aç. Sıra sendeyken mavi ok, oynayacağın taşı ve gideceği yeri gösterir."));
         how.addView(stepRow("3", "Ok yanlış görünürse yuvarlak düğmeye dokun, baştan bakar."));
-        how.addView(stepRow("4", "Gizlemek için boş bir yere çift dokun, ikincisinde parmağını basılı tut: tahtanın yukarısı" + (Build.VERSION.SDK_INT >= 33 ? ", aşağısı ya da taş konmayan açık kareler" : " ya da aşağısı") + ". Geri getirmek için yine aynısını yap."));
+        how.addView(stepRow("4", "Gizlemek için boş bir yere çift dokun, ikincisinde parmağını basılı tut: tahtanın yukarısı" + (Build.VERSION.SDK_INT >= 33 && !chess ? ", aşağısı ya da taş konmayan açık kareler" : " ya da aşağısı") + ". Geri getirmek için yine aynısını yap."));
         how.addView(stepRow("5", "Kapatmak için yuvarlak düğmeyi sürükle, altta çıkan X'in içine bırak."));
 
-        LinearLayout rules = card("Kural");
-        int r = WatchService.rule(prefs);
-        rules.addView(choice("Hepsi 1 kare gider", "Taş sadece öne alır, dam da 1 kare gider", r == Gen.US, rule(Gen.US)));
-        rules.addView(choice("Hepsi 1 kare gider, taş geriye de alır", "Dam da 1 kare gider", r == Gen.BACK, rule(Gen.BACK)));
-        rules.addView(choice("Rus daması", "Taş geriye de alır, dam uzağa gider", r == Gen.RUS, rule(Gen.RUS)));
-        TextView note = text("Oyunda başka kurala uyan bir hamle görürse program kendisi değiştirir.", 13, SUB, false);
-        note.setPadding(0, dp(6), 0, 0);
-        rules.addView(note);
+        if (!chess) rules();
 
         LinearLayout perms = card("İzin");
         LinearLayout row = new LinearLayout(this);
@@ -192,6 +186,143 @@ public final class MainActivity extends Activity {
 
         start.setText(on ? "Durdur" : "Başlat");
         start.setBackground(round(on ? STOP : ArrowView.BLUE, 16));
+    }
+
+    private void rules() {
+        LinearLayout rules = card("Kural");
+        int r = WatchService.rule(prefs);
+        rules.addView(choice("Hepsi 1 kare gider", "Taş sadece öne alır, dam da 1 kare gider", r == Gen.US, rule(Gen.US)));
+        rules.addView(choice("Hepsi 1 kare gider, taş geriye de alır", "Dam da 1 kare gider", r == Gen.BACK, rule(Gen.BACK)));
+        rules.addView(choice("Rus daması", "Taş geriye de alır, dam uzağa gider", r == Gen.RUS, rule(Gen.RUS)));
+        TextView note = text("Oyunda başka kurala uyan bir hamle görürse program kendisi değiştirir.", 13, SUB, false);
+        note.setPadding(0, dp(6), 0, 0);
+        rules.addView(note);
+    }
+
+    private void modes() {
+        LinearLayout modes = card("Oyun modu");
+        String[][] m = {{"Kazanma", "En sağlam hamleler"}, {"Kombo", "Bir hamlede 2-3 taş almaya oynar"}, {"Dalga geçme", "Kazanırken hemen bitirmez, önce taşlarını dam yapar"},
+            {"Kaybeder gibi yapıp kazanma", "Bilerek taş verip zayıf görünür, sonra kazanmaya oynar"},
+            {"Büyük kombo", "Kaybetmeyi göze alır, 3 ve daha çok taşı birden almaya çalışır"}};
+        for (int i = 0; i < m.length; i++) {
+            final int k = i;
+            modes.addView(choice(m[i][0], m[i][1], prefs.getInt("mod", Style.COMBO) == i, new Runnable() {
+                @Override public void run() {
+                    prefs.edit().putInt("mod", k).apply();
+                    if (WatchService.running != null) WatchService.running.mode(k);
+                }
+            }));
+        }
+    }
+
+    /** Hangi oyun; yeni bir oyunun ekran görüntüsünden tanıtılması. */
+    private void gameCard(boolean chess) {
+        LinearLayout c = card("Oyun");
+        c.addView(choice("Dama", "Taşlar yerindeyken ya da oyunun ortasında, kendisi tanır", !chess, game(false)));
+        c.addView(choice("Satranç", "Yeni oyun açınca taşları kendisi tanır", chess, game(true)));
+        TextView pick = text(learning ? "Bakıyor…" : "Ekran görüntüsünden tanıt", 15, 0xFFFFFFFF, true);
+        pick.setPadding(dp(16), dp(9), dp(16), dp(9));
+        pick.setBackground(round(STOP, 12));
+        if (!learning) pick.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 3);
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(MainActivity.this, "Telefonda fotoğraf seçecek program yok", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.topMargin = dp(8);
+        c.addView(pick, p);
+        TextView note = text("Başka bir dama ya da satranç oyunu için: oyunu yeni başlat, taşlar oynamadan ekran görüntüsü al, burada seç. İnternet gerekmez." + (chess ? " Bota karşı oyunlar içindir: internette gerçek kişilere karşı kullanmak hile sayılır, hesabını kapatırlar." : ""), 13, SUB, false);
+        note.setPadding(0, dp(8), 0, 0);
+        c.addView(note);
+    }
+
+    private Runnable game(final boolean chess) {
+        return new Runnable() {
+            @Override public void run() {
+                if (prefs.getBoolean("chess", false) == chess) return;
+                prefs.edit().putBoolean("chess", chess).apply();
+                changed();
+            }
+        };
+    }
+
+    private static void changed() {
+        if (WatchService.running == null) return;
+        WatchService.running.game();
+        WatchService.running.auto();
+    }
+
+    private static boolean learning;
+
+    /** Seçilen ekran görüntüsündeki oyunu tanır (arkada, bir iki saniye). */
+    private void learn(final Uri u) {
+        learning = true;
+        draw();
+        final Context app = getApplicationContext();
+        new Thread() {
+            @Override public void run() {
+                String said;
+                try {
+                    Frame f = picture(app, u);
+                    Photo p = f == null ? null : new Photo(f);
+                    if (p == null) said = "Bu resim açılmadı, başkasını seç.";
+                    else if (p.chess != null) {
+                        WatchService.save(app, p.chess);
+                        prefs.edit().putBoolean("chess", true).apply();
+                        said = "Satranç tahtasını tanıdım. Oyunu açabilirsin.";
+                    } else if (p.checkers) {
+                        prefs.edit().putBoolean("chess", false).apply();
+                        said = "Dama tahtasını tanıdım. Oyunu açabilirsin.";
+                    } else said = "Tanıyamadım. Oyun yeni başlamış olmalı, tahtanın önünde pencere olmamalı.";
+                } catch (IOException | RuntimeException | OutOfMemoryError e) {
+                    said = "Bu resim açılmadı, başkasını seç.";
+                }
+                final String s = said;
+                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                    @Override public void run() {
+                        learning = false;
+                        Toast.makeText(app, s, Toast.LENGTH_LONG).show();
+                        changed();
+                        refreshIfOpen();
+                    }
+                });
+            }
+        }.start();
+    }
+
+    /** Resmi, ekranı izlerken kullanılan boya (yaklaşık 540 piksel en) küçültüp okur. */
+    static Frame picture(Context c, Uri u) throws IOException {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        decode(c, u, o);
+        int side = Math.min(o.outWidth, o.outHeight);
+        o.inJustDecodeBounds = false;
+        o.inSampleSize = side >= 2160 ? 4 : side >= 1000 ? 2 : 1;
+        Bitmap b = decode(c, u, o);
+        if (b == null) return null;
+        final int w = b.getWidth();
+        final int[] px = new int[w * b.getHeight()];
+        b.getPixels(px, 0, w, 0, 0, w, b.getHeight());
+        Frame f = new Frame() {
+            @Override public int rgb(int x, int y) { return px[y * w + x] & 0xFFFFFF; }
+        };
+        f.w = w;
+        f.h = b.getHeight();
+        b.recycle();
+        return f;
+    }
+
+    private static Bitmap decode(Context c, Uri u, BitmapFactory.Options o) throws IOException {
+        InputStream in = c.getContentResolver().openInputStream(u);
+        try {
+            return BitmapFactory.decodeStream(in, null, o);
+        } finally {
+            if (in != null) in.close();
+        }
     }
 
     /** Otomatik oyun: açma kapama ve dokunma izni. */
